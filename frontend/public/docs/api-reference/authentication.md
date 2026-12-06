@@ -1,100 +1,115 @@
-# Authentication API
+# Authentication & Organization API
 
-DataShifter uses JWT-based authentication with access and refresh tokens.
+Base path via API Gateway: `/api/v1/auth`
 
-## Token structure
-
-| Token | Subject | Lifetime | Purpose |
-|-------|---------|----------|---------|
-| Access token | `userId` (AppUser) | 15 minutes | API authorization, org-scoped |
-| Refresh token | `accountId` (Account) | 7 days | Get new access token, org-agnostic |
-
-## Endpoints
-
-### POST /api/v1/auth/signup
-
-Create a new account and optionally an organization.
+All authenticated endpoints require `Authorization: Bearer <token>`. Responses are wrapped in `ApiResponse<T>`:
 
 ```json
 {
-  "fullName": "Dharmaraj R",
-  "email": "dharr@example.com",
-  "password": "securepassword",
-  "orgName": "My Company"
+  "success": true,
+  "message": "...",
+  "data": {}
 }
 ```
 
-Response includes `accessToken`, `refreshToken`, `user`, and `organizations` list.
+## Authentication
 
-### POST /api/v1/auth/login
+| Method | Path | Description | Auth |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/auth/signup` | Register a new user account | Public |
+| `POST` | `/api/v1/auth/login` | Authenticate and receive JWT tokens | Public |
+| `POST` | `/api/v1/auth/forgot-password` | Request a password reset email | Public |
+| `POST` | `/api/v1/auth/reset-password` | Reset password using a reset token | Public |
+| `POST` | `/api/v1/auth/refresh` | Refresh access token | Public |
+| `GET` | `/api/v1/auth/me` | Get current user profile | Bearer |
+| `PUT` | `/api/v1/auth/me` | Update current user profile | Bearer |
+| `PUT` | `/api/v1/auth/me/password` | Change current user password | Bearer |
+| `POST` | `/api/v1/auth/switch-org` | Switch active organization | Bearer |
+| `GET` | `/api/v1/auth/my-organizations` | List organizations the account belongs to | Bearer |
 
-Authenticate with email and password.
+### Example: `POST /api/v1/auth/login`
 
+Request:
 ```json
 {
-  "email": "dharr@example.com",
-  "password": "securepassword"
+  "email": "alice@example.com",
+  "password": "secret-password"
 }
 ```
 
-Returns tokens scoped to the first organization. Use `/switch-org` to change.
-
-### POST /api/v1/auth/refresh
-
-Exchange a refresh token for new access and refresh tokens.
-
+Response:
 ```json
 {
-  "refreshToken": "eyJhbGciOiJIUzI1NiJ9..."
+  "success": true,
+  "message": "Login successful",
+  "data": {
+    "accessToken": "eyJhbGciOi...",
+    "refreshToken": "eyJhbGciOi...",
+    "orgId": "org_123",
+    "userId": "usr_456"
+  }
 }
 ```
 
-### GET /api/v1/auth/me
+## Organizations & Members
 
-Get the current user's profile. Requires `Authorization: Bearer <access_token>`.
+| Method | Path | Description | Permission |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/auth/orgs` | Create a new organization | Bearer |
+| `GET` | `/api/v1/auth/org` | Get current organization details | Bearer |
+| `GET` | `/api/v1/auth/org/quotas` | Get organization resource quotas | Bearer |
+| `PUT` | `/api/v1/auth/org` | Update organization settings | `ORG_MANAGE_ROLES` or `ORG_MANAGE_MEMBERS` |
+| `GET` | `/api/v1/auth/members` | Search members (`?search=&page=0&size=9`) | `ORG_MANAGE_MEMBERS` or `ORG_MANAGE_INVITES` |
+| `PUT` | `/api/v1/auth/members/{userId}` | Update member roles/permissions | `ORG_MANAGE_MEMBERS` |
+| `DELETE` | `/api/v1/auth/members/{userId}` | Remove a member from the organization | `ORG_MANAGE_MEMBERS` |
 
-### PUT /api/v1/auth/me
+### Example: `POST /api/v1/auth/orgs`
 
-Update profile (name, timezone).
-
+Request:
 ```json
 {
-  "fullName": "Dr. Dharmaraj",
-  "timezone": "Asia/Kolkata"
+  "name": "Acme Data"
 }
 ```
 
-### PUT /api/v1/auth/me/password
+## Roles
 
-Change password.
+Base path: `/api/v1/auth/roles`
 
+| Method | Path | Description | Permission |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/auth/roles` | List all roles in the organization | `ORG_MANAGE_ROLES` or `ORG_MANAGE_MEMBERS` |
+| `GET` | `/api/v1/auth/roles/{id}` | Get role by ID | `ORG_MANAGE_ROLES` or `ORG_MANAGE_MEMBERS` |
+| `POST` | `/api/v1/auth/roles` | Create a custom role | `ORG_MANAGE_ROLES` |
+| `PUT` | `/api/v1/auth/roles/{id}` | Update a role | `ORG_MANAGE_ROLES` |
+| `DELETE` | `/api/v1/auth/roles/{id}` | Delete a role | `ORG_MANAGE_ROLES` |
+
+### Example: `POST /api/v1/auth/roles`
+
+Request:
 ```json
 {
-  "currentPassword": "oldpassword",
-  "newPassword": "newpassword"
+  "name": "Pipeline Operator",
+  "permissions": ["PIPELINE_READ", "PIPELINE_EXECUTE"]
 }
 ```
 
-### POST /api/v1/auth/switch-org
+## Invitations
 
-Switch to a different organization. Returns new tokens scoped to that org.
+| Method | Path | Description | Permission |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/auth/invitations` | List pending org invitations | `ORG_MANAGE_INVITES` |
+| `POST` | `/api/v1/auth/invitations` | Send an organization invitation | `ORG_MANAGE_INVITES` |
+| `POST` | `/api/v1/auth/invitations/{id}` | Accept or decline an invitation (`action`) | Bearer |
+| `GET` | `/api/v1/auth/my-invitations` | List invitations for the current user's email | Bearer |
+| `POST` | `/api/v1/auth/request-access` | Request access to an organization | Bearer |
 
+### Example: `POST /api/v1/auth/invitations`
+
+Request:
 ```json
 {
-  "orgId": "org-uuid-here"
+  "email": "bob@example.com",
+  "roleId": "role_operator"
 }
 ```
-
-### GET /api/v1/auth/my-organizations
-
-List all organizations the current account belongs to.
-
-## Authorization header
-
-All authenticated endpoints require:
-
-```
-Authorization: Bearer <access_token>
-```
-
-When the access token expires (HTTP 401 with `TOKEN_EXPIRED`), use the refresh token to get a new one.

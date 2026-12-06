@@ -1,48 +1,45 @@
 [
   {
-    "title": "Getting started",
+    "title": "Getting Started",
     "items": [
-      { "title": "Introduction", "path": "getting-started/introduction.md" },
-      { "title": "Quick start", "path": "getting-started/quick-start.md" },
-      { "title": "Architecture", "path": "getting-started/architecture.md" }
+      { "title": "Overview", "path": "getting-started/overview.md" },
+      { "title": "Quick Start", "path": "getting-started/quick-start.md" },
+      { "title": "Local Setup", "path": "getting-started/local-setup.md" }
     ]
   },
   {
-    "title": "Connections",
+    "title": "Connections & Pipelines",
     "items": [
-      { "title": "Overview", "path": "connections/overview.md" },
-      { "title": "PostgreSQL", "path": "connections/postgresql.md" },
-      { "title": "Oracle", "path": "connections/oracle.md" }
+      { "title": "Connections Guide", "path": "connections/connections-guide.md" },
+      { "title": "Creating Pipelines", "path": "pipelines/creating-pipelines.md" },
+      { "title": "Validation & Execution", "path": "pipelines/validation-and-execution.md" }
     ]
   },
   {
-    "title": "Pipelines",
+    "title": "Workflows & Monitoring",
     "items": [
-      { "title": "Creating a pipeline", "path": "pipelines/creating-a-pipeline.md" },
-      { "title": "Column mapping", "path": "pipelines/column-mapping.md" },
-      { "title": "Transforms", "path": "pipelines/transforms.md" },
-      { "title": "Filters", "path": "pipelines/filters.md" }
+      { "title": "Workflow Builder", "path": "workflows/workflow-builder.md" },
+      { "title": "Data Validation", "path": "workflows/data-validation.md" },
+      { "title": "Live Monitoring", "path": "monitoring/live-monitoring.md" }
     ]
   },
   {
-    "title": "Monitoring",
+    "title": "Marketplace, AI & Settings",
     "items": [
-      { "title": "Live monitor", "path": "monitoring/live-monitor.md" },
-      { "title": "Error logs", "path": "monitoring/error-logs.md" }
-    ]
-  },
-  {
-    "title": "Settings",
-    "items": [
-      { "title": "Pipeline settings", "path": "settings/pipeline-settings.md" },
-      { "title": "Organization", "path": "settings/organization.md" }
+      { "title": "Adapters & UDFs", "path": "marketplace/adapters-and-udfs.md" },
+      { "title": "Beetel AI Assistant", "path": "ai/beetel-ai.md" },
+      { "title": "Settings & Alerts", "path": "settings/settings-and-alerts.md" }
     ]
   },
   {
     "title": "API Reference",
     "items": [
       { "title": "Authentication", "path": "api-reference/authentication.md" },
-      { "title": "Pipelines API", "path": "api-reference/pipelines.md" }
+      { "title": "Connections API", "path": "api-reference/connections.md" },
+      { "title": "Pipelines API", "path": "api-reference/pipelines.md" },
+      { "title": "Workflows API", "path": "api-reference/workflows.md" },
+      { "title": "Monitoring & Alerts API", "path": "api-reference/monitoring-and-alerts.md" },
+      { "title": "Marketplace & AI API", "path": "api-reference/marketplace-and-ai.md" }
     ]
   }
 ]
