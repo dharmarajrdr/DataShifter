@@ -87,19 +87,20 @@ export const SpannerIcon = ({ size = 18 }) => (
 );
 
 export const OracleIcon = ({ size = 18 }) => (
-  <svg width={size} height={size} viewBox="0 0 18 18" fill="none">
-    <ellipse cx="9" cy="5" rx="6" ry="2.5" stroke="#A32D2D" strokeWidth="1.2" fill="none" />
-    <path d="M3 5v8c0 1.38 2.69 2.5 6 2.5s6-1.12 6-2.5V5" stroke="#A32D2D" strokeWidth="1.2" fill="none" />
-    <path d="M3 9c0 1.38 2.69 2.5 6 2.5s6-1.12 6-2.5" stroke="#A32D2D" strokeWidth="1.2" fill="none" />
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <rect x="2" y="6.5" width="20" height="11" rx="5.5" stroke="#C74634" strokeWidth="3.2" fill="none" />
   </svg>
 );
 
 export const PostgresIcon = ({ size = 18 }) => (
-  <svg width={size} height={size} viewBox="0 0 18 18" fill="none">
-    <ellipse cx="9" cy="5" rx="6" ry="2.5" stroke="#0F6E56" strokeWidth="1.2" fill="none" />
-    <path d="M3 5v8c0 1.38 2.69 2.5 6 2.5s6-1.12 6-2.5V5" stroke="#0F6E56" strokeWidth="1.2" fill="none" />
-    <path d="M3 9c0 1.38 2.69 2.5 6 2.5s6-1.12 6-2.5" stroke="#0F6E56" strokeWidth="1.2" fill="none" />
-    <path d="M7 7v4M9 6v5M11 7v4" stroke="#0F6E56" strokeWidth="0.8" strokeLinecap="round" />
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="M17.2 4.2c-1.5-.9-3.4-.8-5.2-.2-1.8-.6-3.7-.7-5.2.2C4.5 5.6 3.5 8.5 4.3 11.4c.5 1.8 1.7 3.2 3.1 4.1.2 1.4.7 2.8 1.5 3.8.6.7 1.4 1.1 2.2 1.1.8 0 1.4-.4 1.8-1 .3-.5.4-1.2.4-1.9v-2.2c.6.1 1.2.1 1.8 0v2.1c0 .9.2 1.7.7 2.2.5.6 1.2.9 1.9.8.9-.1 1.7-.8 2.1-1.9.3-.8.3-1.8-.1-2.7.9-1.1 1.5-2.5 1.7-4.1.4-2.9-.8-6.1-4.2-7.5z"
+      fill="#336791"
+    />
+    <circle cx="9.2" cy="9.2" r="1.1" fill="#FFFFFF" />
+    <circle cx="14.8" cy="9.2" r="1.1" fill="#FFFFFF" />
+    <path d="M12 11.2v4.8" stroke="#FFFFFF" strokeWidth="1.3" strokeLinecap="round" />
   </svg>
 );
 
