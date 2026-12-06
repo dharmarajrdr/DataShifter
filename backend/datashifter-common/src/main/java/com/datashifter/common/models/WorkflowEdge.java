@@ -48,4 +48,10 @@ public class WorkflowEdge extends BaseEntity {
 
     @Column(name = "data_validation_results", columnDefinition = "TEXT")
     private String dataValidationResults;
+
+    @Column(name = "data_validation_resolved_by", length = 200)
+    private String dataValidationResolvedBy;
+
+    @Column(name = "data_validation_resolved_at", length = 64)
+    private String dataValidationResolvedAt;
 }

@@ -21,6 +21,9 @@ public class WorkflowDtos {
         private String namespaceId;
         private List<WorkflowNodeInput> nodes;
         private List<WorkflowEdgeInput> edges;
+        private List<String> approverUserIds;
+        private List<String> runnerUserIds;
+        private List<String> editorUserIds;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
@@ -30,12 +33,18 @@ public class WorkflowDtos {
         private String namespaceId;
         private List<WorkflowNodeInput> nodes;
         private List<WorkflowEdgeInput> edges;
+        private List<String> approverUserIds;
+        private List<String> runnerUserIds;
+        private List<String> editorUserIds;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
     public static class SaveWorkflowCanvasRequest {
         private List<WorkflowNodeInput> nodes;
         private List<WorkflowEdgeInput> edges;
+        private List<String> approverUserIds;
+        private List<String> runnerUserIds;
+        private List<String> editorUserIds;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
@@ -115,6 +124,8 @@ public class WorkflowDtos {
         private List<DataValidationTestCaseDto> dataValidationTestCases;
         private String dataValidationStatus;
         private List<DataValidationResultDto> dataValidationResults;
+        private String dataValidationResolvedBy;
+        private String dataValidationResolvedAt;
     }
 
     public enum WorkflowAction {
@@ -145,6 +156,10 @@ public class WorkflowDtos {
         private List<WorkflowNodeResponse> nodes;
         private List<WorkflowEdgeResponse> edges;
         private String ownerName;
+        private String creatorId;
+        private List<String> approverUserIds;
+        private List<String> runnerUserIds;
+        private List<String> editorUserIds;
         private String ownerInitials;
         private String ownerColor;
         private Instant createdAt;
@@ -165,6 +180,10 @@ public class WorkflowDtos {
         private List<String> orderedPipelineNames;
         private double progress;
         private String ownerName;
+        private String creatorId;
+        private List<String> approverUserIds;
+        private List<String> runnerUserIds;
+        private List<String> editorUserIds;
         private String ownerInitials;
         private String ownerColor;
         private Instant createdAt;

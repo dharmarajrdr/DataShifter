@@ -84,6 +84,9 @@ public class WorkflowServiceImpl implements WorkflowService {
                 .description(req.getDescription())
                 .status(WorkflowStatus.DRAFT)
                 .createdBy(createdBy)
+                .approverUserIds(serializeJson(List.of(userId)))
+                .runnerUserIds(serializeJson(List.of(userId)))
+                .editorUserIds(serializeJson(List.of(userId)))
                 .build();
 
         workflow = workflowRepository.save(workflow);
@@ -107,6 +110,7 @@ public class WorkflowServiceImpl implements WorkflowService {
             @ToolParam(description = "The unique ID of the workflow to update") String id,
             @ToolParam(description = "Updated workflow fields including name, description, namespaceId, nodes, and edges") UpdateWorkflowRequest req) {
         Workflow workflow = findEntity(id);
+        assertWorkflowPermission(workflow, workflow.getEditorUserIds(), "edit this workflow");
         assertNotRunningOrPaused(workflow, "Cannot update workflow while it is running or paused.");
 
         if (req.getName() != null && !req.getName().isBlank()) {
@@ -125,6 +129,12 @@ public class WorkflowServiceImpl implements WorkflowService {
             } else {
                 workflow.setNamespace(namespaceRepository.findById(req.getNamespaceId()).orElse(null));
             }
+        }
+        if (req.getApproverUserIds() != null || req.getRunnerUserIds() != null || req.getEditorUserIds() != null) {
+            assertIsWorkflowCreator(workflow);
+            if (req.getApproverUserIds() != null) workflow.setApproverUserIds(serializeJson(req.getApproverUserIds()));
+            if (req.getRunnerUserIds() != null) workflow.setRunnerUserIds(serializeJson(req.getRunnerUserIds()));
+            if (req.getEditorUserIds() != null) workflow.setEditorUserIds(serializeJson(req.getEditorUserIds()));
         }
 
         if (req.getNodes() != null || req.getEdges() != null) {
@@ -1556,6 +1566,8 @@ public class WorkflowServiceImpl implements WorkflowService {
                         .dataValidationTestCases(deserializeTestCases(e.getDataValidationTestCases()))
                         .dataValidationStatus(e.getDataValidationStatus())
                         .dataValidationResults(deserializeResults(e.getDataValidationResults()))
+                        .dataValidationResolvedBy(e.getDataValidationResolvedBy())
+                        .dataValidationResolvedAt(e.getDataValidationResolvedAt())
                         .build())
                 .toList();
 
@@ -1579,6 +1591,10 @@ public class WorkflowServiceImpl implements WorkflowService {
                 .nodes(nodeResponses)
                 .edges(edgeResponses)
                 .ownerName(createdBy != null ? createdBy.getFullName() : "Unknown")
+                .creatorId(createdBy != null ? createdBy.getId() : null)
+                .approverUserIds(deserializeStringList(w.getApproverUserIds(), createdBy))
+                .runnerUserIds(deserializeStringList(w.getRunnerUserIds(), createdBy))
+                .editorUserIds(deserializeStringList(w.getEditorUserIds(), createdBy))
                 .ownerInitials(computeInitials(createdBy))
                 .ownerColor(createdBy != null ? createdBy.getAvatarColor() : "#4F46E5")
                 .createdAt(w.getCreatedAt())
@@ -1634,6 +1650,10 @@ public class WorkflowServiceImpl implements WorkflowService {
                 .orderedPipelineNames(orderedNames)
                 .progress(Math.round(progress * 10.0) / 10.0)
                 .ownerName(createdBy != null ? createdBy.getFullName() : "Unknown")
+                .creatorId(createdBy != null ? createdBy.getId() : null)
+                .approverUserIds(deserializeStringList(w.getApproverUserIds(), createdBy))
+                .runnerUserIds(deserializeStringList(w.getRunnerUserIds(), createdBy))
+                .editorUserIds(deserializeStringList(w.getEditorUserIds(), createdBy))
                 .ownerInitials(computeInitials(createdBy))
                 .ownerColor(createdBy != null ? createdBy.getAvatarColor() : "#4F46E5")
                 .createdAt(w.getCreatedAt())
@@ -1843,6 +1863,7 @@ public class WorkflowServiceImpl implements WorkflowService {
     public WorkflowResponse resolveEdgeDataValidation(String workflowId, String edgeId, boolean approve) {
         UserContext.assertPermission(Permissions.WORKFLOW_RUN);
         Workflow workflow = findEntity(workflowId);
+        assertWorkflowPermission(workflow, workflow.getApproverUserIds(), "approve or reject data validation");
         WorkflowEdge edge = edgeRepository.findById(edgeId)
                 .orElseThrow(() -> new ResourceNotFoundException("WorkflowEdge", edgeId));
         if (!workflow.getId().equals(edge.getWorkflow().getId())) {
@@ -1850,6 +1871,9 @@ public class WorkflowServiceImpl implements WorkflowService {
         }
 
         edge.setDataValidationStatus(approve ? "APPROVED" : "REJECTED");
+        String resolvedBy = UserContext.getCurrentEmail();
+        edge.setDataValidationResolvedBy(resolvedBy != null ? resolvedBy : UserContext.getCurrentUserId());
+        edge.setDataValidationResolvedAt(Instant.now().toString());
         edgeRepository.save(edge);
 
         List<WorkflowNode> allNodes = nodeRepository.findByWorkflow_Id(workflow.getId());
@@ -1928,6 +1952,34 @@ public class WorkflowServiceImpl implements WorkflowService {
                     objectMapper.getTypeFactory().constructCollectionType(List.class, DataValidationResultDto.class));
         } catch (Exception e) {
             return List.of();
+        }
+    }
+
+    private void assertIsWorkflowCreator(Workflow workflow) {
+        String currentUserId = UserContext.getCurrentUserId();
+        String creatorId = workflow.getCreatedBy() != null ? workflow.getCreatedBy().getId() : null;
+        if (creatorId != null && !creatorId.equals(currentUserId)) {
+            throw new DatashifterException("Only the workflow creator can modify workflow permissions.");
+        }
+    }
+
+    private void assertWorkflowPermission(Workflow workflow, String jsonUserIds, String actionLabel) {
+        String currentUserId = UserContext.getCurrentUserId();
+        List<String> allowed = deserializeStringList(jsonUserIds, workflow.getCreatedBy());
+        if (!allowed.contains(currentUserId)) {
+            throw new DatashifterException("You are not authorized to " + actionLabel + ".");
+        }
+    }
+
+    private List<String> deserializeStringList(String json, AppUser creator) {
+        if (json == null || json.isBlank()) {
+            return creator != null ? List.of(creator.getId()) : List.of();
+        }
+        try {
+            return objectMapper.readValue(json,
+                    objectMapper.getTypeFactory().constructCollectionType(List.class, String.class));
+        } catch (Exception e) {
+            return creator != null ? List.of(creator.getId()) : List.of();
         }
     }
 

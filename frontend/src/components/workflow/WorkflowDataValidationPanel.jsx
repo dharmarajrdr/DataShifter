@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { workflowApi } from '../../services/api';
+import { useAuth } from '../../contexts/AuthContext';
 import { useNotification } from '../../contexts/NotificationContext';
 
 const STATUS_BADGE = {
@@ -13,6 +14,7 @@ const STATUS_BADGE = {
 };
 
 const EdgeValidationContent = ({ workflow, edge, onResolved, onClose }) => {
+  const { user } = useAuth();
   const notify = useNotification();
   const [submitting, setSubmitting] = useState(false);
   const [expandedIds, setExpandedIds] = useState({});
@@ -24,6 +26,8 @@ const EdgeValidationContent = ({ workflow, edge, onResolved, onClose }) => {
   const results = edge.dataValidationResults || [];
   const testCases = edge.dataValidationTestCases || [];
   const isWaiting = status === 'WAITING_APPROVAL';
+  const approvers = workflow?.approverUserIds || (workflow?.creatorId ? [workflow.creatorId] : []);
+  const canApprove = Boolean(user?.id && approvers.includes(user.id));
 
   // If results haven't been executed yet, map configured test cases as NOT YET RUN
   const displayItems = results.length > 0
@@ -73,10 +77,21 @@ const EdgeValidationContent = ({ workflow, edge, onResolved, onClose }) => {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
-        <div className="flex items-center gap-1.5 text-xs text-slate-700 truncate">
-          <span className="truncate font-semibold">{getPipelineName(edge.sourcePipelineId)}</span>
-          <i className="fa-solid fa-arrow-right text-[10px] text-slate-400" aria-hidden="true" />
-          <span className="truncate font-semibold">{getPipelineName(edge.targetPipelineId)}</span>
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 text-xs text-slate-700 truncate">
+            <span className="truncate font-semibold">{getPipelineName(edge.sourcePipelineId)}</span>
+            <i className="fa-solid fa-arrow-right text-[10px] text-slate-400" aria-hidden="true" />
+            <span className="truncate font-semibold">{getPipelineName(edge.targetPipelineId)}</span>
+          </div>
+          {edge.dataValidationResolvedBy && (status === 'APPROVED' || status === 'REJECTED') && (
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              {status === 'APPROVED' ? 'Approved' : 'Rejected'} by{' '}
+              <span className="font-medium text-slate-700">{edge.dataValidationResolvedBy}</span>
+              {edge.dataValidationResolvedAt && (
+                <> · {new Date(edge.dataValidationResolvedAt).toLocaleString()}</>
+              )}
+            </div>
+          )}
         </div>
         <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold shrink-0 ${STATUS_BADGE[status] || STATUS_BADGE.NOT_YET_RUN}`}>
           {status.replace(/_/g, ' ')}
@@ -157,7 +172,7 @@ const EdgeValidationContent = ({ workflow, edge, onResolved, onClose }) => {
                 </div>
               )}
 
-              {isFailed && isWaiting && (
+              {isFailed && isWaiting && canApprove && (
                 <div className="px-4 py-2.5 border-t border-rose-200/70 bg-white flex items-center justify-end gap-2">
                   <button
                     type="button"

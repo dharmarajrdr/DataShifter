@@ -425,6 +425,10 @@ export const workflowApi = {
     ? mockResponse({ id: 'wf-copy-' + Date.now() })
     : apiClient.post(`/workflows/${id}/clone`),
 
+  getOrgMembers: () => USE_MOCK
+    ? mockResponse([])
+    : apiClient.get('/org/members'),
+
   addPipelines: (id, pipelineIds) => USE_MOCK
     ? mockResponse({ id })
     : apiClient.post(`/workflows/${id}/pipelines`, { pipelineIds }),
