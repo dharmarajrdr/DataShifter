@@ -30,13 +30,26 @@ const getInitials = (m) => {
 
 const MAX_VISIBLE_AVATARS = 8;
 
-const PermissionGroupCard = ({ group, selectedIds, creatorId, membersMap, onAdd, onRemove }) => {
+const arraysEqual = (a = [], b = []) =>
+  a.length === b.length && a.every((v, i) => v === b[i]);
+
+const PermissionGroupCard = ({
+  group,
+  selectedIds,
+  originalIds,
+  creatorId,
+  membersMap,
+  saving,
+  onAdd,
+  onRemove,
+  onSaveSection,
+}) => {
+  const [showAddInput, setShowAddInput] = useState(false);
   const [search, setSearch] = useState('');
-  const [open, setOpen] = useState(false);
   const [results, setResults] = useState([]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!showAddInput) return;
     let cancelled = false;
     const timer = setTimeout(() => {
       authApi
@@ -54,75 +67,88 @@ const PermissionGroupCard = ({ group, selectedIds, creatorId, membersMap, onAdd,
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [search, open]);
+  }, [search, showAddInput]);
 
   const available = results.filter((m) => !selectedIds.includes(m.id || m.userId));
+  const hasChanges = !arraysEqual(selectedIds, originalIds);
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-4">
-      <div>
-        <h3 className="text-sm font-semibold text-slate-900">{group.title}</h3>
-        <p className="text-xs text-slate-500 mt-0.5">{group.desc}</p>
-      </div>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h3 className="text-sm font-semibold text-slate-900">{group.title}</h3>
+          <p className="text-xs text-slate-500 mt-0.5">{group.desc}</p>
+        </div>
 
-      {/* Authorized user avatars row */}
-      <div className="flex flex-wrap items-center gap-2">
-        {selectedIds.length === 0 ? (
-          <span className="text-xs text-slate-400">No users assigned.</span>
-        ) : (
-          <>
-            {selectedIds.slice(0, MAX_VISIBLE_AVATARS).map((uid) => {
-              const m = membersMap[uid];
-              const isCreator = creatorId && uid === creatorId;
-              const label = `${m ? `${m.fullName || m.email}${m.email && m.fullName ? ` (${m.email})` : ''}` : uid}${isCreator ? ' (Creator)' : ''}`;
-              return (
-                <div
-                  key={uid}
-                  title={label}
-                  className="group relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold select-none"
-                >
-                  {getInitials(m || { email: uid })}
-                  {!isCreator && (
-                    <button
-                      type="button"
-                      onClick={() => onRemove(uid)}
-                      title={`Remove ${label}`}
-                      className="hidden group-hover:flex absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] items-center justify-center cursor-pointer shadow"
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-            {selectedIds.length > MAX_VISIBLE_AVATARS && (
-              <span
-                title={`${selectedIds.length - MAX_VISIBLE_AVATARS} more authorized user(s)`}
-                className="inline-flex items-center justify-center h-9 px-2.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold"
-              >
-                +{selectedIds.length - MAX_VISIBLE_AVATARS}
-              </span>
-            )}
-          </>
+        {hasChanges && (
+          <Button variant="primary" size="sm" disabled={saving} onClick={onSaveSection}>
+            {saving ? 'Saving...' : 'Save Permissions'}
+          </Button>
         )}
       </div>
 
-      {/* Searchable user dropdown */}
-      <div className="relative max-w-sm">
-        <div className="relative">
-          <i className="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-          <input
-            type="text"
-            value={search}
-            onFocus={() => setOpen(true)}
-            onBlur={() => setTimeout(() => setOpen(false), 180)}
-            onChange={(e) => { setSearch(e.target.value); setOpen(true); }}
-            placeholder="Search user to add..."
-            className="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-          />
-        </div>
+      {/* Authorized user avatars row + '+' button */}
+      <div className="flex flex-wrap items-center gap-2">
+        {selectedIds.slice(0, MAX_VISIBLE_AVATARS).map((uid) => {
+          const m = membersMap[uid];
+          const isCreator = creatorId && uid === creatorId;
+          const label = `${m ? `${m.fullName || m.email}${m.email && m.fullName ? ` (${m.email})` : ''}` : uid}${isCreator ? ' (Creator)' : ''}`;
+          return (
+            <div
+              key={uid}
+              title={label}
+              className="group relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold select-none"
+            >
+              {getInitials(m || { email: uid })}
+              {!isCreator && (
+                <button
+                  type="button"
+                  onClick={() => onRemove(uid)}
+                  title={`Remove ${label}`}
+                  className="hidden group-hover:flex absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] items-center justify-center cursor-pointer shadow"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          );
+        })}
 
-        {open && (
+        {selectedIds.length > MAX_VISIBLE_AVATARS && (
+          <span
+            title={`${selectedIds.length - MAX_VISIBLE_AVATARS} more authorized user(s)`}
+            className="inline-flex items-center justify-center h-9 px-2.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold"
+          >
+            +{selectedIds.length - MAX_VISIBLE_AVATARS}
+          </span>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setShowAddInput((v) => !v)}
+          title="Add user"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-dashed border-slate-300 text-slate-500 hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-50/40 cursor-pointer transition-colors"
+        >
+          <i className={`fa-solid ${showAddInput ? 'fa-minus' : 'fa-plus'} text-xs`} aria-hidden="true" />
+        </button>
+      </div>
+
+      {/* Searchable user dropdown (shown only when '+' is clicked) */}
+      {showAddInput && (
+        <div className="relative max-w-sm">
+          <div className="relative">
+            <i className="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+            <input
+              type="text"
+              autoFocus
+              value={search}
+              onBlur={() => setTimeout(() => setShowAddInput(false), 180)}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search user to add..."
+              className="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            />
+          </div>
+
           <div className="absolute z-20 mt-1 w-full bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto divide-y divide-slate-100">
             {available.length === 0 ? (
               <div className="px-3 py-2.5 text-xs text-slate-400">No matching users available</div>
@@ -137,7 +163,7 @@ const PermissionGroupCard = ({ group, selectedIds, creatorId, membersMap, onAdd,
                       e.preventDefault();
                       onAdd(uid, m);
                       setSearch('');
-                      setOpen(false);
+                      setShowAddInput(false);
                     }}
                     className="w-full text-left px-3 py-2 text-xs hover:bg-indigo-50 flex items-center gap-2.5 cursor-pointer"
                   >
@@ -155,8 +181,8 @@ const PermissionGroupCard = ({ group, selectedIds, creatorId, membersMap, onAdd,
               })
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -164,7 +190,7 @@ const PermissionGroupCard = ({ group, selectedIds, creatorId, membersMap, onAdd,
 const WorkflowPermissionsTab = ({ workflow, onUpdated }) => {
   const notify = useNotification();
   const [membersMap, setMembersMap] = useState({});
-  const [saving, setSaving] = useState(false);
+  const [savingKey, setSavingKey] = useState(null);
   const [perms, setPerms] = useState({
     approverUserIds: workflow?.approverUserIds || [],
     runnerUserIds: workflow?.runnerUserIds || [],
@@ -211,16 +237,16 @@ const WorkflowPermissionsTab = ({ workflow, onUpdated }) => {
     }));
   };
 
-  const handleSave = async () => {
-    setSaving(true);
+  const handleSaveSection = async (groupKey) => {
+    setSavingKey(groupKey);
     try {
-      const res = await workflowApi.update(workflow.id, perms);
-      notify.success('Workflow permissions updated');
+      const res = await workflowApi.update(workflow.id, { [groupKey]: perms[groupKey] });
+      notify.success('Permissions updated');
       onUpdated?.(res?.data);
     } catch (e) {
       notify.error('Failed to update permissions: ' + (e?.response?.data?.message || e.message));
     } finally {
-      setSaving(false);
+      setSavingKey(null);
     }
   };
 
@@ -231,18 +257,15 @@ const WorkflowPermissionsTab = ({ workflow, onUpdated }) => {
           key={group.key}
           group={group}
           selectedIds={perms[group.key] || []}
+          originalIds={workflow?.[group.key] || []}
           creatorId={workflow?.creatorId}
           membersMap={membersMap}
+          saving={savingKey === group.key}
           onAdd={(uid, m) => addUser(group.key, uid, m)}
           onRemove={(uid) => removeUser(group.key, uid)}
+          onSaveSection={() => handleSaveSection(group.key)}
         />
       ))}
-
-      <div className="flex justify-end">
-        <Button variant="primary" disabled={saving} onClick={handleSave}>
-          {saving ? 'Saving...' : 'Save Permissions'}
-        </Button>
-      </div>
     </div>
   );
 };
