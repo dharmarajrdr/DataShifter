@@ -1,5 +1,6 @@
 export const ROADMAP_META = {
   version: 'v1.0',
+  timeframe: 'Oct 2026 – Dec 2026',
   title: 'DataShifter Platform — Capabilities & Roadmap',
   subtitle:
     'Executive overview of capabilities delivered in v1.0 and strategic initiatives planned for upcoming releases.',

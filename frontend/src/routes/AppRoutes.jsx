@@ -27,6 +27,9 @@ const LibraryRedirect = () => {
 export const AppRoutes = () => (
   <div id="app-routes-container" className="app-routes-container min-h-screen">
     <Routes>
+      {/* Standalone internal roadmap */}
+      <Route path="/roadmap" element={<RoadmapPage />} />
+
       {/* Standalone pages */}
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<LoginPage />} />
@@ -81,7 +84,6 @@ export const AppRoutes = () => (
         <Route path="/settings/roles" element={<SubscriptionGuard><ProtectedRoute permission="org:manage_roles"><RolesPage /></ProtectedRoute></SubscriptionGuard>} />
         <Route path="/settings/api-keys" element={<SubscriptionGuard><OrgApiKeysPage /></SubscriptionGuard>} />
         <Route path="/profile" element={<UserProfile />} />
-        <Route path="/roadmap" element={<RoadmapPage />} />
 
         {/* Error pages */}
         <Route path="/403" element={<ForbiddenPage />} />
