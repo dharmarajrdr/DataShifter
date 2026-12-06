@@ -30,7 +30,19 @@ class AiKeyManagementServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AiKeyManagementService(apiKeyRepository, List.of());
+        AiKeyValidationHelper validationHelper = new AiKeyValidationHelper(apiKeyRepository);
+        ReflectionTestUtils.setField(validationHelper, "systemGroqApiKeysRaw", "gsk_sys_key_1,gsk_sys_key_2,gsk_sys_key_3");
+        ReflectionTestUtils.setField(validationHelper, "ollamaEnabled", true);
+        ReflectionTestUtils.setField(validationHelper, "defaultOllamaBaseUrl", "http://localhost:11434");
+
+        AiKeyPoolResolver poolResolver = new AiKeyPoolResolver(validationHelper);
+        ReflectionTestUtils.setField(poolResolver, "defaultGroqBaseUrl", "https://api.groq.com/openai");
+        ReflectionTestUtils.setField(poolResolver, "defaultGroqModel", "llama-3.3-70b-versatile");
+        ReflectionTestUtils.setField(poolResolver, "ollamaEnabled", true);
+        ReflectionTestUtils.setField(poolResolver, "defaultOllamaBaseUrl", "http://localhost:11434");
+        ReflectionTestUtils.setField(poolResolver, "defaultOllamaModel", "llama3.1");
+
+        service = new AiKeyManagementService(apiKeyRepository, List.of(), validationHelper, poolResolver);
         ReflectionTestUtils.setField(service, "agentName", "Beetel");
         ReflectionTestUtils.setField(service, "systemGroqApiKeysRaw", "gsk_sys_key_1,gsk_sys_key_2,gsk_sys_key_3");
         ReflectionTestUtils.setField(service, "defaultGroqBaseUrl", "https://api.groq.com/openai");
