@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import AuthLayout from '../components/auth/AuthLayout';
 import ProtectedRoute from '../components/auth/ProtectedRoute';
 import SubscriptionGuard from '../components/auth/SubscriptionGuard';
+import RoadmapPage from '../pages/roadmap/RoadmapPage';
 import { useAuth } from '../contexts/AuthContext';
 import AppLayout from '../components/layout/AppLayout';
 import MarketplacePage from '../pages/marketplace/MarketplacePage';
@@ -80,6 +81,7 @@ export const AppRoutes = () => (
         <Route path="/settings/roles" element={<SubscriptionGuard><ProtectedRoute permission="org:manage_roles"><RolesPage /></ProtectedRoute></SubscriptionGuard>} />
         <Route path="/settings/api-keys" element={<SubscriptionGuard><OrgApiKeysPage /></SubscriptionGuard>} />
         <Route path="/profile" element={<UserProfile />} />
+        <Route path="/roadmap" element={<RoadmapPage />} />
 
         {/* Error pages */}
         <Route path="/403" element={<ForbiddenPage />} />
