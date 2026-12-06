@@ -663,8 +663,22 @@ const WorkflowMonitor = () => {
               cursor: 'pointer',
             }}
           >
-            <i className="fa-solid fa-vial" style={{ marginRight: 6 }} />
-            Test Case Results ({edges.reduce((acc, e) => acc + (e.dataValidationEnabled ? (e.dataValidationTestCases?.length || 0) : 0), 0)})
+            {(() => {
+              const hasValidationAlert = edges.some(
+                (e) =>
+                  e.dataValidationEnabled &&
+                  ['WAITING_APPROVAL', 'FAILED', 'REJECTED'].includes(e.dataValidationStatus)
+              );
+              return (
+                <>
+                  <i
+                    className={`fa-solid fa-vial ${hasValidationAlert ? 'text-rose-600 animate-pulse' : ''}`}
+                    style={{ marginRight: 6 }}
+                  />
+                  Test Case Results ({edges.reduce((acc, e) => acc + (e.dataValidationEnabled ? (e.dataValidationTestCases?.length || 0) : 0), 0)})
+                </>
+              );
+            })()}
           </button>
         </div>
 
