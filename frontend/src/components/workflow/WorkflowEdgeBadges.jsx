@@ -16,6 +16,7 @@ const WorkflowEdgeBadges = ({
   selectedItem = null,
   onOpenAddStep,
   onSelectEdge,
+  onSelectEdgeValidation,
 }) => {
   return (
     <>
@@ -58,13 +59,46 @@ const WorkflowEdgeBadges = ({
             className="absolute z-10 inline-flex flex-col items-center gap-1.5 -translate-x-1/2 -translate-y-1/2"
             style={{ left: midX, top: midY }}
           >
-            <div
-              id={`workflow-edge-action-pill-${edge.sourcePipelineId}-${edge.targetPipelineId}`}
-              onClick={(e) => { e.stopPropagation(); onSelectEdge?.(edge.sourcePipelineId, edge.targetPipelineId); }}
-              title="Click to configure failure behavior on this link"
-              className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold cursor-pointer whitespace-nowrap shadow-sm hover:brightness-95 transition-all ${badgeCfg.cls}`}
-            >
-              {badgeCfg.text}
+            <div className="inline-flex items-center gap-1.5">
+              <div
+                id={`workflow-edge-action-pill-${edge.sourcePipelineId}-${edge.targetPipelineId}`}
+                onClick={(e) => { e.stopPropagation(); onSelectEdge?.(edge.sourcePipelineId, edge.targetPipelineId); }}
+                title="Click to configure failure behavior on this link"
+                className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold cursor-pointer whitespace-nowrap shadow-sm hover:brightness-95 transition-all ${badgeCfg.cls}`}
+              >
+                {badgeCfg.text}
+              </div>
+
+              {edge.dataValidationEnabled && edge.dataValidationStatus && (() => {
+                const st = edge.dataValidationStatus;
+                const isOk = st === 'PASSED' || st === 'APPROVED';
+                const isWaiting = st === 'WAITING_APPROVAL';
+                return (
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); onSelectEdgeValidation?.(edge); }}
+                    title={
+                      isOk
+                        ? 'Data validation passed — click to view results'
+                        : isWaiting
+                          ? 'Data validation waiting for approval — click to review'
+                          : 'Data validation failed — click to view results'
+                    }
+                    className={`w-5 h-5 rounded-full bg-white border shadow-sm flex items-center justify-center cursor-pointer transition-transform hover:scale-110 ${
+                      isOk
+                        ? 'border-emerald-300 text-emerald-600'
+                        : isWaiting
+                          ? 'border-rose-400 text-rose-600 animate-pulse'
+                          : 'border-rose-300 text-rose-600'
+                    }`}
+                  >
+                    <i
+                      className={`fa-solid ${isOk ? 'fa-circle-check' : 'fa-circle-exclamation'} text-xs`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                );
+              })()}
             </div>
 
             {mode === 'builder' && (

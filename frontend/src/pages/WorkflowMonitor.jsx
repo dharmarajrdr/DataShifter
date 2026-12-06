@@ -27,6 +27,7 @@ const WorkflowMonitor = () => {
   const [activeTab, setActiveTab] = useState(initialTab);
 
   const [workflow, setWorkflow] = useState(null);
+  const [selectedValidationEdge, setSelectedValidationEdge] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [actionBusy, setActionBusy] = useState(false);
@@ -666,6 +667,8 @@ const WorkflowMonitor = () => {
         >
           <WorkflowDataValidationPanel
             workflow={workflow}
+            edge={selectedValidationEdge}
+            onClose={() => setSelectedValidationEdge(null)}
             onResolved={(updatedWf) => {
               if (updatedWf) setWorkflow(updatedWf);
               else fetchWorkflow();
@@ -685,6 +688,7 @@ const WorkflowMonitor = () => {
               chainCount: workflow.chainCount || 0,
               singleChainReady: isSingleChainReady,
             }}
+            onSelectEdgeValidation={(edge) => setSelectedValidationEdge(edge)}
             onSelectTrigger={() => {
               setSelectedPipelineId('__TRIGGER__');
             }}
