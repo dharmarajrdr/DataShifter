@@ -1,26 +1,8 @@
 package com.datashifter.pipeline.services.implementations;
 
-import com.datashifter.common.dtos.PipelineDtos.*;
-import com.datashifter.common.enums.PipelineMode;
-import com.datashifter.common.enums.PipelineStatus;
-import com.datashifter.common.enums.TableMappingType;
-import com.datashifter.common.enums.WriteMode;
-import com.datashifter.common.events.KafkaTopics;
-import com.datashifter.common.events.PipelineEvents.*;
-import com.datashifter.common.exceptions.DatashifterException;
-import com.datashifter.common.exceptions.ResourceNotFoundException;
-import com.datashifter.common.models.*;
-import com.datashifter.common.enums.Permissions;
-import com.datashifter.common.security.UserContext;
-import com.datashifter.common.services.SubscriptionLimitChecker;
-import com.datashifter.common.repositories.CommonWorkflowNodeRepository;
-import com.datashifter.pipeline.repositories.PipelineRepository;
-import com.datashifter.pipeline.services.interfaces.PipelineService;
-import com.datashifter.pipeline.services.interfaces.WorkflowService;
-import com.datashifter.pipeline.statemachine.PipelineStateMachine;
-import jakarta.persistence.EntityManager;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.util.List;
+import java.util.stream.Collectors;
+
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -28,15 +10,40 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-import com.datashifter.common.enums.LogicalOperator;
-
+import com.datashifter.common.dtos.PipelineDtos.AddTablePairRequest;
+import com.datashifter.common.dtos.PipelineDtos.CreatePipelineRequest;
+import com.datashifter.common.dtos.PipelineDtos.PipelineActionRequest;
+import com.datashifter.common.dtos.PipelineDtos.PipelineExportDto;
+import com.datashifter.common.dtos.PipelineDtos.PipelineImportResultDto;
+import com.datashifter.common.dtos.PipelineDtos.PipelineResponse;
+import com.datashifter.common.dtos.PipelineDtos.PipelineRollbackRequest;
+import com.datashifter.common.dtos.PipelineDtos.PipelineRollbackResultDto;
+import com.datashifter.common.dtos.PipelineDtos.PipelineSummaryResponse;
+import com.datashifter.common.dtos.PipelineDtos.PipelineTableRequest;
+import com.datashifter.common.dtos.PipelineDtos.TargetTableMappingRequest;
+import com.datashifter.common.dtos.PipelineDtos.UpdatePipelineRequest;
+import com.datashifter.common.enums.PipelineMode;
+import com.datashifter.common.enums.PipelineStatus;
+import com.datashifter.common.enums.TableMappingType;
+import com.datashifter.common.enums.WriteMode;
+import com.datashifter.common.exceptions.DatashifterException;
+import com.datashifter.common.exceptions.ResourceNotFoundException;
+import com.datashifter.common.models.AppUser;
+import com.datashifter.common.models.Namespace;
+import com.datashifter.common.models.Pipeline;
+import com.datashifter.common.models.PipelineTable;
+import com.datashifter.common.models.TargetTableMapping;
+import com.datashifter.common.repositories.CommonWorkflowNodeRepository;
+import com.datashifter.common.security.UserContext;
+import com.datashifter.common.services.SubscriptionLimitChecker;
+import com.datashifter.pipeline.repositories.PipelineRepository;
+import com.datashifter.pipeline.services.interfaces.PipelineService;
+import com.datashifter.pipeline.services.interfaces.WorkflowService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
+import jakarta.persistence.EntityManager;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -315,7 +322,7 @@ public class PipelineServiceImpl implements PipelineService {
     @Tool(description = "List all pipelines in the current organization with their summary status, source/target connection IDs, progress, validation errors, and table counts.")
     public List<PipelineSummaryResponse> getAll() {
         String orgId = UserContext.getCurrentOrgId();
-        return repository.findByOrgId(orgId).stream().map(this::toSummary).collect(Collectors.toList());
+        return repository.findByOrgId(orgId).stream().map(pipelineMapper::toSummaryResponse).collect(Collectors.toList());
     }
 
     // =========================================================================
