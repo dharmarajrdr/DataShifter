@@ -92,4 +92,15 @@ public class WorkflowController {
     public ApiResponse<WorkflowResponse> performAction(@PathVariable String id, @RequestBody WorkflowActionRequest action) {
         return ApiResponse.success(workflowService.performAction(id, action));
     }
+
+    @PostMapping("/{id}/edges/{edgeId}/data-validation")
+    @RequiresPermission(anyOf = { Permissions.WORKFLOW_RUN, Permissions.WORKFLOW_EDIT })
+    public ApiResponse<WorkflowResponse> resolveEdgeDataValidation(
+            @PathVariable String id,
+            @PathVariable String edgeId,
+            @RequestBody java.util.Map<String, Boolean> body) {
+        boolean approve = Boolean.TRUE.equals(body != null ? body.get("approve") : null);
+        return ApiResponse.success(workflowService.resolveEdgeDataValidation(id, edgeId, approve),
+                approve ? "Data validation approved" : "Data validation rejected");
+    }
 }

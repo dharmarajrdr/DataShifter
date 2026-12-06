@@ -49,6 +49,7 @@ public class WorkflowServiceImpl implements WorkflowService {
     private final StringRedisTemplate redisTemplate;
     private final SubscriptionLimitChecker limitChecker;
     private final MappingService mappingService;
+    private final WorkflowDataValidationService dataValidationService;
     private final ObjectMapper objectMapper;
 
     // =========================================================================
@@ -721,6 +722,12 @@ public class WorkflowServiceImpl implements WorkflowService {
                 .toList();
 
         if (newStatus == PipelineStatus.COMPLETED) {
+            Pipeline completedPipeline = pipelineMap.get(pipelineId);
+            for (WorkflowEdge edge : outgoingEdges) {
+                if (edge.isDataValidationEnabled()) {
+                    evaluateEdgeDataValidation(workflow, edge, completedPipeline);
+                }
+            }
             for (WorkflowEdge edge : outgoingEdges) {
                 String nextPipelineId = edge.getTargetPipelineId();
                 if (canTriggerSuccessor(nextPipelineId, allEdges, pipelineMap)) {
@@ -848,6 +855,15 @@ public class WorkflowServiceImpl implements WorkflowService {
             }
             PipelineStatus predStatus = pred.getStatus();
             if (predStatus == PipelineStatus.COMPLETED) {
+                if (inEdge.isDataValidationEnabled()) {
+                    String valStatus = inEdge.getDataValidationStatus();
+                    if ("WAITING_APPROVAL".equals(valStatus) || "REJECTED".equals(valStatus)) {
+                        return false;
+                    }
+                    if ("FAILED".equals(valStatus) && inEdge.getOnDataMismatchAction() != DataValidationMismatchAction.WARN_AND_CONTINUE) {
+                        return false;
+                    }
+                }
                 continue;
             }
             if (predStatus == PipelineStatus.ERRORED) {
@@ -887,6 +903,15 @@ public class WorkflowServiceImpl implements WorkflowService {
             }
             PipelineStatus predStatus = pred.getStatus();
             if (predStatus == PipelineStatus.COMPLETED) {
+                if (inEdge.isDataValidationEnabled()) {
+                    String valStatus = inEdge.getDataValidationStatus();
+                    if ("WAITING_APPROVAL".equals(valStatus) || "REJECTED".equals(valStatus)) {
+                        return false;
+                    }
+                    if ("FAILED".equals(valStatus) && inEdge.getOnDataMismatchAction() != DataValidationMismatchAction.WARN_AND_CONTINUE) {
+                        return false;
+                    }
+                }
                 continue;
             }
             if (predStatus == PipelineStatus.ERRORED && effectiveFailureAction(inEdge) == WorkflowFailureAction.CONTINUE_PIPELINE) {
@@ -1156,6 +1181,14 @@ public class WorkflowServiceImpl implements WorkflowService {
 
         // Insert edges
         for (WorkflowEdgeInput ei : deduplicatedEdges) {
+            boolean valEnabled = Boolean.TRUE.equals(ei.getDataValidationEnabled());
+            List<DataValidationTestCaseDto> testCases = ei.getDataValidationTestCases() != null
+                    ? ei.getDataValidationTestCases()
+                    : List.of();
+            if (valEnabled) {
+                dataValidationService.validateTestCases(testCases);
+            }
+            String testCasesJson = serializeJson(testCases);
             WorkflowEdge edge = WorkflowEdge.builder()
                     .workflow(workflow)
                     .sourcePipelineId(ei.getSourcePipelineId())
@@ -1163,6 +1196,11 @@ public class WorkflowServiceImpl implements WorkflowService {
                     .onFailureAction(ei.getOnFailureAction() != null
                             ? ei.getOnFailureAction()
                             : WorkflowFailureAction.STOP_WORKFLOW)
+                    .dataValidationEnabled(valEnabled)
+                    .onDataMismatchAction(ei.getOnDataMismatchAction() != null
+                            ? ei.getOnDataMismatchAction()
+                            : DataValidationMismatchAction.FAIL_WORKFLOW)
+                    .dataValidationTestCases(testCasesJson)
                     .build();
             edgeRepository.save(edge);
         }
@@ -1495,6 +1533,11 @@ public class WorkflowServiceImpl implements WorkflowService {
                         .sourcePipelineId(e.getSourcePipelineId())
                         .targetPipelineId(e.getTargetPipelineId())
                         .onFailureAction(e.getOnFailureAction())
+                        .dataValidationEnabled(e.isDataValidationEnabled())
+                        .onDataMismatchAction(e.getOnDataMismatchAction())
+                        .dataValidationTestCases(deserializeTestCases(e.getDataValidationTestCases()))
+                        .dataValidationStatus(e.getDataValidationStatus())
+                        .dataValidationResults(deserializeResults(e.getDataValidationResults()))
                         .build())
                 .toList();
 
@@ -1614,6 +1657,103 @@ public class WorkflowServiceImpl implements WorkflowService {
         Object v = map.get(key);
         if (v == null) return 0L;
         try { return Long.parseLong(v.toString()); } catch (NumberFormatException e) { return 0L; }
+    }
+
+    @Override
+    @Transactional
+    public WorkflowResponse resolveEdgeDataValidation(String workflowId, String edgeId, boolean approve) {
+        UserContext.assertPermission(Permissions.WORKFLOW_RUN);
+        Workflow workflow = findEntity(workflowId);
+        WorkflowEdge edge = edgeRepository.findById(edgeId)
+                .orElseThrow(() -> new ResourceNotFoundException("WorkflowEdge", edgeId));
+        if (!workflow.getId().equals(edge.getWorkflow().getId())) {
+            throw new IllegalArgumentException("Edge does not belong to workflow " + workflowId);
+        }
+
+        edge.setDataValidationStatus(approve ? "APPROVED" : "REJECTED");
+        edgeRepository.save(edge);
+
+        List<WorkflowNode> allNodes = nodeRepository.findByWorkflow_Id(workflow.getId());
+        Map<String, Pipeline> pipelineMap = new HashMap<>(loadPipelinesMap(allNodes));
+        List<WorkflowEdge> allEdges = edgeRepository.findByWorkflow_Id(workflow.getId());
+
+        if (approve) {
+            if (workflow.getStatus() == WorkflowStatus.PAUSED) {
+                workflow.setStatus(WorkflowStatus.RUNNING);
+                workflowRepository.save(workflow);
+            }
+            String nextPipelineId = edge.getTargetPipelineId();
+            if (canTriggerSuccessor(nextPipelineId, allEdges, pipelineMap)) {
+                triggerSuccessorPipeline(workflow, allNodes, nextPipelineId, pipelineMap, edge.getSourcePipelineId());
+            }
+        } else {
+            log.info("Workflow '{}': data validation rejected on edge {} -> {}. Skipping downstream path.",
+                    workflow.getName(), edge.getSourcePipelineId(), edge.getTargetPipelineId());
+        }
+
+        finalizeOrUpdateWorkflowExecutionState(workflow, allNodes, pipelineMap);
+        publishWorkflowStatus(workflow, allNodes);
+        return toFullResponse(workflow);
+    }
+
+    private void evaluateEdgeDataValidation(Workflow workflow, WorkflowEdge edge, Pipeline sourcePipeline) {
+        List<DataValidationTestCaseDto> testCases = deserializeTestCases(edge.getDataValidationTestCases());
+        if (testCases.isEmpty()) {
+            edge.setDataValidationStatus("PASSED");
+            edge.setDataValidationResults("[]");
+            edgeRepository.save(edge);
+            return;
+        }
+        List<DataValidationResultDto> results = dataValidationService.executeTestCases(sourcePipeline, testCases);
+        boolean allPassed = results.stream().allMatch(DataValidationResultDto::isPassed);
+        edge.setDataValidationResults(serializeJson(results));
+
+        if (allPassed) {
+            edge.setDataValidationStatus("PASSED");
+        } else {
+            DataValidationMismatchAction action = edge.getOnDataMismatchAction() != null
+                    ? edge.getOnDataMismatchAction()
+                    : DataValidationMismatchAction.FAIL_WORKFLOW;
+            switch (action) {
+                case PAUSE_FOR_APPROVAL -> {
+                    edge.setDataValidationStatus("WAITING_APPROVAL");
+                    workflow.setStatus(WorkflowStatus.PAUSED);
+                    workflowRepository.save(workflow);
+                }
+                case WARN_AND_CONTINUE -> edge.setDataValidationStatus("FAILED");
+                case FAIL_WORKFLOW -> edge.setDataValidationStatus("FAILED");
+            }
+        }
+        edgeRepository.save(edge);
+    }
+
+    private String serializeJson(Object value) {
+        if (value == null) return null;
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to serialize data validation JSON", e);
+        }
+    }
+
+    private List<DataValidationTestCaseDto> deserializeTestCases(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        try {
+            return objectMapper.readValue(json,
+                    objectMapper.getTypeFactory().constructCollectionType(List.class, DataValidationTestCaseDto.class));
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
+    private List<DataValidationResultDto> deserializeResults(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        try {
+            return objectMapper.readValue(json,
+                    objectMapper.getTypeFactory().constructCollectionType(List.class, DataValidationResultDto.class));
+        } catch (Exception e) {
+            return List.of();
+        }
     }
 
     private double getDoubleFromMap(Map<Object, Object> map, String key) {
