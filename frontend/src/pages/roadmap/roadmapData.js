@@ -3,7 +3,7 @@ export const ROADMAP_META = {
   timeframe: 'Oct 2026 – Dec 2026',
   title: 'DataShifter Platform — Capabilities & Roadmap',
   subtitle:
-    'Executive overview of capabilities delivered in v1.0 and strategic initiatives planned for upcoming releases.',
+    'Living overview of completed platform capabilities and upcoming initiatives across releases.',
 };
 
 export const DELIVERED_FEATURES = [

@@ -11,13 +11,18 @@ const RoadmapPage = () => {
   const totalCount = deliveredCount + plannedCount;
   const completionPct = totalCount > 0 ? Math.round((deliveredCount / totalCount) * 100) : 0;
 
+  // SVG radial progress ring
+  const radius = 34;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (completionPct / 100) * circumference;
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="max-w-4xl mx-auto px-6 py-10 space-y-8">
+      <div className="w-[80%] max-w-7xl mx-auto px-6 py-10 space-y-8">
         {/* Header */}
         <header className="bg-white border border-slate-200 rounded-2xl p-8 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-6">
-            <div className="space-y-2 max-w-xl">
+            <div className="space-y-2 max-w-2xl">
               <h1 className="text-2xl font-bold tracking-tight text-slate-900">
                 {ROADMAP_META.title}
               </h1>
@@ -27,33 +32,55 @@ const RoadmapPage = () => {
               {ROADMAP_META.timeframe && (
                 <div className="pt-1 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
                   <i className="fa-regular fa-calendar text-[11px]" aria-hidden="true" />
-                  <span>Delivered: {ROADMAP_META.timeframe}</span>
+                  <span>Active cycle: {ROADMAP_META.timeframe}</span>
                 </div>
               )}
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-xl px-5 py-4 min-w-[220px]">
-              <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Platform Progress
+            <div className="flex items-center gap-5 bg-slate-50 border border-slate-200 rounded-2xl px-6 py-4">
+              <div className="relative w-20 h-20 flex items-center justify-center shrink-0">
+                <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80" aria-hidden="true">
+                  <circle
+                    cx="40"
+                    cy="40"
+                    r={radius}
+                    fill="none"
+                    stroke="#E2E8F0"
+                    strokeWidth="7"
+                  />
+                  <circle
+                    cx="40"
+                    cy="40"
+                    r={radius}
+                    fill="none"
+                    stroke="#4F46E5"
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={strokeDashoffset}
+                  />
+                </svg>
+                <span className="absolute text-sm font-bold text-slate-900">
+                  {completionPct}%
+                </span>
               </div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="text-3xl font-bold text-slate-900">{deliveredCount}</span>
-                <span className="text-sm text-slate-500">of {totalCount} capabilities</span>
-              </div>
-              <div className="mt-2.5 w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-indigo-600 rounded-full transition-all"
-                  style={{ width: `${completionPct}%` }}
-                />
-              </div>
-              <div className="mt-1.5 text-[11px] text-slate-500">
-                {deliveredCount} delivered · {plannedCount} planned ahead
+
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Platform Progress
+                </div>
+                <div className="mt-0.5 text-lg font-bold text-slate-900">
+                  {deliveredCount} of {totalCount}
+                </div>
+                <div className="text-xs text-slate-500">
+                  {deliveredCount} completed · {plannedCount} upcoming
+                </div>
               </div>
             </div>
           </div>
         </header>
 
-        {/* Delivered List */}
+        {/* Completed List */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <div>
@@ -67,9 +94,12 @@ const RoadmapPage = () => {
             </span>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 shadow-2xs overflow-hidden">
+          <div className="space-y-3">
             {DELIVERED_FEATURES.map((item) => (
-              <div key={item.id} className="p-5 flex items-start gap-4">
+              <div
+                key={item.id}
+                className="bg-white border border-slate-200 rounded-xl p-5 flex items-start gap-4 shadow-2xs"
+              >
                 <div className="mt-0.5 w-6 h-6 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
                   <i className="fa-solid fa-check text-[11px]" aria-hidden="true" />
                 </div>
@@ -87,7 +117,7 @@ const RoadmapPage = () => {
           </div>
         </section>
 
-        {/* Release v1.0 Milestone Divider */}
+        {/* Release Milestone Divider */}
         <div className="relative flex items-center py-2">
           <div className="flex-grow border-t border-indigo-200" />
           <span className="mx-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-600 text-white text-xs font-semibold shadow-sm">
@@ -111,9 +141,12 @@ const RoadmapPage = () => {
             </span>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 shadow-2xs overflow-hidden">
+          <div className="space-y-3">
             {PLANNED_FEATURES.map((item) => (
-              <div key={item.id} className="p-5 flex items-start gap-4">
+              <div
+                key={item.id}
+                className="bg-white border border-slate-200 rounded-xl p-5 flex items-start gap-4 shadow-2xs"
+              >
                 <div className="mt-0.5 w-6 h-6 rounded-full bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
                   <i className="fa-regular fa-clock text-[11px]" aria-hidden="true" />
                 </div>
