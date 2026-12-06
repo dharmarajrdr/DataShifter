@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button, ConfirmationModal, PageHeader } from '../components/common';
 import WorkflowPermissionsTab from '../components/workflow/WorkflowPermissionsTab';
 import { BORDER_RADIUS, COLORS, FONT, SPACING } from '../constants/design';
@@ -35,10 +35,11 @@ const WorkflowSettings = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [cloning, setCloning] = useState(false);
-  const [activeTab, setActiveTab] = useState('general');
 
   const { workflowId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const activeTab = location.pathname.endsWith('/permissions') ? 'permissions' : 'general';
   const notification = useNotification();
 
   const fetchSettings = useCallback(() => {
@@ -196,7 +197,7 @@ const WorkflowSettings = () => {
           <div className="flex items-center gap-2 border-b border-slate-200 mb-6">
             <button
               type="button"
-              onClick={() => setActiveTab('general')}
+              onClick={() => navigate(`/workflows/${workflowId}/settings/general`)}
               className={`px-4 py-2 text-xs font-semibold border-b-2 cursor-pointer ${
                 activeTab === 'general' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'
               }`}
@@ -205,7 +206,7 @@ const WorkflowSettings = () => {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('permissions')}
+              onClick={() => navigate(`/workflows/${workflowId}/settings/permissions`)}
               className={`px-4 py-2 text-xs font-semibold border-b-2 cursor-pointer ${
                 activeTab === 'permissions' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'
               }`}

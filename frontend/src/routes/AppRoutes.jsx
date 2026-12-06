@@ -65,7 +65,9 @@ export const AppRoutes = () => (
           <Route path=":workflowId/edit" element={<ProtectedRoute permission="workflow:edit"><WorkflowBuilderPage /></ProtectedRoute>} />
           <Route path=":workflowId/monitor" element={<ProtectedRoute permission="workflow:view"><WorkflowMonitor /></ProtectedRoute>} />
           <Route path=":workflowId/errors" element={<ProtectedRoute permission="monitor:view_errors"><WorkflowMonitor /></ProtectedRoute>} />
-          <Route path=":workflowId/settings" element={<ProtectedRoute anyOf={['workflow:edit', 'workflow:delete']}><WorkflowSettings /></ProtectedRoute>} />
+          <Route path=":workflowId/settings" element={<Navigate to="general" replace />} />
+          <Route path=":workflowId/settings/general" element={<ProtectedRoute anyOf={['workflow:edit', 'workflow:delete']}><WorkflowSettings /></ProtectedRoute>} />
+          <Route path=":workflowId/settings/permissions" element={<ProtectedRoute anyOf={['workflow:edit', 'workflow:delete']}><WorkflowSettings /></ProtectedRoute>} />
         </Route>
 
         {/* Connectors & tooling */}

@@ -132,9 +132,10 @@ public class WorkflowServiceImpl implements WorkflowService {
         }
         if (req.getApproverUserIds() != null || req.getRunnerUserIds() != null || req.getEditorUserIds() != null) {
             assertIsWorkflowCreator(workflow);
-            if (req.getApproverUserIds() != null) workflow.setApproverUserIds(serializeJson(req.getApproverUserIds()));
-            if (req.getRunnerUserIds() != null) workflow.setRunnerUserIds(serializeJson(req.getRunnerUserIds()));
-            if (req.getEditorUserIds() != null) workflow.setEditorUserIds(serializeJson(req.getEditorUserIds()));
+            String creatorId = workflow.getCreatedBy() != null ? workflow.getCreatedBy().getId() : null;
+            if (req.getApproverUserIds() != null) workflow.setApproverUserIds(serializeJson(ensureCreatorIncluded(req.getApproverUserIds(), creatorId)));
+            if (req.getRunnerUserIds() != null) workflow.setRunnerUserIds(serializeJson(ensureCreatorIncluded(req.getRunnerUserIds(), creatorId)));
+            if (req.getEditorUserIds() != null) workflow.setEditorUserIds(serializeJson(ensureCreatorIncluded(req.getEditorUserIds(), creatorId)));
         }
 
         if (req.getNodes() != null || req.getEdges() != null) {
@@ -1953,6 +1954,14 @@ public class WorkflowServiceImpl implements WorkflowService {
         } catch (Exception e) {
             return List.of();
         }
+    }
+
+    private List<String> ensureCreatorIncluded(List<String> ids, String creatorId) {
+        List<String> result = new ArrayList<>(ids != null ? ids : List.of());
+        if (creatorId != null && !result.contains(creatorId)) {
+            result.add(0, creatorId);
+        }
+        return result;
     }
 
     private void assertIsWorkflowCreator(Workflow workflow) {
