@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { workflowApi } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotification } from '../../contexts/NotificationContext';
+import { workflowApi } from '../../services/api';
 
 const STATUS_BADGE = {
   PASSED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -11,6 +11,20 @@ const STATUS_BADGE = {
   REJECTED: 'bg-rose-50 text-rose-700 border-rose-200',
   WAITING_APPROVAL: 'bg-amber-50 text-amber-700 border-amber-200',
   NOT_YET_RUN: 'bg-slate-100 text-slate-600 border-slate-200',
+};
+
+const formatDateTime12h = (iso) => {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+    timeZoneName: 'short',
+  });
 };
 
 const EdgeValidationContent = ({ workflow, edge, onResolved, onClose }) => {
@@ -83,15 +97,37 @@ const EdgeValidationContent = ({ workflow, edge, onResolved, onClose }) => {
             <i className="fa-solid fa-arrow-right text-[10px] text-slate-400" aria-hidden="true" />
             <span className="truncate font-semibold">{getPipelineName(edge.targetPipelineId)}</span>
           </div>
-          {edge.dataValidationResolvedBy && (status === 'APPROVED' || status === 'REJECTED') && (
-            <div className="text-[11px] text-slate-500 mt-0.5">
-              {status === 'APPROVED' ? 'Approved' : 'Rejected'} by{' '}
-              <span className="font-medium text-slate-700">{edge.dataValidationResolvedBy}</span>
-              {edge.dataValidationResolvedAt && (
-                <> · {new Date(edge.dataValidationResolvedAt).toLocaleString()}</>
-              )}
-            </div>
-          )}
+          {(() => {
+            const failedAt = edge.dataValidationRequestedAt || results.find((r) => !r.passed)?.executedAt || results[0]?.executedAt;
+            const showResolved = edge.dataValidationResolvedBy && (status === 'APPROVED' || status === 'REJECTED');
+            if (!failedAt && !showResolved) return null;
+            return (
+              <div className="text-[11px] text-slate-500 mt-1 space-y-0.5">
+                {failedAt && (
+                  <div>
+                    <span className="font-semibold text-slate-600">Data Validation failed at:</span>{' '}
+                    <span className="font-medium text-slate-800">{formatDateTime12h(failedAt)}</span>
+                  </div>
+                )}
+                {showResolved && (
+                  <div>
+                    <span className="font-semibold text-slate-600">
+                      {status === 'APPROVED' ? 'Approved By:' : 'Rejected By:'}
+                    </span>{' '}
+                    <span className="font-medium text-slate-800">{edge.dataValidationResolvedBy}</span>
+                    {edge.dataValidationResolvedAt && (
+                      <>
+                        <span className="font-semibold text-slate-600 ml-1">
+                          at
+                        </span>{' '}
+                        <span className="font-medium text-slate-800">{formatDateTime12h(edge.dataValidationResolvedAt)}</span>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
         <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold shrink-0 ${STATUS_BADGE[status] || STATUS_BADGE.NOT_YET_RUN}`}>
           {status.replace(/_/g, ' ')}

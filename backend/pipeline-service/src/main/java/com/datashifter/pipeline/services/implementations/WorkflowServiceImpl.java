@@ -1569,6 +1569,7 @@ public class WorkflowServiceImpl implements WorkflowService {
                         .dataValidationResults(deserializeResults(e.getDataValidationResults()))
                         .dataValidationResolvedBy(e.getDataValidationResolvedBy())
                         .dataValidationResolvedAt(e.getDataValidationResolvedAt())
+                        .dataValidationRequestedAt(e.getDataValidationRequestedAt())
                         .build())
                 .toList();
 
@@ -1919,7 +1920,10 @@ public class WorkflowServiceImpl implements WorkflowService {
                     ? edge.getOnDataMismatchAction()
                     : DataValidationMismatchAction.FAIL_WORKFLOW;
             switch (action) {
-                case PAUSE_FOR_APPROVAL -> edge.setDataValidationStatus("WAITING_APPROVAL");
+                case PAUSE_FOR_APPROVAL -> {
+                    edge.setDataValidationStatus("WAITING_APPROVAL");
+                    edge.setDataValidationRequestedAt(Instant.now().toString());
+                }
                 case WARN_AND_CONTINUE -> edge.setDataValidationStatus("FAILED");
                 case FAIL_WORKFLOW -> edge.setDataValidationStatus("FAILED");
             }
