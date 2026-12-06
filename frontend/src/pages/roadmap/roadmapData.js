@@ -10,7 +10,7 @@ export const ROADMAP_META = {
 export const CONTRIBUTORS_FALLBACK = [
   {
     login: 'dharmarajrdr',
-    avatar_url: '/images/dharmaraj.png',
+    avatar_url: 'https://github.com/dharmarajrdr.png',
     html_url: 'https://github.com/dharmarajrdr',
   },
 ];

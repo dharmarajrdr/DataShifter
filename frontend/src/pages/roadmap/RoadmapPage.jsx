@@ -16,12 +16,7 @@ const RoadmapPage = () => {
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((list) => {
         if (cancelled || !Array.isArray(list) || list.length === 0) return;
-        setContributors(
-          list.map((c) => ({
-            ...c,
-            avatar_url: c.login === 'dharmarajrdr' ? '/images/dharmaraj.png' : c.avatar_url,
-          }))
-        );
+        setContributors(list);
       })
       .catch(() => {});
     return () => { cancelled = true; };
