@@ -1,10 +1,19 @@
 export const ROADMAP_META = {
   version: 'v1.0',
   timeframe: 'Oct 2026 – Dec 2026',
+  githubRepo: 'dharmarajrdr/DataShifter',
   title: 'DataShifter Platform — Capabilities & Roadmap',
   subtitle:
     'Living overview of completed platform capabilities and upcoming initiatives across releases.',
 };
+
+export const CONTRIBUTORS_FALLBACK = [
+  {
+    login: 'dharmarajrdr',
+    avatar_url: '/images/dharmaraj.png',
+    html_url: 'https://github.com/dharmarajrdr',
+  },
+];
 
 export const DELIVERED_FEATURES = [
   {

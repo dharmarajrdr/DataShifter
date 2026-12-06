@@ -1,11 +1,32 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  CONTRIBUTORS_FALLBACK,
   DELIVERED_FEATURES,
   PLANNED_FEATURES,
   ROADMAP_META,
 } from './roadmapData';
 
 const RoadmapPage = () => {
+  const [contributors, setContributors] = useState(CONTRIBUTORS_FALLBACK);
+
+  useEffect(() => {
+    if (!ROADMAP_META.githubRepo) return;
+    let cancelled = false;
+    fetch(`https://api.github.com/repos/${ROADMAP_META.githubRepo}/contributors`)
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then((list) => {
+        if (cancelled || !Array.isArray(list) || list.length === 0) return;
+        setContributors(
+          list.map((c) => ({
+            ...c,
+            avatar_url: c.login === 'dharmarajrdr' ? '/images/dharmaraj.png' : c.avatar_url,
+          }))
+        );
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
   const deliveredCount = DELIVERED_FEATURES.length;
   const plannedCount = PLANNED_FEATURES.length;
   const totalCount = deliveredCount + plannedCount;
@@ -79,6 +100,37 @@ const RoadmapPage = () => {
             </div>
           </div>
         </header>
+
+        {/* Contributors */}
+        <section className="bg-white border border-slate-200 rounded-2xl px-6 py-4 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <i className="fa-brands fa-github text-slate-700 text-base" aria-hidden="true" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Contributors
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {contributors.map((c) => (
+              <a
+                key={c.login}
+                href={c.html_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={c.login}
+                className="group inline-flex items-center gap-2 pr-3 pl-1 py-1 rounded-full bg-slate-50 border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 transition-all"
+              >
+                <img
+                  src={c.avatar_url}
+                  alt={c.login}
+                  className="w-7 h-7 rounded-full object-cover border border-slate-200"
+                />
+                <span className="text-xs font-medium text-slate-700 group-hover:text-indigo-700">
+                  {c.login}
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
 
         {/* Completed List */}
         <section className="space-y-3">
