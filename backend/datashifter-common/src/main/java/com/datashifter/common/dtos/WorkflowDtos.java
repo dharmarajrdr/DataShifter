@@ -1,5 +1,6 @@
 package com.datashifter.common.dtos;
 
+import com.datashifter.common.enums.DataValidationMismatchAction;
 import com.datashifter.common.enums.PipelineMode;
 import com.datashifter.common.enums.PipelineStatus;
 import com.datashifter.common.enums.WorkflowFailureAction;
@@ -50,10 +51,36 @@ public class WorkflowDtos {
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+    public static class DataValidationTestCaseDto {
+        private String id;
+        private String title;
+        private String sourceTable;
+        private String sourceWhere;
+        private String targetTable;
+        private String targetWhere;
+    }
+
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+    public static class DataValidationResultDto {
+        private String testCaseId;
+        private String title;
+        private String sourceTable;
+        private String targetTable;
+        private Long sourceCount;
+        private Long targetCount;
+        private boolean passed;
+        private String errorMessage;
+        private String executedAt;
+    }
+
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
     public static class WorkflowEdgeInput {
         @NotBlank private String sourcePipelineId;
         @NotBlank private String targetPipelineId;
         private WorkflowFailureAction onFailureAction;
+        private Boolean dataValidationEnabled;
+        private DataValidationMismatchAction onDataMismatchAction;
+        private List<DataValidationTestCaseDto> dataValidationTestCases;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
@@ -83,6 +110,11 @@ public class WorkflowDtos {
         private String sourcePipelineId;
         private String targetPipelineId;
         private WorkflowFailureAction onFailureAction;
+        private boolean dataValidationEnabled;
+        private DataValidationMismatchAction onDataMismatchAction;
+        private List<DataValidationTestCaseDto> dataValidationTestCases;
+        private String dataValidationStatus;
+        private List<DataValidationResultDto> dataValidationResults;
     }
 
     public enum WorkflowAction {
