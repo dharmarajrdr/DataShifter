@@ -59,7 +59,14 @@ const WorkflowBuilderPage = () => {
       const payload = {
         name: workflowMeta.name.trim(), description: workflowMeta.description || '', namespaceId: workflowMeta.namespaceId || null,
         nodes: graph.topologyInfo.orderedNodes.map((n) => ({ pipelineId: n.pipelineId, positionX: n.positionX ?? 360, positionY: n.positionY ?? 165 })),
-        edges: graph.edges.map((e) => ({ sourcePipelineId: e.sourcePipelineId, targetPipelineId: e.targetPipelineId, onFailureAction: e.onFailureAction || 'STOP_WORKFLOW' })),
+        edges: graph.edges.map((e) => ({
+          sourcePipelineId: e.sourcePipelineId,
+          targetPipelineId: e.targetPipelineId,
+          onFailureAction: e.onFailureAction || 'STOP_WORKFLOW',
+          dataValidationEnabled: Boolean(e.dataValidationEnabled && e.dataValidationTestCases?.length > 0),
+          onDataMismatchAction: e.onDataMismatchAction || 'FAIL_WORKFLOW',
+          dataValidationTestCases: e.dataValidationTestCases || [],
+        })),
       };
       const res = isEditMode ? await workflowApi.update(workflowId, payload) : await workflowApi.create(payload);
       notify.success(isEditMode ? 'Workflow saved successfully' : 'Workflow created successfully');

@@ -61,9 +61,12 @@ export function useWorkflowGraph(initialNodes = [], initialEdges = []) {
     setEdges(nextE);
   }, [edges]);
 
-  const handleUpdateEdge = useCallback((src, tgt, action) => {
-    setEdges((prev) => prev.map((e) => (e.sourcePipelineId === src && e.targetPipelineId === tgt ? { ...e, onFailureAction: action } : e)));
-    notify.success('Failure action updated');
+  const handleUpdateEdge = useCallback((src, tgt, patchOrAction) => {
+    const patch = typeof patchOrAction === 'string' ? { onFailureAction: patchOrAction } : patchOrAction;
+    setEdges((prev) => prev.map((e) => (e.sourcePipelineId === src && e.targetPipelineId === tgt ? { ...e, ...patch } : e)));
+    if (typeof patchOrAction === 'string') {
+      notify.success('Failure action updated');
+    }
   }, [notify]);
 
   const handleDeleteEdge = useCallback((src, tgt) => {

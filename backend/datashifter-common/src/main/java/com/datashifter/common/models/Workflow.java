@@ -37,5 +37,14 @@ public class Workflow extends BaseEntity {
     @ManyToOne
     @JoinColumn(name = "created_by")
     private AppUser createdBy;
+
+    @Column(name = "approver_user_ids", columnDefinition = "TEXT")
+    private String approverUserIds;
+
+    @Column(name = "runner_user_ids", columnDefinition = "TEXT")
+    private String runnerUserIds;
+
+    @Column(name = "editor_user_ids", columnDefinition = "TEXT")
+    private String editorUserIds;
 }
 

@@ -4,9 +4,11 @@ import DdlSliderDrawer from './DdlSliderDrawer';
 import WizardStepEntitiesRow from './WizardStepEntitiesRow';
 
 export const WizardStepEntities = ({ id = 'wizard-step-entities', config, setConfig, errors = {} }) => {
-  const isSourceDb = ['oracle-jdbc', 'postgres-jdbc'].includes(config.sourceAdapter || '');
-  const isSourceCdc = ['oracle-trail', 'postgres-wal'].includes(config.sourceAdapter || '') || !config.sourceAdapter;
-  const isTargetDb = ['postgres-writer', 'oracle-writer'].includes(config.targetAdapter || '');
+  const src = config.sourceAdapter || '';
+  const tgt = config.targetAdapter || '';
+  const isSourceCdc = ['oracle-trail', 'oracle-gg-reader', 'postgres-wal', 'postgres-wal-reader'].includes(src) || src.includes('wal') || src.includes('trail') || src.includes('gg');
+  const isSourceDb = !isSourceCdc && (['oracle-jdbc', 'postgres-jdbc', 'postgres-reader', 'oracle-reader', 'spanner-reader', 'bigquery-reader', 'bigtable-reader'].includes(src) || src.includes('reader') || !src);
+  const isTargetDb = ['postgres-writer', 'oracle-writer', 'spanner-writer', 'bigquery-writer', 'bigtable-writer'].includes(tgt) || (tgt.includes('writer') && !tgt.includes('kafka') && !tgt.includes('s3') && !tgt.includes('file') && !tgt.includes('snowflake'));
 
   const [sourceTables, setSourceTables] = useState([]);
   const [targetTables, setTargetTables] = useState([]);
@@ -52,13 +54,6 @@ export const WizardStepEntities = ({ id = 'wizard-step-entities', config, setCon
           <i className="fa-solid fa-plus text-xs" /><span>Add Entity</span>
         </button>
       </div>
-
-      {errors.entityPairs && (
-        <div id={`${id}-error`} className="mb-3 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
-          <i className="fa-solid fa-circle-exclamation text-rose-600" />
-          <span>{errors.entityPairs}</span>
-        </div>
-      )}
 
       {hasDuplicate && (
         <div id={`${id}-duplicate-warn`} className="mb-3 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">

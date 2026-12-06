@@ -50,9 +50,9 @@ export const PipelineCard = ({
         </div>
 
         <div id={`${cardId}-route`} className="flex items-center gap-1.5 flex-wrap">
-          <PipelineConnectorBadge id={`${cardId}-src`} name={pipeline.sourceName || pipeline.source || 'Source'} />
+          <PipelineConnectorBadge id={`${cardId}-src`} name={pipeline.sourceName || pipeline.source || 'Source'} dbType={pipeline.sourceDbType || pipeline.sourceAdapterId || ''} />
           <i id={`${cardId}-arrow`} className="fa-solid fa-arrow-right text-[10px] text-slate-400 shrink-0" />
-          <PipelineConnectorBadge id={`${cardId}-tgt`} name={pipeline.targetName || pipeline.target || 'Target'} />
+          <PipelineConnectorBadge id={`${cardId}-tgt`} name={pipeline.targetName || pipeline.target || 'Target'} dbType={pipeline.targetDbType || pipeline.targetAdapterId || ''} />
           {pipeline.workflowId && (
             <span
               id={`${cardId}-wf-lock`}

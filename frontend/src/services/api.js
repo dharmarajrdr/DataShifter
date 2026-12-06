@@ -417,6 +417,18 @@ export const workflowApi = {
     ? mockResponse({ id, ...payload })
     : apiClient.put(`/workflows/${id}/canvas`, payload),
 
+  resolveEdgeDataValidation: (id, edgeId, approve) => USE_MOCK
+    ? mockResponse(null)
+    : apiClient.post(`/workflows/${id}/edges/${edgeId}/data-validation`, { approve }),
+
+  clone: (id) => USE_MOCK
+    ? mockResponse({ id: 'wf-copy-' + Date.now() })
+    : apiClient.post(`/workflows/${id}/clone`),
+
+  getOrgMembers: () => USE_MOCK
+    ? mockResponse([])
+    : apiClient.get('/org/members'),
+
   addPipelines: (id, pipelineIds) => USE_MOCK
     ? mockResponse({ id })
     : apiClient.post(`/workflows/${id}/pipelines`, { pipelineIds }),

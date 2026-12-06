@@ -30,9 +30,9 @@ export const PipelineTableRow = ({
 
       <td id={`${rowId}-cell-route`} className="px-4 py-3 text-left">
         <div id={`${rowId}-route-wrap`} className="inline-flex items-center gap-1.5 flex-wrap">
-          <PipelineConnectorBadge id={`${rowId}-src`} name={pipeline.sourceName || pipeline.source || 'Source'} />
+          <PipelineConnectorBadge id={`${rowId}-src`} name={pipeline.sourceName || pipeline.source || 'Source'} dbType={pipeline.sourceDbType || pipeline.sourceAdapterId || ''} />
           <i className="fa-solid fa-arrow-right text-[10px] text-slate-400" />
-          <PipelineConnectorBadge id={`${rowId}-tgt`} name={pipeline.targetName || pipeline.target || 'Target'} />
+          <PipelineConnectorBadge id={`${rowId}-tgt`} name={pipeline.targetName || pipeline.target || 'Target'} dbType={pipeline.targetDbType || pipeline.targetAdapterId || ''} />
           {pipeline.workflowId && (
             <span
               id={`${rowId}-lock-tag`}

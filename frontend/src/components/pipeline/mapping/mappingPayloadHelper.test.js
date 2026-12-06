@@ -1,4 +1,4 @@
-import { parseMappingsFromResponse, extractTablesFromResponse, buildSavePayload } from './mappingPayloadHelper';
+import { parseMappingsFromResponse, extractTablesFromResponse, buildSavePayload, isSystemValueTransform, isMappingValidForTarget } from './mappingPayloadHelper';
 
 describe('mappingPayloadHelper', () => {
   const sampleBackendData = {
@@ -50,5 +50,33 @@ describe('mappingPayloadHelper', () => {
     expect(payload[0].targetMappings[0].columnMappings).toHaveLength(2);
     expect(payload[0].targetMappings[0].columnMappings[0].sourceColumn).toBe('order_number');
     expect(payload[0].targetMappings[0].columnMappings[0].targetColumn).toBe('ORDER_NO');
+  });
+
+  test('handles schema-qualified table names in buildSavePayload', () => {
+    const mappings = [
+      { source: 'public.customers.customer_id', target: 'CUSTOMERS.ID', transforms: [] },
+      { source: null, target: 'CUSTOMERS.CREATED_AT', targetOnly: true, transforms: [] },
+    ];
+    const sourceTables = [{ tableName: 'public.customers' }];
+    const payload = buildSavePayload(mappings, {}, sourceTables);
+    expect(payload).toHaveLength(1);
+    expect(payload[0].sourceTable).toBe('public.customers');
+    expect(payload[0].targetMappings[0].targetTable).toBe('CUSTOMERS');
+    expect(payload[0].targetMappings[0].columnMappings[0].sourceColumn).toBe('customer_id');
+    expect(payload[0].targetMappings[0].columnMappings[0].targetColumn).toBe('ID');
+    expect(payload[0].targetMappings[0].columnMappings[1].sourceColumn).toBeNull();
+    expect(payload[0].targetMappings[0].columnMappings[1].targetColumn).toBe('CREATED_AT');
+  });
+
+  test('isMappingValidForTarget recognizes source, system values, and default values', () => {
+    expect(isMappingValidForTarget({ target: 'T.C', source: 'S.C' })).toBe(true);
+    expect(isMappingValidForTarget({ target: 'T.C', source: null, defaultValue: 'VAL' })).toBe(true);
+    expect(isMappingValidForTarget({ target: 'T.C', source: null, transforms: [{ fn: 'CURRENT_TIMESTAMP' }] })).toBe(true);
+    expect(isMappingValidForTarget({ target: 'T.C', source: null, transforms: [{ fn: 'STATIC_VALUE', args: 'CONST' }] })).toBe(true);
+    // Invalid when no source, no default, and blank static value or no transforms
+    expect(isMappingValidForTarget({ target: 'T.C', source: null, transforms: [{ fn: 'STATIC_VALUE', args: '   ' }] })).toBe(false);
+    expect(isMappingValidForTarget({ target: 'T.C', source: null, transforms: [] })).toBe(false);
+    expect(isMappingValidForTarget({ target: 'T.C', source: null })).toBe(false);
+    expect(isMappingValidForTarget(null)).toBe(false);
   });
 });

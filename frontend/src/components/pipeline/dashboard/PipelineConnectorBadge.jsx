@@ -1,12 +1,16 @@
 import React from 'react';
+import { OracleIcon, PostgresIcon } from '../../layout/Icons';
 
-const getConnectorStyle = (name = '') => {
-  const n = name.toLowerCase();
-  if (n.includes('postgre') || n.includes('pg') || n.includes('sql') || n.includes('mysql')) {
+const getConnectorStyle = (name = '', dbType = '') => {
+  const n = `${dbType} ${name}`.toLowerCase();
+  if (n.includes('postgre') || n.includes('pg')) {
+    return { svg: <PostgresIcon size={11} />, bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-200' };
+  }
+  if (n.includes('sql') || n.includes('mysql')) {
     return { icon: 'fa-solid fa-database', bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-200' };
   }
   if (n.includes('oracle') || n.includes('ora')) {
-    return { icon: 'fa-solid fa-server', bg: 'bg-red-50', text: 'text-red-600', border: 'border-red-200' };
+    return { svg: <OracleIcon size={11} />, bg: 'bg-red-50', text: 'text-red-600', border: 'border-red-200' };
   }
   if (n.includes('snow') || n.includes('lake') || n.includes('dw')) {
     return { icon: 'fa-solid fa-snowflake', bg: 'bg-sky-50', text: 'text-sky-600', border: 'border-sky-200' };
@@ -27,8 +31,9 @@ export const PipelineConnectorBadge = ({
   id = 'connector-badge',
   className = '',
   name = 'Connector',
+  dbType = '',
 }) => {
-  const style = getConnectorStyle(name);
+  const style = getConnectorStyle(name, dbType);
 
   return (
     <span
@@ -40,7 +45,11 @@ export const PipelineConnectorBadge = ({
         id={`${id}-icon-tag`}
         className={`ds-connector-icon-tag w-4 h-4 rounded flex items-center justify-center shrink-0 border ${style.bg} ${style.text} ${style.border}`}
       >
-        <i id={`${id}-icon`} className={`${style.icon} text-[9px]`} />
+        {style.svg ? (
+          <span id={`${id}-icon`} className="flex items-center justify-center">{style.svg}</span>
+        ) : (
+          <i id={`${id}-icon`} className={`${style.icon} text-[9px]`} />
+        )}
       </span>
       <span
         id={`${id}-name`}

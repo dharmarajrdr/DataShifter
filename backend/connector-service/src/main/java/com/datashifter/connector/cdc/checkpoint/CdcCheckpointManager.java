@@ -164,7 +164,7 @@ public class CdcCheckpointManager {
 
             cp.setSourceFile(pos.getSourceFile());
             cp.setFileOffset(pos.getFileOffset());
-            if (pos.getScn() > 0) cp.setLastScn(String.valueOf(pos.getScn()));
+            if (pos.getScn() != null && pos.getScn() > 0) cp.setLastScn(String.valueOf(pos.getScn()));
             if (pos.getLsn() != null) {
                 cp.setLastLsn(String.valueOf(pos.getLsn()));
             } else if (pos.getToken() != null) {
@@ -181,6 +181,24 @@ public class CdcCheckpointManager {
         } catch (Exception e) {
             log.error("Failed to write durable checkpoint to PostgreSQL for pipeline {}: {}", pipelineId, e.getMessage());
         }
+    }
+
+    public void clearCheckpoint(String pipelineId) {
+        if (redisTemplate != null) {
+            redisTemplate.delete(REDIS_KEY_PREFIX + pipelineId);
+            redisTemplate.delete("pipeline:" + pipelineId + ":cdc:checkpoint");
+            redisTemplate.delete("pipeline:" + pipelineId + ":stats");
+            redisTemplate.delete("pipeline:" + pipelineId + ":inflight");
+        }
+        if (checkpointRepository != null) {
+            try {
+                checkpointRepository.deleteByPipelineId(pipelineId);
+            } catch (Exception e) {
+                log.warn("Failed to delete durable checkpoint for pipeline {}: {}", pipelineId, e.getMessage());
+            }
+        }
+        lastDurableSyncTimes.remove(pipelineId);
+        log.info("CDC checkpoint fully cleared for pipeline {}", pipelineId);
     }
 
     private Long parseLongSafe(String str) {

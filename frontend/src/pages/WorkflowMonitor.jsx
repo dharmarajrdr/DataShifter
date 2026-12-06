@@ -8,6 +8,7 @@ import {
   StatusBadge,
 } from '../components/common';
 import WorkflowCanvas from '../components/workflow/WorkflowCanvas';
+import WorkflowDataValidationPanel from '../components/workflow/WorkflowDataValidationPanel';
 import { BORDER_RADIUS, COLORS, FONT, SHADOWS, SPACING } from '../constants/design';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotify } from '../contexts/NotificationContext';
@@ -26,6 +27,7 @@ const WorkflowMonitor = () => {
   const [activeTab, setActiveTab] = useState(initialTab);
 
   const [workflow, setWorkflow] = useState(null);
+  const [selectedValidationEdge, setSelectedValidationEdge] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [actionBusy, setActionBusy] = useState(false);
@@ -645,12 +647,54 @@ const WorkflowMonitor = () => {
             <i className="fa-solid fa-bug" style={{ marginRight: 6 }} />
             Aggregated Error Logs ({errorSummary.totalErrors || 0})
           </button>
+          <button
+            onClick={() => setActiveTab('validation')}
+            style={{
+              padding: `${SPACING.sm} ${SPACING.lg}`,
+              border: 'none',
+              borderBottom:
+                activeTab === 'validation'
+                  ? `2px solid ${COLORS.brand.primary}`
+                  : '2px solid transparent',
+              background: 'transparent',
+              color: activeTab === 'validation' ? COLORS.brand.primary : COLORS.text.secondary,
+              fontSize: FONT.size.xs,
+              fontWeight: FONT.weight.semibold,
+              cursor: 'pointer',
+            }}
+          >
+            {(() => {
+              const hasValidationAlert = edges.some(
+                (e) =>
+                  e.dataValidationEnabled &&
+                  ['WAITING_APPROVAL', 'FAILED', 'REJECTED'].includes(e.dataValidationStatus)
+              );
+              return (
+                <>
+                  <i
+                    className={`fa-solid fa-vial ${hasValidationAlert ? 'text-rose-600 animate-pulse' : ''}`}
+                    style={{ marginRight: 6 }}
+                  />
+                  Test Case Results ({edges.reduce((acc, e) => acc + (e.dataValidationEnabled ? (e.dataValidationTestCases?.length || 0) : 0), 0)})
+                </>
+              );
+            })()}
+          </button>
         </div>
 
       </div>
 
       {/* TAB 1: PIPELINE CHAIN MONITOR (No In-Flight Events Preview) */}
-      {activeTab === 'chain' ? (
+      {activeTab === 'validation' ? (
+        <WorkflowDataValidationPanel
+          mode="inline"
+          workflow={workflow}
+          onResolved={(updatedWf) => {
+            if (updatedWf) setWorkflow(updatedWf);
+            else fetchWorkflow();
+          }}
+        />
+      ) : activeTab === 'chain' ? (
         <div
           style={{
             display: 'flex',
@@ -663,6 +707,15 @@ const WorkflowMonitor = () => {
             boxShadow: SHADOWS.sm,
           }}
         >
+          <WorkflowDataValidationPanel
+            workflow={workflow}
+            edge={selectedValidationEdge}
+            onClose={() => setSelectedValidationEdge(null)}
+            onResolved={(updatedWf) => {
+              if (updatedWf) setWorkflow(updatedWf);
+              else fetchWorkflow();
+            }}
+          />
           <WorkflowCanvas
             nodes={nodes}
             edges={edges}
@@ -677,6 +730,7 @@ const WorkflowMonitor = () => {
               chainCount: workflow.chainCount || 0,
               singleChainReady: isSingleChainReady,
             }}
+            onSelectEdgeValidation={(edge) => setSelectedValidationEdge(edge)}
             onSelectTrigger={() => {
               setSelectedPipelineId('__TRIGGER__');
             }}

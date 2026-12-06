@@ -64,12 +64,6 @@ export const OrgDetailsForm = ({
           </div>
         </div>
 
-        {canEditOrg && (
-          <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
-            <Button type="button" variant="secondary" disabled={!isChanged || saving} onClick={onCancel}>Cancel</Button>
-            <Button type="submit" variant="primary" disabled={!isChanged || !name?.trim() || saving}>{saving ? 'Saving...' : 'Save changes'}</Button>
-          </div>
-        )}
       </div>
     </form>
   );

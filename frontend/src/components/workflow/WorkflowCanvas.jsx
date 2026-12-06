@@ -8,7 +8,7 @@ const CANVAS_PAD_X = 480; const CANVAS_PAD_Y = 320;
 const WorkflowCanvas = ({
   nodes = [], edges = [], mode = 'builder', currentPipelineId = null, selectedItem = null,
   topologyInfo = { chainCount: 0, singleChainReady: false }, onSelectTrigger, onSelectNode,
-  onSelectEdge, onOpenAddStep, onMoveNode, onConnectNodes, onRemoveNode, onAutoArrange,
+  onSelectEdge, onSelectEdgeValidation, onOpenAddStep, onMoveNode, onConnectNodes, onRemoveNode, onAutoArrange,
 }) => {
   const scrollRef = useRef(null); const containerRef = useRef(null); const hasInitScroll = useRef(false);
   const [zoom, setZoom] = useState(1); const effectiveScale = zoom * BASE_SCALE;
@@ -68,7 +68,7 @@ const WorkflowCanvas = ({
       <div id="workflow-canvas-surface-wrapper" onClick={onSelectTrigger} className="relative" style={{ width: canvasWidth * effectiveScale + CANVAS_PAD_X * 2, height: canvasHeight * effectiveScale + CANVAS_PAD_Y * 2 }}>
         <div id="workflow-canvas-surface" ref={containerRef} className="absolute origin-top-left" style={{ left: CANVAS_PAD_X, top: CANVAS_PAD_Y, width: canvasWidth, height: canvasHeight, transform: `scale(${effectiveScale})` }}>
           <WorkflowCanvasWires nodes={nodes} edges={edges} primaryHead={primaryHead} leafNodes={leafNodes} triggerX={triggerX} mode={mode} selectedItem={selectedItem} connectingFrom={connectingFrom} canvasHeight={canvasHeight} />
-          <WorkflowEdgeBadges nodes={nodes} edges={edges} triggerX={triggerX} primaryHead={primaryHead} mode={mode} selectedItem={selectedItem} onOpenAddStep={onOpenAddStep} onSelectEdge={onSelectEdge} />
+          <WorkflowEdgeBadges nodes={nodes} edges={edges} triggerX={triggerX} primaryHead={primaryHead} mode={mode} selectedItem={selectedItem} onOpenAddStep={onOpenAddStep} onSelectEdge={onSelectEdge} onSelectEdgeValidation={onSelectEdgeValidation} />
           <div id="workflow-trigger-anchor" className="absolute z-[2]" style={{ left: triggerX, top: TRIGGER_Y }} onClick={(e) => { e.stopPropagation(); onSelectTrigger?.(); }}>
             <WorkflowNodeCard isTrigger selected={selectedItem?.type === 'trigger'} />
           </div>

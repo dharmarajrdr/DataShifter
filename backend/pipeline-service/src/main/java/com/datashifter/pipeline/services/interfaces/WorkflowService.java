@@ -29,6 +29,10 @@ public interface WorkflowService {
 
     WorkflowResponse validatePipelines(String id);
 
+    WorkflowResponse cloneWorkflow(String id);
+
+    WorkflowResponse resolveEdgeDataValidation(String workflowId, String edgeId, boolean approve);
+
     void syncWorkflowStatusForPipeline(String pipelineId);
 }
 

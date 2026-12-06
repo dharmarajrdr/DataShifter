@@ -1,5 +1,6 @@
 package com.datashifter.common.dtos;
 
+import com.datashifter.common.enums.DataValidationMismatchAction;
 import com.datashifter.common.enums.PipelineMode;
 import com.datashifter.common.enums.PipelineStatus;
 import com.datashifter.common.enums.WorkflowFailureAction;
@@ -20,6 +21,9 @@ public class WorkflowDtos {
         private String namespaceId;
         private List<WorkflowNodeInput> nodes;
         private List<WorkflowEdgeInput> edges;
+        private List<String> approverUserIds;
+        private List<String> runnerUserIds;
+        private List<String> editorUserIds;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
@@ -29,12 +33,18 @@ public class WorkflowDtos {
         private String namespaceId;
         private List<WorkflowNodeInput> nodes;
         private List<WorkflowEdgeInput> edges;
+        private List<String> approverUserIds;
+        private List<String> runnerUserIds;
+        private List<String> editorUserIds;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
     public static class SaveWorkflowCanvasRequest {
         private List<WorkflowNodeInput> nodes;
         private List<WorkflowEdgeInput> edges;
+        private List<String> approverUserIds;
+        private List<String> runnerUserIds;
+        private List<String> editorUserIds;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
@@ -50,10 +60,36 @@ public class WorkflowDtos {
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+    public static class DataValidationTestCaseDto {
+        private String id;
+        private String title;
+        private String sourceTable;
+        private String sourceWhere;
+        private String targetTable;
+        private String targetWhere;
+    }
+
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+    public static class DataValidationResultDto {
+        private String testCaseId;
+        private String title;
+        private String sourceTable;
+        private String targetTable;
+        private Long sourceCount;
+        private Long targetCount;
+        private boolean passed;
+        private String errorMessage;
+        private String executedAt;
+    }
+
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
     public static class WorkflowEdgeInput {
         @NotBlank private String sourcePipelineId;
         @NotBlank private String targetPipelineId;
         private WorkflowFailureAction onFailureAction;
+        private Boolean dataValidationEnabled;
+        private DataValidationMismatchAction onDataMismatchAction;
+        private List<DataValidationTestCaseDto> dataValidationTestCases;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
@@ -83,6 +119,13 @@ public class WorkflowDtos {
         private String sourcePipelineId;
         private String targetPipelineId;
         private WorkflowFailureAction onFailureAction;
+        private boolean dataValidationEnabled;
+        private DataValidationMismatchAction onDataMismatchAction;
+        private List<DataValidationTestCaseDto> dataValidationTestCases;
+        private String dataValidationStatus;
+        private List<DataValidationResultDto> dataValidationResults;
+        private String dataValidationResolvedBy;
+        private String dataValidationResolvedAt;
     }
 
     public enum WorkflowAction {
@@ -113,6 +156,10 @@ public class WorkflowDtos {
         private List<WorkflowNodeResponse> nodes;
         private List<WorkflowEdgeResponse> edges;
         private String ownerName;
+        private String creatorId;
+        private List<String> approverUserIds;
+        private List<String> runnerUserIds;
+        private List<String> editorUserIds;
         private String ownerInitials;
         private String ownerColor;
         private Instant createdAt;
@@ -133,6 +180,10 @@ public class WorkflowDtos {
         private List<String> orderedPipelineNames;
         private double progress;
         private String ownerName;
+        private String creatorId;
+        private List<String> approverUserIds;
+        private List<String> runnerUserIds;
+        private List<String> editorUserIds;
         private String ownerInitials;
         private String ownerColor;
         private Instant createdAt;

@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import { BookOpen } from 'lucide-react';
+import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import SidebarFooter from './SidebarFooter';
 import SidebarHeader from './SidebarHeader';
 import SidebarNav from './SidebarNav';
 import SidebarNotifications from './SidebarNotifications';
-import SidebarFooter from './SidebarFooter';
 
 const STORAGE_KEY = 'is_collapse';
 
@@ -15,6 +17,27 @@ const getInitialCollapsed = () => {
   }
 };
 
+const SidebarDocumentation = ({ isCollapsed }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  return <div className="px-2 pb-2">
+    <button
+      type="button"
+      onClick={() => navigate('/docs')}
+      title="Documentation"
+      className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+        location.pathname.startsWith('/docs')
+          ? 'bg-indigo-50 text-indigo-700 font-semibold'
+          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+      } ${isCollapsed ? 'justify-center px-2' : ''}`}
+    >
+      <BookOpen className="w-4 h-4 shrink-0" />
+      {!isCollapsed && <span>Documentation</span>}
+    </button>
+  </div>
+}
+
 /**
  * Collapsible responsive Sidebar navigation component (<= 100 lines).
  */
@@ -25,6 +48,8 @@ export const Sidebar = ({
   onToggleCollapse: controlledToggle,
 }) => {
   const [internalCollapsed, setInternalCollapsed] = useState(getInitialCollapsed);
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const isCollapsed = controlledCollapsed !== undefined ? controlledCollapsed : internalCollapsed;
   const toggleCollapse = controlledToggle || (() => {
@@ -50,9 +75,9 @@ export const Sidebar = ({
       />
 
       <SidebarNav isCollapsed={isCollapsed} />
-
       <div className="mt-auto flex flex-col">
         <SidebarNotifications isCollapsed={isCollapsed} />
+        <SidebarDocumentation isCollapsed={isCollapsed} />
         <SidebarFooter isCollapsed={isCollapsed} />
       </div>
     </aside>

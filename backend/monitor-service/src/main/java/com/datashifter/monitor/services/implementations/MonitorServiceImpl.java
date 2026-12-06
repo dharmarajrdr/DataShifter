@@ -56,9 +56,14 @@ public class MonitorServiceImpl implements MonitorService {
         String workflowId = nodeOpt.map(n -> n.getWorkflow().getId()).orElse(null);
         String workflowName = nodeOpt.map(n -> n.getWorkflow().getName()).orElse(null);
 
-        // In-flight records are delivered via SSE (Kafka → notification-service → browser).
-        // On initial page load (before SSE connects), we return an empty list.
-        // The frontend populates inflight records from the first SSE progress event.
+        // In-flight records: read from Redis cache if available, falling back to empty list.
+        List<Map<String, Object>> inflight = List.of();
+        try {
+            String inflightJson = redisTemplate.opsForValue().get("pipeline:" + pipelineId + ":inflight");
+            if (inflightJson != null && !inflightJson.isBlank()) {
+                inflight = objectMapper.readValue(inflightJson, new TypeReference<List<Map<String, Object>>>() {});
+            }
+        } catch (Exception ignored) {}
 
         long errorLogsCount = errorLogRepo.countByPipelineId(pipelineId);
         long errorsSkipped = Math.max(getLongFromMap(stats, "errorsSkipped"), errorLogsCount);
@@ -66,21 +71,40 @@ public class MonitorServiceImpl implements MonitorService {
             try { redisTemplate.opsForHash().put(statsKey, "errorsSkipped", String.valueOf(errorsSkipped)); } catch (Exception ignored) {}
         }
 
+        boolean isCdc = pipeline.getPipelineMode() != null && pipeline.getPipelineMode().name().equalsIgnoreCase("CDC");
+        long rowsProcessed = getLongFromMap(stats, "rowsProcessed");
+        long insertCount = getLongFromMap(stats, "insertCount");
+        long updateCount = getLongFromMap(stats, "updateCount");
+        long deleteCount = getLongFromMap(stats, "deleteCount");
+        long filteredCount = getLongFromMap(stats, "filteredCount");
+        if (isCdc && rowsProcessed > 0 && insertCount == 0 && updateCount == 0 && deleteCount == 0) {
+            insertCount = rowsProcessed;
+        }
+
         return LiveMonitorResponse.builder()
                 .pipelineId(pipelineId)
                 .pipelineName(pipeline.getName())
                 .status(pipeline.getStatus())
-                .rowsProcessed(getLongFromMap(stats, "rowsProcessed"))
+                .rowsProcessed(rowsProcessed)
                 .rowsPerSec(getLongFromMap(stats, "rowsPerSec"))
                 .avgRowsPerSec(getLongFromMap(stats, "avgRowsPerSec"))
                 .errorsSkipped(errorsSkipped)
                 .eta(getStringFromMap(stats, "eta"))
                 .overallProgress(getDoubleFromMap(stats, "overallProgress"))
                 .previewInflightRecords(pipeline.getPreviewInflightRecords() != null ? pipeline.getPreviewInflightRecords() : true)
-                .inflightRecords(List.of())
+                .inflightRecords(inflight != null ? inflight : List.of())
                 .validationErrors(parseValidationErrors(pipeline.getValidationErrors()))
                 .workflowId(workflowId)
                 .workflowName(workflowName)
+                .pipelineMode(pipeline.getPipelineMode() != null ? pipeline.getPipelineMode().name() : null)
+                .isCdc(isCdc)
+                .currentLsn(getStringFromMap(stats, "currentLsn"))
+                .currentScn(getStringFromMap(stats, "currentScn"))
+                .currentSourceFile(getStringFromMap(stats, "currentSourceFile"))
+                .insertCount(insertCount)
+                .updateCount(updateCount)
+                .deleteCount(deleteCount)
+                .filteredCount(filteredCount)
                 .build();
     }
 

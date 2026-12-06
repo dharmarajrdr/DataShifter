@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button, ConfirmationModal, PageHeader } from '../components/common';
+import WorkflowPermissionsTab from '../components/workflow/WorkflowPermissionsTab';
 import { BORDER_RADIUS, COLORS, FONT, SPACING } from '../constants/design';
 import { FRBC, FRSC } from '../constants/layouts';
 import { SETTINGS } from '../constants/literals';
@@ -21,7 +22,7 @@ const Divider = () => (
 );
 
 const WorkflowSettings = () => {
-  const { hasPermission } = useAuth();
+  const { hasPermission, user } = useAuth();
   const canViewWorkflow = hasPermission('workflow:view');
   const canEditWorkflow = hasPermission('workflow:edit');
   const canDeleteWorkflow = hasPermission('workflow:delete');
@@ -33,9 +34,12 @@ const WorkflowSettings = () => {
   const [hasChanges, setHasChanges] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [cloning, setCloning] = useState(false);
 
   const { workflowId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const activeTab = location.pathname.endsWith('/permissions') ? 'permissions' : 'general';
   const notification = useNotification();
 
   const fetchSettings = useCallback(() => {
@@ -119,6 +123,22 @@ const WorkflowSettings = () => {
     }
   };
 
+  const handleClone = async () => {
+    setCloning(true);
+    try {
+      const res = await workflowApi.clone(workflowId);
+      const cloned = res?.data;
+      notification.success(`Workflow cloned as "${cloned?.name || workflow.name + ' (Copy)'}"`);
+      if (cloned?.id) {
+        navigate(`/workflows/${cloned.id}/settings`);
+      }
+    } catch (e) {
+      notification.error('Failed to clone workflow: ' + (e?.response?.data?.message || e.message));
+    } finally {
+      setCloning(false);
+    }
+  };
+
   const confirmDeleteWorkflow = async () => {
     if (!canDeleteWorkflow || isRunningOrPaused || deleting) return;
     setDeleting(true);
@@ -174,13 +194,36 @@ const WorkflowSettings = () => {
 
       <div style={{ maxWidth: '100%', maxHeight: 'calc(100vh - 100px)', overflowY: 'auto' }}>
         <div style={{ maxWidth: '55%' }}>
+          <div className="flex items-center gap-2 border-b border-slate-200 mb-6">
+            <button
+              type="button"
+              onClick={() => navigate(`/workflows/${workflowId}/settings/general`)}
+              className={`px-4 py-2 text-xs font-semibold border-b-2 cursor-pointer ${
+                activeTab === 'general' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              General
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/workflows/${workflowId}/settings/permissions`)}
+              className={`px-4 py-2 text-xs font-semibold border-b-2 cursor-pointer ${
+                activeTab === 'permissions' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              Permissions
+            </button>
+          </div>
+          {activeTab === 'permissions' ? (
+            <WorkflowPermissionsTab
+              workflow={workflow}
+              onUpdated={(updated) => { if (updated) setWorkflow(updated); }}
+            />
+          ) : (
+            <>
           {/* ============================================================ */}
           {/* GENERAL */}
           {/* ============================================================ */}
-          <SectionTitle
-            title={SETTINGS.general.title}
-            subtitle="Configure workflow name, description, and namespace."
-          />
           <div style={{ marginBottom: SPACING.md }}>
             <label
               style={{
@@ -270,6 +313,16 @@ const WorkflowSettings = () => {
           {/* ============================================================ */}
           {/* DANGER ZONE */}
           {/* ============================================================ */}
+          <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs mb-6">
+            <h3 className="text-sm font-semibold text-slate-900">Clone workflow</h3>
+            <p className="text-xs text-slate-500 mt-1 mb-4">
+              Create a complete copy of this workflow, including all pipelines, table mappings, filters, and edge data validation rules.
+            </p>
+            <Button variant="secondary" disabled={cloning} onClick={handleClone}>
+              {cloning ? 'Cloning...' : 'Clone this Workflow'}
+            </Button>
+          </div>
+
           <SectionTitle
             title="Danger zone"
             subtitle="Irreversible and destructive actions for this workflow."
@@ -323,6 +376,8 @@ const WorkflowSettings = () => {
               {deleting ? 'Deleting...' : 'Delete Workflow'}
             </Button>
           </div>
+            </>
+          )}
         </div>
       </div>
 

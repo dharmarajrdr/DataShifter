@@ -1,121 +1,97 @@
 # Pipelines API
 
-CRUD and execution endpoints for migration pipelines.
+Base path via API Gateway: `/api/v1/pipelines`
 
-## Endpoints
+All endpoints require `Authorization: Bearer <token>`.
 
-### GET /api/v1/pipelines
+## Pipeline CRUD & Lifecycle Actions
 
-List all pipelines in the current organization.
+| Method | Path | Description | Permission |
+| --- | --- | --- | --- |
+| `POST` | `/api/v1/pipelines` | Create a new pipeline | `PIPELINE_CREATE` |
+| `GET` | `/api/v1/pipelines` | List all pipelines in the org | `PIPELINE_VIEW` |
+| `GET` | `/api/v1/pipelines/{id}` | Get pipeline details by ID | `PIPELINE_VIEW` |
+| `PUT` | `/api/v1/pipelines/{id}` | Update pipeline configuration | `PIPELINE_EDIT` or `PIPELINE_COLUMN_MAPPING` |
+| `DELETE` | `/api/v1/pipelines/{id}` | Delete a pipeline | `PIPELINE_DELETE` |
+| `POST` | `/api/v1/pipelines/{id}/actions` | Execute lifecycle action (`START`, `PAUSE`, `STOP`) | `PIPELINE_RUN`, `PIPELINE_PAUSE`, `PIPELINE_STOP`, `PIPELINE_EDIT`, or `PIPELINE_COLUMN_MAPPING` |
+| `GET` | `/api/v1/pipelines/{id}/export` | Export pipeline configuration | `PIPELINE_VIEW` |
+| `POST` | `/api/v1/pipelines/import` | Import a pipeline configuration | `PIPELINE_CREATE` |
+| `POST` | `/api/v1/pipelines/rollback` | Rollback an import session | `PIPELINE_CREATE` |
 
-Response returns an array of pipeline summaries with status, progress, and table count.
+### Example: `POST /api/v1/pipelines/{id}/actions`
 
-### POST /api/v1/pipelines
-
-Create a new pipeline.
-
+Request:
 ```json
 {
-  "name": "Customer Migration",
-  "description": "Migrate customer data from Oracle to PostgreSQL",
-  "sourceConnectionId": "conn-uuid",
-  "targetConnectionId": "conn-uuid",
-  "tables": [
-    {
-      "sourceTable": "src_customers",
-      "executionOrder": 0,
-      "targetMappings": [
-        { "targetTable": "tgt_customers" }
-      ]
-    }
-  ]
+  "action": "START"
 }
 ```
 
-### GET /api/v1/pipelines/:id
-
-Get full pipeline details including table mappings, column mappings, and transformations.
-
-### PUT /api/v1/pipelines/:id/settings
-
-Update pipeline configuration.
-
+Response:
 ```json
 {
-  "name": "Updated Name",
-  "chunkSize": 5000,
-  "defaultWriteMode": "UPSERT",
-  "ignoreExceptions": true,
-  "maxErrorThreshold": 5000,
-  "sourcePoolSize": 5,
-  "targetPoolSize": 10,
-  "previewInflightRecords": false
+  "success": true,
+  "data": {
+    "id": "pipe_123",
+    "name": "orders-sync",
+    "status": "RUNNING"
+  }
 }
 ```
-
-### POST /api/v1/pipelines/:id/action
-
-Execute pipeline actions.
-
-```json
-{ "action": "START" }
-```
-
-| Action | Description |
-|--------|-------------|
-| START | Begin migration from the beginning |
-| RESUME | Continue from last checkpoint |
-| PAUSE | Temporarily stop |
-| STOP | Hard stop, resets progress |
-
-### DELETE /api/v1/pipelines/:id
-
-Delete a pipeline and all its mappings. Cannot delete a running pipeline.
 
 ## Column Mappings
 
-### PUT /api/v1/pipelines/:id/mappings
+Base path: `/api/v1/pipelines/{pipelineId}/mappings`
 
-Save column mappings and transformations for all table pairs.
+| Method | Path | Description | Permission |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/pipelines/{pipelineId}/mappings` | Get pipeline tables with live source/target column metadata | `PIPELINE_VIEW` |
+| `PUT` | `/api/v1/pipelines/{pipelineId}/mappings` | Save column mappings for all tables | `PIPELINE_EDIT` or `PIPELINE_COLUMN_MAPPING` |
 
+### Example: `PUT /api/v1/pipelines/{pipelineId}/mappings`
+
+Request:
 ```json
 [
   {
-    "sourceTable": "src_customers",
-    "executionOrder": 0,
-    "targetMappings": [
-      {
-        "targetTable": "tgt_customers",
-        "writeMode": "UPSERT",
-        "columnMappings": [
-          {
-            "sourceColumn": "first_name",
-            "targetColumn": "full_name",
-            "mappingOrder": 0,
-            "transformations": [
-              { "functionName": "UPPER", "executionOrder": 0 },
-              { "functionName": "TRIM", "executionOrder": 1 }
-            ]
-          }
-        ]
-      }
+    "sourceTable": "orders",
+    "targetTable": "orders_replica",
+    "columnMappings": [
+      { "sourceColumn": "id", "targetColumn": "id" },
+      { "sourceColumn": "total", "targetColumn": "total_amount" }
     ]
   }
 ]
 ```
 
-## Monitoring
+## Pipeline Settings & Table Pairs
 
-### GET /api/v1/pipelines/:id/monitor
+Base path: `/api/v1/pipelines/{pipelineId}/settings`
 
-Get current migration status, throughput, and progress.
+| Method | Path | Description | Permission |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/pipelines/{pipelineId}/settings` | Get pipeline settings (chunk size, write mode, etc.) | `PIPELINE_SETTINGS` |
+| `PUT` | `/api/v1/pipelines/{pipelineId}/settings` | Update pipeline settings | `PIPELINE_SETTINGS` |
+| `POST` | `/api/v1/pipelines/{pipelineId}/settings/tables` | Add a source-target table pair | `PIPELINE_SETTINGS` |
+| `DELETE` | `/api/v1/pipelines/{pipelineId}/settings/tables/{pipelineTableId}` | Remove a table pair | `PIPELINE_SETTINGS` |
 
-### GET /api/v1/pipelines/:id/errors
+## CDC Checkpoints
 
-Get error logs with pagination.
+Base path: `/api/v1/pipelines/{pipelineId}/cdc`
 
-Query params: `page` (default 0), `size` (default 20), `type` (filter by error type).
+| Method | Path | Description | Permission |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/pipelines/{pipelineId}/cdc/checkpoint` | Get current CDC checkpoint | `CDC_VIEW` |
+| `POST` | `/api/v1/pipelines/{pipelineId}/cdc/checkpoint/reset` | Reset CDC checkpoint | `CDC_MANAGE` |
+| `DELETE` | `/api/v1/pipelines/{pipelineId}/cdc/checkpoint` | Clear CDC checkpoint | `CDC_MANAGE` |
 
-### DELETE /api/v1/pipelines/:id/errors
+## Namespaces
 
-Clear all error logs for a pipeline.
+Base path: `/api/v1/namespaces`
+
+| Method | Path | Description | Permission |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/namespaces` | List all namespaces | `NAMESPACE_*` or `PIPELINE_*` |
+| `GET` | `/api/v1/namespaces/{id}` | Get namespace by ID | `NAMESPACE_*` or `PIPELINE_*` |
+| `POST` | `/api/v1/namespaces` | Create a namespace | `NAMESPACE_CREATE` |
+| `PUT` | `/api/v1/namespaces/{id}` | Update a namespace | `NAMESPACE_EDIT` |

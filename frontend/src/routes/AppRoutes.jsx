@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import AuthLayout from '../components/auth/AuthLayout';
 import ProtectedRoute from '../components/auth/ProtectedRoute';
 import SubscriptionGuard from '../components/auth/SubscriptionGuard';
+import RoadmapPage from '../pages/roadmap/RoadmapPage';
 import { useAuth } from '../contexts/AuthContext';
 import AppLayout from '../components/layout/AppLayout';
 import MarketplacePage from '../pages/marketplace/MarketplacePage';
@@ -26,6 +27,9 @@ const LibraryRedirect = () => {
 export const AppRoutes = () => (
   <div id="app-routes-container" className="app-routes-container min-h-screen">
     <Routes>
+      {/* Standalone internal roadmap */}
+      <Route path="/roadmap" element={<RoadmapPage />} />
+
       {/* Standalone pages */}
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<LoginPage />} />
@@ -61,7 +65,9 @@ export const AppRoutes = () => (
           <Route path=":workflowId/edit" element={<ProtectedRoute permission="workflow:edit"><WorkflowBuilderPage /></ProtectedRoute>} />
           <Route path=":workflowId/monitor" element={<ProtectedRoute permission="workflow:view"><WorkflowMonitor /></ProtectedRoute>} />
           <Route path=":workflowId/errors" element={<ProtectedRoute permission="monitor:view_errors"><WorkflowMonitor /></ProtectedRoute>} />
-          <Route path=":workflowId/settings" element={<ProtectedRoute anyOf={['workflow:edit', 'workflow:delete']}><WorkflowSettings /></ProtectedRoute>} />
+          <Route path=":workflowId/settings" element={<Navigate to="general" replace />} />
+          <Route path=":workflowId/settings/general" element={<ProtectedRoute anyOf={['workflow:edit', 'workflow:delete']}><WorkflowSettings /></ProtectedRoute>} />
+          <Route path=":workflowId/settings/permissions" element={<ProtectedRoute anyOf={['workflow:edit', 'workflow:delete']}><WorkflowSettings /></ProtectedRoute>} />
         </Route>
 
         {/* Connectors & tooling */}

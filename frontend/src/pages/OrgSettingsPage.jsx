@@ -60,7 +60,6 @@ export const OrgSettingsPage = () => {
       updateUser?.({ orgName: updated.name });
       refreshOrganizations?.();
     } catch (err) {
-      setError(err.message || 'Failed to update organization');
       notification.error(err.message || 'Failed to update organization');
     } finally { setSaving(false); }
   };
@@ -71,7 +70,20 @@ export const OrgSettingsPage = () => {
         <SettingsTabs
           title="Organization Settings"
           subtitle="Manage profile, authentication policies, audit retention, and enterprise quotas"
-          actions={canEditOrg && <Button variant="primary" disabled={!isChanged || !name?.trim() || saving} onClick={handleSave}>{saving ? 'Saving...' : 'Save Changes'}</Button>}
+          actions={
+            canEditOrg && (
+              <div className="flex items-center gap-2">
+                {isChanged && (
+                  <Button variant="secondary" disabled={saving} onClick={handleCancel}>
+                    Cancel
+                  </Button>
+                )}
+                <Button variant="primary" disabled={!isChanged || !name?.trim() || saving} onClick={handleSave}>
+                  {saving ? 'Saving...' : 'Save Changes'}
+                </Button>
+              </div>
+            )
+          }
         />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
           <div className="lg:col-span-2 flex flex-col gap-5">

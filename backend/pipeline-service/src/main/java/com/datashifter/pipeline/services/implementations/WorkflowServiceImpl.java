@@ -49,6 +49,7 @@ public class WorkflowServiceImpl implements WorkflowService {
     private final StringRedisTemplate redisTemplate;
     private final SubscriptionLimitChecker limitChecker;
     private final MappingService mappingService;
+    private final WorkflowDataValidationService dataValidationService;
     private final ObjectMapper objectMapper;
 
     // =========================================================================
@@ -61,6 +62,10 @@ public class WorkflowServiceImpl implements WorkflowService {
     public WorkflowResponse create(
             @ToolParam(description = "Workflow creation request with name, description, namespaceId, nodes, and edges") CreateWorkflowRequest req) {
         String orgId = UserContext.getCurrentOrgId();
+        String trimmedName = req.getName().trim();
+        if (workflowRepository.existsByOrgIdAndNameIgnoreCase(orgId, trimmedName)) {
+            throw new DatashifterException("A workflow with the name '" + trimmedName + "' already exists.");
+        }
         long currentCount = workflowRepository.countByOrgId(orgId);
         limitChecker.assertCanCreateWorkflow(orgId, currentCount);
 
@@ -75,10 +80,13 @@ public class WorkflowServiceImpl implements WorkflowService {
         Workflow workflow = Workflow.builder()
                 .orgId(orgId)
                 .namespace(namespace)
-                .name(req.getName().trim())
+                .name(trimmedName)
                 .description(req.getDescription())
                 .status(WorkflowStatus.DRAFT)
                 .createdBy(createdBy)
+                .approverUserIds(serializeJson(List.of(userId)))
+                .runnerUserIds(serializeJson(List.of(userId)))
+                .editorUserIds(serializeJson(List.of(userId)))
                 .build();
 
         workflow = workflowRepository.save(workflow);
@@ -102,10 +110,15 @@ public class WorkflowServiceImpl implements WorkflowService {
             @ToolParam(description = "The unique ID of the workflow to update") String id,
             @ToolParam(description = "Updated workflow fields including name, description, namespaceId, nodes, and edges") UpdateWorkflowRequest req) {
         Workflow workflow = findEntity(id);
+        assertWorkflowPermission(workflow, workflow.getEditorUserIds(), "edit this workflow");
         assertNotRunningOrPaused(workflow, "Cannot update workflow while it is running or paused.");
 
         if (req.getName() != null && !req.getName().isBlank()) {
-            workflow.setName(req.getName().trim());
+            String trimmedName = req.getName().trim();
+            if (workflowRepository.existsByOrgIdAndNameIgnoreCaseAndIdNot(workflow.getOrgId(), trimmedName, workflow.getId())) {
+                throw new DatashifterException("A workflow with the name '" + trimmedName + "' already exists.");
+            }
+            workflow.setName(trimmedName);
         }
         if (req.getDescription() != null) {
             workflow.setDescription(req.getDescription());
@@ -116,6 +129,13 @@ public class WorkflowServiceImpl implements WorkflowService {
             } else {
                 workflow.setNamespace(namespaceRepository.findById(req.getNamespaceId()).orElse(null));
             }
+        }
+        if (req.getApproverUserIds() != null || req.getRunnerUserIds() != null || req.getEditorUserIds() != null) {
+            assertIsWorkflowCreator(workflow);
+            String creatorId = workflow.getCreatedBy() != null ? workflow.getCreatedBy().getId() : null;
+            if (req.getApproverUserIds() != null) workflow.setApproverUserIds(serializeJson(ensureCreatorIncluded(req.getApproverUserIds(), creatorId)));
+            if (req.getRunnerUserIds() != null) workflow.setRunnerUserIds(serializeJson(ensureCreatorIncluded(req.getRunnerUserIds(), creatorId)));
+            if (req.getEditorUserIds() != null) workflow.setEditorUserIds(serializeJson(ensureCreatorIncluded(req.getEditorUserIds(), creatorId)));
         }
 
         if (req.getNodes() != null || req.getEdges() != null) {
@@ -721,6 +741,12 @@ public class WorkflowServiceImpl implements WorkflowService {
                 .toList();
 
         if (newStatus == PipelineStatus.COMPLETED) {
+            Pipeline completedPipeline = pipelineMap.get(pipelineId);
+            for (WorkflowEdge edge : outgoingEdges) {
+                if (edge.isDataValidationEnabled()) {
+                    evaluateEdgeDataValidation(workflow, edge, completedPipeline);
+                }
+            }
             for (WorkflowEdge edge : outgoingEdges) {
                 String nextPipelineId = edge.getTargetPipelineId();
                 if (canTriggerSuccessor(nextPipelineId, allEdges, pipelineMap)) {
@@ -848,6 +874,15 @@ public class WorkflowServiceImpl implements WorkflowService {
             }
             PipelineStatus predStatus = pred.getStatus();
             if (predStatus == PipelineStatus.COMPLETED) {
+                if (inEdge.isDataValidationEnabled()) {
+                    String valStatus = inEdge.getDataValidationStatus();
+                    if ("WAITING_APPROVAL".equals(valStatus) || "REJECTED".equals(valStatus)) {
+                        return false;
+                    }
+                    if ("FAILED".equals(valStatus) && inEdge.getOnDataMismatchAction() != DataValidationMismatchAction.WARN_AND_CONTINUE) {
+                        return false;
+                    }
+                }
                 continue;
             }
             if (predStatus == PipelineStatus.ERRORED) {
@@ -887,6 +922,15 @@ public class WorkflowServiceImpl implements WorkflowService {
             }
             PipelineStatus predStatus = pred.getStatus();
             if (predStatus == PipelineStatus.COMPLETED) {
+                if (inEdge.isDataValidationEnabled()) {
+                    String valStatus = inEdge.getDataValidationStatus();
+                    if ("WAITING_APPROVAL".equals(valStatus) || "REJECTED".equals(valStatus)) {
+                        return false;
+                    }
+                    if ("FAILED".equals(valStatus) && inEdge.getOnDataMismatchAction() != DataValidationMismatchAction.WARN_AND_CONTINUE) {
+                        return false;
+                    }
+                }
                 continue;
             }
             if (predStatus == PipelineStatus.ERRORED && effectiveFailureAction(inEdge) == WorkflowFailureAction.CONTINUE_PIPELINE) {
@@ -945,12 +989,22 @@ public class WorkflowServiceImpl implements WorkflowService {
             workflowRepository.save(workflow);
             publishWorkflowStatus(workflow, allNodes);
         } else {
-            // No pipelines remain RUNNING — workflow execution has finished
-            workflow.setStatus(anyFailed ? WorkflowStatus.FAILED : WorkflowStatus.COMPLETED);
-            workflow.setCurrentPipelineId(null);
-            workflowRepository.save(workflow);
-            publishWorkflowStatus(workflow, allNodes);
-            log.info("Workflow '{}' finished with status {}", workflow.getName(), workflow.getStatus());
+            boolean anyWaitingApproval = edgeRepository.findByWorkflow_Id(workflow.getId()).stream()
+                    .anyMatch(e -> "WAITING_APPROVAL".equals(e.getDataValidationStatus()));
+            if (anyWaitingApproval) {
+                workflow.setStatus(WorkflowStatus.PAUSED);
+                workflow.setCurrentPipelineId(null);
+                workflowRepository.save(workflow);
+                publishWorkflowStatus(workflow, allNodes);
+                log.info("Workflow '{}' paused waiting for data validation approval", workflow.getName());
+            } else {
+                // No pipelines remain RUNNING — workflow execution has finished
+                workflow.setStatus(anyFailed ? WorkflowStatus.FAILED : WorkflowStatus.COMPLETED);
+                workflow.setCurrentPipelineId(null);
+                workflowRepository.save(workflow);
+                publishWorkflowStatus(workflow, allNodes);
+                log.info("Workflow '{}' finished with status {}", workflow.getName(), workflow.getStatus());
+            }
         }
     }
 
@@ -1156,6 +1210,14 @@ public class WorkflowServiceImpl implements WorkflowService {
 
         // Insert edges
         for (WorkflowEdgeInput ei : deduplicatedEdges) {
+            boolean valEnabled = Boolean.TRUE.equals(ei.getDataValidationEnabled());
+            List<DataValidationTestCaseDto> testCases = ei.getDataValidationTestCases() != null
+                    ? ei.getDataValidationTestCases()
+                    : List.of();
+            if (valEnabled) {
+                dataValidationService.validateTestCases(testCases);
+            }
+            String testCasesJson = serializeJson(testCases);
             WorkflowEdge edge = WorkflowEdge.builder()
                     .workflow(workflow)
                     .sourcePipelineId(ei.getSourcePipelineId())
@@ -1163,6 +1225,11 @@ public class WorkflowServiceImpl implements WorkflowService {
                     .onFailureAction(ei.getOnFailureAction() != null
                             ? ei.getOnFailureAction()
                             : WorkflowFailureAction.STOP_WORKFLOW)
+                    .dataValidationEnabled(valEnabled)
+                    .onDataMismatchAction(ei.getOnDataMismatchAction() != null
+                            ? ei.getOnDataMismatchAction()
+                            : DataValidationMismatchAction.FAIL_WORKFLOW)
+                    .dataValidationTestCases(testCasesJson)
                     .build();
             edgeRepository.save(edge);
         }
@@ -1495,6 +1562,13 @@ public class WorkflowServiceImpl implements WorkflowService {
                         .sourcePipelineId(e.getSourcePipelineId())
                         .targetPipelineId(e.getTargetPipelineId())
                         .onFailureAction(e.getOnFailureAction())
+                        .dataValidationEnabled(e.isDataValidationEnabled())
+                        .onDataMismatchAction(e.getOnDataMismatchAction())
+                        .dataValidationTestCases(deserializeTestCases(e.getDataValidationTestCases()))
+                        .dataValidationStatus(e.getDataValidationStatus())
+                        .dataValidationResults(deserializeResults(e.getDataValidationResults()))
+                        .dataValidationResolvedBy(e.getDataValidationResolvedBy())
+                        .dataValidationResolvedAt(e.getDataValidationResolvedAt())
                         .build())
                 .toList();
 
@@ -1518,6 +1592,10 @@ public class WorkflowServiceImpl implements WorkflowService {
                 .nodes(nodeResponses)
                 .edges(edgeResponses)
                 .ownerName(createdBy != null ? createdBy.getFullName() : "Unknown")
+                .creatorId(createdBy != null ? createdBy.getId() : null)
+                .approverUserIds(deserializeStringList(w.getApproverUserIds(), createdBy))
+                .runnerUserIds(deserializeStringList(w.getRunnerUserIds(), createdBy))
+                .editorUserIds(deserializeStringList(w.getEditorUserIds(), createdBy))
                 .ownerInitials(computeInitials(createdBy))
                 .ownerColor(createdBy != null ? createdBy.getAvatarColor() : "#4F46E5")
                 .createdAt(w.getCreatedAt())
@@ -1573,6 +1651,10 @@ public class WorkflowServiceImpl implements WorkflowService {
                 .orderedPipelineNames(orderedNames)
                 .progress(Math.round(progress * 10.0) / 10.0)
                 .ownerName(createdBy != null ? createdBy.getFullName() : "Unknown")
+                .creatorId(createdBy != null ? createdBy.getId() : null)
+                .approverUserIds(deserializeStringList(w.getApproverUserIds(), createdBy))
+                .runnerUserIds(deserializeStringList(w.getRunnerUserIds(), createdBy))
+                .editorUserIds(deserializeStringList(w.getEditorUserIds(), createdBy))
                 .ownerInitials(computeInitials(createdBy))
                 .ownerColor(createdBy != null ? createdBy.getAvatarColor() : "#4F46E5")
                 .createdAt(w.getCreatedAt())
@@ -1614,6 +1696,300 @@ public class WorkflowServiceImpl implements WorkflowService {
         Object v = map.get(key);
         if (v == null) return 0L;
         try { return Long.parseLong(v.toString()); } catch (NumberFormatException e) { return 0L; }
+    }
+
+    @Override
+    @Transactional
+    public WorkflowResponse cloneWorkflow(String id) {
+        UserContext.assertPermission(Permissions.WORKFLOW_CREATE);
+        Workflow source = findEntity(id);
+
+        String cloneName = source.getName() + " (Copy)";
+        int suffix = 2;
+        while (workflowRepository.existsByOrgIdAndNameIgnoreCase(source.getOrgId(), cloneName)) {
+            cloneName = source.getName() + " (Copy " + suffix++ + ")";
+        }
+
+        Workflow cloned = Workflow.builder()
+                .orgId(source.getOrgId())
+                .namespace(source.getNamespace())
+                .name(cloneName)
+                .description(source.getDescription())
+                .status(WorkflowStatus.DRAFT)
+                .createdBy(source.getCreatedBy())
+                .build();
+        cloned = workflowRepository.save(cloned);
+
+        List<WorkflowNode> sourceNodes = nodeRepository.findByWorkflow_Id(source.getId());
+        Map<String, Pipeline> sourcePipelines = loadPipelinesMap(sourceNodes);
+        Map<String, String> oldToNewPipelineId = new HashMap<>();
+
+        for (WorkflowNode srcNode : sourceNodes) {
+            Pipeline srcPipeline = sourcePipelines.get(srcNode.getPipelineId());
+            if (srcPipeline == null) continue;
+
+            Pipeline clonedPipeline = clonePipelineEntity(srcPipeline, cloned.getId());
+            oldToNewPipelineId.put(srcPipeline.getId(), clonedPipeline.getId());
+
+            WorkflowNode clonedNode = WorkflowNode.builder()
+                    .workflow(cloned)
+                    .pipelineId(clonedPipeline.getId())
+                    .positionX(srcNode.getPositionX())
+                    .positionY(srcNode.getPositionY())
+                    .build();
+            nodeRepository.save(clonedNode);
+        }
+
+        List<WorkflowEdge> sourceEdges = edgeRepository.findByWorkflow_Id(source.getId());
+        for (WorkflowEdge srcEdge : sourceEdges) {
+            String newSrcId = oldToNewPipelineId.get(srcEdge.getSourcePipelineId());
+            String newTgtId = oldToNewPipelineId.get(srcEdge.getTargetPipelineId());
+            if (newSrcId == null || newTgtId == null) continue;
+
+            WorkflowEdge clonedEdge = WorkflowEdge.builder()
+                    .workflow(cloned)
+                    .sourcePipelineId(newSrcId)
+                    .targetPipelineId(newTgtId)
+                    .onFailureAction(srcEdge.getOnFailureAction())
+                    .dataValidationEnabled(srcEdge.isDataValidationEnabled())
+                    .onDataMismatchAction(srcEdge.getOnDataMismatchAction())
+                    .dataValidationTestCases(srcEdge.getDataValidationTestCases())
+                    .build();
+            edgeRepository.save(clonedEdge);
+        }
+
+        nodeRepository.flush();
+        edgeRepository.flush();
+        return toFullResponse(cloned);
+    }
+
+    private Pipeline clonePipelineEntity(Pipeline src, String targetWorkflowId) {
+        Pipeline copy = Pipeline.builder()
+                .namespace(src.getNamespace())
+                .name(src.getName() + " (Copy)")
+                .description(src.getDescription())
+                .sourceConnectionId(src.getSourceConnectionId())
+                .targetConnectionId(src.getTargetConnectionId())
+                .sourceAdapterId(src.getSourceAdapterId())
+                .targetAdapterId(src.getTargetAdapterId())
+                .sourceConfig(src.getSourceConfig())
+                .targetConfig(src.getTargetConfig())
+                .status(src.getStatus() == PipelineStatus.VALIDATED ? PipelineStatus.VALIDATED : PipelineStatus.DRAFT)
+                .chunkSize(src.getChunkSize())
+                .defaultWriteMode(src.getDefaultWriteMode())
+                .ignoreExceptions(src.getIgnoreExceptions())
+                .maxErrorThreshold(src.getMaxErrorThreshold())
+                .logSourceRow(src.getLogSourceRow())
+                .sourcePoolSize(src.getSourcePoolSize())
+                .targetPoolSize(src.getTargetPoolSize())
+                .previewInflightRecords(src.getPreviewInflightRecords())
+                .clearLogsOnStart(src.getClearLogsOnStart())
+                .pipelineMode(src.getPipelineMode())
+                .cdcLogType(src.getCdcLogType())
+                .cdcDirectoryPath(src.getCdcDirectoryPath())
+                .cdcFilePattern(src.getCdcFilePattern())
+                .cdcStartingScn(src.getCdcStartingScn())
+                .cdcFlushIntervalMs(src.getCdcFlushIntervalMs())
+                .cdcBatchSize(src.getCdcBatchSize())
+                .createdBy(src.getCreatedBy())
+                .build();
+
+        if (src.getPipelineTables() != null) {
+            for (PipelineTable srcPt : src.getPipelineTables()) {
+                PipelineTable copyPt = PipelineTable.builder()
+                        .pipeline(copy)
+                        .sourceTable(srcPt.getSourceTable())
+                        .executionOrder(srcPt.getExecutionOrder())
+                        .mappingType(srcPt.getMappingType())
+                        .sourceSchemaSql(srcPt.getSourceSchemaSql())
+                        .build();
+
+                if (srcPt.getTargetTableMappings() != null) {
+                    for (TargetTableMapping srcTtm : srcPt.getTargetTableMappings()) {
+                        TargetTableMapping copyTtm = TargetTableMapping.builder()
+                                .pipelineTable(copyPt)
+                                .targetTable(srcTtm.getTargetTable())
+                                .writeMode(srcTtm.getWriteMode())
+                                .build();
+
+                        if (srcTtm.getColumnMappings() != null) {
+                            for (ColumnMapping srcCm : srcTtm.getColumnMappings()) {
+                                ColumnMapping copyCm = ColumnMapping.builder()
+                                        .targetTableMapping(copyTtm)
+                                        .sourceColumn(srcCm.getSourceColumn())
+                                        .sourceType(srcCm.getSourceType())
+                                        .targetColumn(srcCm.getTargetColumn())
+                                        .targetType(srcCm.getTargetType())
+                                        .mappingOrder(srcCm.getMappingOrder())
+                                        .defaultValue(srcCm.getDefaultValue())
+                                        .build();
+
+                                if (srcCm.getTransformations() != null) {
+                                    for (var srcTx : srcCm.getTransformations()) {
+                                        copyCm.getTransformations().add(Transformation.builder()
+                                                .columnMapping(copyCm)
+                                                .functionName(srcTx.getFunctionName())
+                                                .arguments(srcTx.getArguments())
+                                                .executionOrder(srcTx.getExecutionOrder())
+                                                .build());
+                                    }
+                                }
+                                copyTtm.getColumnMappings().add(copyCm);
+                            }
+                        }
+                        copyPt.getTargetTableMappings().add(copyTtm);
+                    }
+                }
+
+                if (srcPt.getFilters() != null) {
+                    for (var srcF : srcPt.getFilters()) {
+                        copyPt.getFilters().add(Filter.builder()
+                                .pipelineTable(copyPt)
+                                .columnName(srcF.getColumnName())
+                                .operator(srcF.getOperator())
+                                .value(srcF.getValue())
+                                .logicalOperator(srcF.getLogicalOperator())
+                                .filterOrder(srcF.getFilterOrder())
+                                .build());
+                    }
+                }
+                copy.getPipelineTables().add(copyPt);
+            }
+        }
+        return pipelineRepository.save(copy);
+    }
+
+    @Override
+    @Transactional
+    public WorkflowResponse resolveEdgeDataValidation(String workflowId, String edgeId, boolean approve) {
+        UserContext.assertPermission(Permissions.WORKFLOW_RUN);
+        Workflow workflow = findEntity(workflowId);
+        assertWorkflowPermission(workflow, workflow.getApproverUserIds(), "approve or reject data validation");
+        WorkflowEdge edge = edgeRepository.findById(edgeId)
+                .orElseThrow(() -> new ResourceNotFoundException("WorkflowEdge", edgeId));
+        if (!workflow.getId().equals(edge.getWorkflow().getId())) {
+            throw new IllegalArgumentException("Edge does not belong to workflow " + workflowId);
+        }
+
+        edge.setDataValidationStatus(approve ? "APPROVED" : "REJECTED");
+        String resolvedBy = UserContext.getCurrentEmail();
+        edge.setDataValidationResolvedBy(resolvedBy != null ? resolvedBy : UserContext.getCurrentUserId());
+        edge.setDataValidationResolvedAt(Instant.now().toString());
+        edgeRepository.save(edge);
+
+        List<WorkflowNode> allNodes = nodeRepository.findByWorkflow_Id(workflow.getId());
+        Map<String, Pipeline> pipelineMap = new HashMap<>(loadPipelinesMap(allNodes));
+        List<WorkflowEdge> allEdges = edgeRepository.findByWorkflow_Id(workflow.getId());
+
+        if (approve) {
+            if (workflow.getStatus() == WorkflowStatus.PAUSED) {
+                workflow.setStatus(WorkflowStatus.RUNNING);
+                workflowRepository.save(workflow);
+            }
+            String nextPipelineId = edge.getTargetPipelineId();
+            if (canTriggerSuccessor(nextPipelineId, allEdges, pipelineMap)) {
+                triggerSuccessorPipeline(workflow, allNodes, nextPipelineId, pipelineMap, edge.getSourcePipelineId());
+            }
+        } else {
+            log.info("Workflow '{}': data validation rejected on edge {} -> {}. Skipping downstream path.",
+                    workflow.getName(), edge.getSourcePipelineId(), edge.getTargetPipelineId());
+        }
+
+        finalizeOrUpdateWorkflowExecutionState(workflow, allNodes, pipelineMap);
+        publishWorkflowStatus(workflow, allNodes);
+        return toFullResponse(workflow);
+    }
+
+    private void evaluateEdgeDataValidation(Workflow workflow, WorkflowEdge edge, Pipeline sourcePipeline) {
+        List<DataValidationTestCaseDto> testCases = deserializeTestCases(edge.getDataValidationTestCases());
+        if (testCases.isEmpty()) {
+            edge.setDataValidationStatus("PASSED");
+            edge.setDataValidationResults("[]");
+            edgeRepository.save(edge);
+            return;
+        }
+        List<DataValidationResultDto> results = dataValidationService.executeTestCases(sourcePipeline, testCases);
+        boolean allPassed = results.stream().allMatch(DataValidationResultDto::isPassed);
+        edge.setDataValidationResults(serializeJson(results));
+
+        if (allPassed) {
+            edge.setDataValidationStatus("PASSED");
+        } else {
+            DataValidationMismatchAction action = edge.getOnDataMismatchAction() != null
+                    ? edge.getOnDataMismatchAction()
+                    : DataValidationMismatchAction.FAIL_WORKFLOW;
+            switch (action) {
+                case PAUSE_FOR_APPROVAL -> edge.setDataValidationStatus("WAITING_APPROVAL");
+                case WARN_AND_CONTINUE -> edge.setDataValidationStatus("FAILED");
+                case FAIL_WORKFLOW -> edge.setDataValidationStatus("FAILED");
+            }
+        }
+        edgeRepository.save(edge);
+    }
+
+    private String serializeJson(Object value) {
+        if (value == null) return null;
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to serialize data validation JSON", e);
+        }
+    }
+
+    private List<DataValidationTestCaseDto> deserializeTestCases(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        try {
+            return objectMapper.readValue(json,
+                    objectMapper.getTypeFactory().constructCollectionType(List.class, DataValidationTestCaseDto.class));
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
+    private List<DataValidationResultDto> deserializeResults(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        try {
+            return objectMapper.readValue(json,
+                    objectMapper.getTypeFactory().constructCollectionType(List.class, DataValidationResultDto.class));
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
+    private List<String> ensureCreatorIncluded(List<String> ids, String creatorId) {
+        List<String> result = new ArrayList<>(ids != null ? ids : List.of());
+        if (creatorId != null && !result.contains(creatorId)) {
+            result.add(0, creatorId);
+        }
+        return result;
+    }
+
+    private void assertIsWorkflowCreator(Workflow workflow) {
+        String currentUserId = UserContext.getCurrentUserId();
+        String creatorId = workflow.getCreatedBy() != null ? workflow.getCreatedBy().getId() : null;
+        if (creatorId != null && !creatorId.equals(currentUserId)) {
+            throw new DatashifterException("Only the workflow creator can modify workflow permissions.");
+        }
+    }
+
+    private void assertWorkflowPermission(Workflow workflow, String jsonUserIds, String actionLabel) {
+        String currentUserId = UserContext.getCurrentUserId();
+        List<String> allowed = deserializeStringList(jsonUserIds, workflow.getCreatedBy());
+        if (!allowed.contains(currentUserId)) {
+            throw new DatashifterException("You are not authorized to " + actionLabel + ".");
+        }
+    }
+
+    private List<String> deserializeStringList(String json, AppUser creator) {
+        if (json == null || json.isBlank()) {
+            return creator != null ? List.of(creator.getId()) : List.of();
+        }
+        try {
+            return objectMapper.readValue(json,
+                    objectMapper.getTypeFactory().constructCollectionType(List.class, String.class));
+        } catch (Exception e) {
+            return creator != null ? List.of(creator.getId()) : List.of();
+        }
     }
 
     private double getDoubleFromMap(Map<Object, Object> map, String key) {

@@ -27,8 +27,8 @@ export const renderInline = (text, isUserBubble = false) => {
             fontSize: '0.88em',
             padding: '1px 5px',
             borderRadius: BORDER_RADIUS.sm,
-            background: isUserBubble ? 'rgba(255,255,255,0.2)' : '#F1EFE8',
-            color: isUserBubble ? '#fff' : COLORS.accent?.purpleText || '#533AB7',
+            background: isUserBubble ? 'rgba(15, 23, 42, 0.08)' : '#F1EFE8',
+            color: isUserBubble ? '#1E293B' : '#4338CA',
             border: isUserBubble ? 'none' : `1px solid ${COLORS.border.light}`,
           }}
         >

@@ -31,7 +31,7 @@ describe('Pipeline Dashboard Components', () => {
   test('PipelineConnectorBadge renders badge with connector icon', () => {
     act(() => { root.render(<PipelineConnectorBadge id="test-badge" name="PostgreSQL" />); });
     expect(container.querySelector('#test-badge-name').textContent).toBe('PostgreSQL');
-    expect(container.querySelector('#test-badge-icon').className).toContain('fa-database');
+    expect(container.querySelector('#test-badge-icon svg')).not.toBeNull();
   });
 
   test('PipelineFilterToolbar toggles views and triggers search', () => {

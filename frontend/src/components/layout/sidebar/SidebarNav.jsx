@@ -27,6 +27,7 @@ export const SidebarNav = ({
 
   const isActive = (path) => {
     if (path === '/settings/org') return location.pathname.startsWith('/settings');
+    if (path === '/docs') return location.pathname.startsWith('/docs');
     if (path === '/library/adapters') return location.pathname.startsWith('/library') || location.pathname.startsWith('/udfs');
     if (path === '/notifyhub/channels') return location.pathname.startsWith('/notifyhub');
     return location.pathname === path || location.pathname.startsWith(`${path}/`);
