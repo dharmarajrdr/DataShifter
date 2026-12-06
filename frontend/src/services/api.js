@@ -421,6 +421,10 @@ export const workflowApi = {
     ? mockResponse(null)
     : apiClient.post(`/workflows/${id}/edges/${edgeId}/data-validation`, { approve }),
 
+  clone: (id) => USE_MOCK
+    ? mockResponse({ id: 'wf-copy-' + Date.now() })
+    : apiClient.post(`/workflows/${id}/clone`),
+
   addPipelines: (id, pipelineIds) => USE_MOCK
     ? mockResponse({ id })
     : apiClient.post(`/workflows/${id}/pipelines`, { pipelineIds }),

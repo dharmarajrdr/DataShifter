@@ -113,7 +113,7 @@ describe('Organization Settings and Members Pages', () => {
     });
 
     const saveButton = Array.from(container.querySelectorAll('button')).find(
-      (b) => b.textContent === 'Save changes'
+      (b) => /save changes/i.test(b.textContent)
     );
     expect(saveButton).not.toBeNull();
     expect(saveButton.disabled).toBe(false);
@@ -155,7 +155,7 @@ describe('Organization Settings and Members Pages', () => {
     expect(nameInput.disabled).toBe(true);
 
     const saveButton = Array.from(container.querySelectorAll('button')).find(
-      (b) => b.textContent === 'Save changes'
+      (b) => /save changes/i.test(b.textContent)
     );
     expect(saveButton).toBeUndefined();
   });

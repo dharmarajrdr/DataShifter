@@ -14,5 +14,7 @@ public interface CommonWorkflowRepository extends JpaRepository<Workflow, String
     long countByOrgId(String orgId);
     Optional<Workflow> findByIdAndOrgId(String id, String orgId);
     List<Workflow> findByStatus(WorkflowStatus status);
+    boolean existsByOrgIdAndNameIgnoreCase(String orgId, String name);
+    boolean existsByOrgIdAndNameIgnoreCaseAndIdNot(String orgId, String name, String id);
 }
 

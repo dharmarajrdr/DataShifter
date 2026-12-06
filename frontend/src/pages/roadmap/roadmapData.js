@@ -125,4 +125,39 @@ export const PLANNED_FEATURES = [
     description:
       'Column-level lineage graphs, PII masking policies, and compliance export reports.',
   },
+  {
+    id: 'end-user-rollout',
+    title: 'Production Rollout & Self-Service Onboarding',
+    category: 'Go-To-Market',
+    description:
+      'Cloud deployment, self-service tenant provisioning, and guided onboarding so end users can access and run DataShifter in production.',
+  },
+  {
+    id: 'schema-drift-healing',
+    title: 'Automated Schema Drift Detection & Self-Healing',
+    category: 'Resilience',
+    description:
+      'Detect upstream column/type changes in real time and automatically adapt mappings or alert owners before pipelines fail.',
+  },
+  {
+    id: 'zero-downtime-cutover',
+    title: 'Zero-Downtime Cutover & Checksum Verification',
+    category: 'Migration',
+    description:
+      'Continuous shadow-syncing with row-level cryptographic checksums to guarantee 100% data parity before production cutover.',
+  },
+  {
+    id: 'gitops-cli-terraform',
+    title: 'CLI, Terraform Provider & GitOps Workflows',
+    category: 'Developer Experience',
+    description:
+      'Define pipelines, workflows, and connections as code with version-controlled CI/CD deployments.',
+  },
+  {
+    id: 'throughput-cost-estimator',
+    title: 'Migration Throughput & Cost Estimator',
+    category: 'Planning',
+    description:
+      'Simulate and estimate migration duration, worker sizing, and infrastructure cost prior to executing billion-row jobs.',
+  },
 ];

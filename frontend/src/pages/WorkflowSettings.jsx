@@ -33,6 +33,7 @@ const WorkflowSettings = () => {
   const [hasChanges, setHasChanges] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [cloning, setCloning] = useState(false);
 
   const { workflowId } = useParams();
   const navigate = useNavigate();
@@ -116,6 +117,22 @@ const WorkflowSettings = () => {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleClone = async () => {
+    setCloning(true);
+    try {
+      const res = await workflowApi.clone(workflowId);
+      const cloned = res?.data;
+      notification.success(`Workflow cloned as "${cloned?.name || workflow.name + ' (Copy)'}"`);
+      if (cloned?.id) {
+        navigate(`/workflows/${cloned.id}/settings`);
+      }
+    } catch (e) {
+      notification.error('Failed to clone workflow: ' + (e?.response?.data?.message || e.message));
+    } finally {
+      setCloning(false);
     }
   };
 
@@ -270,6 +287,16 @@ const WorkflowSettings = () => {
           {/* ============================================================ */}
           {/* DANGER ZONE */}
           {/* ============================================================ */}
+          <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs mb-6">
+            <h3 className="text-sm font-semibold text-slate-900">Clone workflow</h3>
+            <p className="text-xs text-slate-500 mt-1 mb-4">
+              Create a complete copy of this workflow, including all pipelines, table mappings, filters, and edge data validation rules.
+            </p>
+            <Button variant="secondary" disabled={cloning} onClick={handleClone}>
+              {cloning ? 'Cloning...' : 'Clone this Workflow'}
+            </Button>
+          </div>
+
           <SectionTitle
             title="Danger zone"
             subtitle="Irreversible and destructive actions for this workflow."

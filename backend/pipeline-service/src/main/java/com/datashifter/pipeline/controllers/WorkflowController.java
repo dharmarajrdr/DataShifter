@@ -93,6 +93,12 @@ public class WorkflowController {
         return ApiResponse.success(workflowService.performAction(id, action));
     }
 
+    @PostMapping("/{id}/clone")
+    @RequiresPermission(Permissions.WORKFLOW_CREATE)
+    public ApiResponse<WorkflowResponse> cloneWorkflow(@PathVariable String id) {
+        return ApiResponse.success(workflowService.cloneWorkflow(id), "Workflow cloned");
+    }
+
     @PostMapping("/{id}/edges/{edgeId}/data-validation")
     @RequiresPermission(anyOf = { Permissions.WORKFLOW_RUN, Permissions.WORKFLOW_EDIT })
     public ApiResponse<WorkflowResponse> resolveEdgeDataValidation(
