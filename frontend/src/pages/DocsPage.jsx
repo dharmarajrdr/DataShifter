@@ -24,12 +24,23 @@ const CONTENT_MAX = 780;
    ================================================================ */
 const parseMarkdown = (md) => {
   if (!md) return '';
-  let html = md;
+  let html = md.replace(/\r\n/g, '\n');
 
-  // Code blocks (``` ... ```)
+  // Extract mermaid blocks before any other markdown/HTML transforms
+  const mermaidBlocks = [];
+  html = html.replace(/```mermaid\n([\s\S]*?)```/g, (_, code) => {
+    const idx = mermaidBlocks.length;
+    mermaidBlocks.push(code.trim());
+    return `\n__MERMAID_BLOCK_${idx}__\n`;
+  });
+
+  // Code blocks (``` ... ```) — extract into placeholders so paragraph wrapping never touches them
+  const codeBlocks = [];
   html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
-    const escaped = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    return `<pre class="ds-code-block" data-lang="${lang}"><code>${escaped}</code></pre>`;
+    const escaped = code.replace(/\n+$/, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const idx = codeBlocks.length;
+    codeBlocks.push(`<pre class="ds-code-block" data-lang="${lang}"><code class="language-${lang || 'plaintext'}">${escaped}</code></pre>`);
+    return `\n__CODE_BLOCK_${idx}__\n`;
   });
 
   // Tables
@@ -39,7 +50,7 @@ const parseMarkdown = (md) => {
       const tds = row.split('|').map(c => c.trim()).filter(Boolean).map(c => `<td>${c}</td>`).join('');
       return `<tr>${tds}</tr>`;
     }).join('');
-    return `<table class="ds-table"><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table>`;
+    return `<table class="ds-table"><thead><tr>${ths}</tr></thead><tbody>${rows}</tbody></table>\n`;
   });
 
   // Blockquotes
@@ -47,10 +58,10 @@ const parseMarkdown = (md) => {
   html = html.replace(/^>\s(.+)$/gm, '<blockquote class="ds-blockquote">$1</blockquote>');
 
   // Headers
-  html = html.replace(/^#### (.+)$/gm, '<h4>$1</h4>');
-  html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
-  html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
-  html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+  html = html.replace(/^####\s+(.+)$/gm, '<h4>$1</h4>');
+  html = html.replace(/^###\s+(.+)$/gm, '<h3>$1</h3>');
+  html = html.replace(/^##\s+(.+)$/gm, '<h2>$1</h2>');
+  html = html.replace(/^#\s+(.+)$/gm, '<h1>$1</h1>');
 
   // Horizontal rule
   html = html.replace(/^---$/gm, '<hr />');
@@ -84,6 +95,15 @@ const parseMarkdown = (md) => {
   // Clean up empty paragraphs
   html = html.replace(/<p><\/p>/g, '');
 
+  // Restore code blocks and mermaid blocks untouched
+  codeBlocks.forEach((blockHtml, idx) => {
+    html = html.replace(new RegExp(`(?:<p>)?__CODE_BLOCK_${idx}__(?:</p>)?`, 'g'), blockHtml);
+  });
+  mermaidBlocks.forEach((code, idx) => {
+    const blockHtml = `<div class="ds-mermaid-wrap my-4 bg-white border border-slate-200 rounded-xl p-4 overflow-x-auto"><div class="ds-mermaid-loader flex items-center justify-center py-6 text-xs text-slate-400 gap-2"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>Rendering diagram...</span></div><div class="mermaid hidden flex justify-center">${code}</div></div>`;
+    html = html.replace(new RegExp(`(?:<p>)?__MERMAID_BLOCK_${idx}__(?:</p>)?`, 'g'), blockHtml);
+  });
+
   return html;
 };
 
@@ -101,6 +121,8 @@ const styles = `
   .ds-docs-root em { font-style: italic; }
   .ds-docs-root hr { border: none; border-top: 1px solid ${C.border}; margin: 32px 0; }
   .ds-docs-root ul, .ds-docs-root ol { padding-left: 24px; margin: 0 0 16px; }
+  .ds-docs-root ul { list-style-type: disc; }
+  .ds-docs-root ol { list-style-type: decimal; }
   .ds-docs-root li { font-size: 14.5px; line-height: 1.75; color: ${C.textSec}; margin-bottom: 4px; }
   .ds-docs-root a.ds-link { color: ${C.link}; text-decoration: none; font-weight: 500; }
   .ds-docs-root a.ds-link:hover { color: ${C.linkHover}; text-decoration: underline; }
@@ -221,6 +243,71 @@ const DocsPage = () => {
   };
 
   const renderedHtml = useMemo(() => parseMarkdown(content), [content]);
+
+  useEffect(() => {
+    if (!renderedHtml) return;
+    if (renderedHtml.includes('class="ds-code-block"')) {
+      const highlightCode = () => {
+        if (window.hljs) {
+          document.querySelectorAll('.ds-docs-root pre code').forEach((el) => {
+            el.removeAttribute('data-highlighted');
+            window.hljs.highlightElement(el);
+          });
+        }
+      };
+      if (!document.querySelector('link[data-hljs-css]')) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css';
+        link.setAttribute('data-hljs-css', 'true');
+        document.head.appendChild(link);
+      }
+      if (window.hljs) {
+        highlightCode();
+      } else {
+        const existingHljs = document.querySelector('script[data-hljs-cdn]');
+        if (existingHljs) {
+          existingHljs.addEventListener('load', highlightCode);
+        } else {
+          const s = document.createElement('script');
+          s.src = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js';
+          s.async = true;
+          s.setAttribute('data-hljs-cdn', 'true');
+          s.onload = highlightCode;
+          document.body.appendChild(s);
+        }
+      }
+    }
+    if (!renderedHtml.includes('class="mermaid')) return;
+    const renderMermaid = () => {
+      if (window.mermaid) {
+        window.mermaid.initialize({ startOnLoad: false, theme: 'neutral' });
+        const nodes = document.querySelectorAll('.ds-docs-root .mermaid');
+        nodes.forEach((el) => el.classList.remove('hidden'));
+        window.mermaid
+          .run({ querySelector: '.ds-docs-root .mermaid' })
+          .catch(() => {})
+          .finally(() => {
+            document.querySelectorAll('.ds-docs-root .ds-mermaid-loader').forEach((l) => l.remove());
+          });
+      }
+    };
+    if (window.mermaid) {
+      renderMermaid();
+      return;
+    }
+    const existing = document.querySelector('script[data-mermaid-cdn]');
+    if (existing) {
+      existing.addEventListener('load', renderMermaid);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js';
+    script.async = true;
+    script.setAttribute('data-mermaid-cdn', 'true');
+    script.onload = renderMermaid;
+    document.body.appendChild(script);
+  }, [renderedHtml]);
 
   // Find current doc title for breadcrumb
   const currentTitle = useMemo(() => {

@@ -14,22 +14,17 @@ DataShifter is built as a set of **8 microservices** communicating via REST, Kaf
 | **Monitor** | 8083 | Live stats, error logs, Redis stats cache |
 | **Notification** | 8085 | SSE delivery, Kafka → browser events |
 
+
 ## Data flow
 
-```
-┌────────-─┐     ┌─────────-──┐     ┌──────────────┐     ┌───────────┐
-│ Frontend │────▶│  Gateway   │────▶│   Services   │────▶│  Postgres │
-│ React 18 │◀─── │   :8080    │     │  :8081-8086  │     │  Metadata │
-└─────-────┘     └─────────--─┘     └──────────────┘     └───────────┘
-                                         │
-                                    ┌────┴────┐
-                                    │  Kafka  │
-                                    └────┬────┘
-                                         │
-                                  ┌──────┴─────-──┐
-                                  │ Notification  │──── SSE ────▶ Browser
-                                  │    :8085      │
-                                  └─────────────-─┘
+```mermaid
+flowchart LR
+    FE["Frontend (React 18)"] <--> GW["Gateway (:8080)"]
+    GW --> SVC["Microservices (:8081-8089)"]
+    SVC --> PG["Postgres (Metadata)"]
+    SVC --> KF["Kafka"]
+    KF --> NOTIF["Notification (:8085)"]
+    NOTIF -- "SSE" --> FE
 ```
 
 ## Technology stack
