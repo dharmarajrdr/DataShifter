@@ -153,16 +153,9 @@ const RoadmapPage = () => {
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-slate-900">{item.title}</h3>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        {item.category}
-                      </span>
-                      {item.horizon && (
-                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold border border-slate-200">
-                          {item.horizon}
-                        </span>
-                      )}
-                    </div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      {item.category}
+                    </span>
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
                 </div>
