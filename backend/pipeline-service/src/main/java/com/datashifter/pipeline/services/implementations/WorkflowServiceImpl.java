@@ -970,12 +970,22 @@ public class WorkflowServiceImpl implements WorkflowService {
             workflowRepository.save(workflow);
             publishWorkflowStatus(workflow, allNodes);
         } else {
-            // No pipelines remain RUNNING — workflow execution has finished
-            workflow.setStatus(anyFailed ? WorkflowStatus.FAILED : WorkflowStatus.COMPLETED);
-            workflow.setCurrentPipelineId(null);
-            workflowRepository.save(workflow);
-            publishWorkflowStatus(workflow, allNodes);
-            log.info("Workflow '{}' finished with status {}", workflow.getName(), workflow.getStatus());
+            boolean anyWaitingApproval = edgeRepository.findByWorkflow_Id(workflow.getId()).stream()
+                    .anyMatch(e -> "WAITING_APPROVAL".equals(e.getDataValidationStatus()));
+            if (anyWaitingApproval) {
+                workflow.setStatus(WorkflowStatus.PAUSED);
+                workflow.setCurrentPipelineId(null);
+                workflowRepository.save(workflow);
+                publishWorkflowStatus(workflow, allNodes);
+                log.info("Workflow '{}' paused waiting for data validation approval", workflow.getName());
+            } else {
+                // No pipelines remain RUNNING — workflow execution has finished
+                workflow.setStatus(anyFailed ? WorkflowStatus.FAILED : WorkflowStatus.COMPLETED);
+                workflow.setCurrentPipelineId(null);
+                workflowRepository.save(workflow);
+                publishWorkflowStatus(workflow, allNodes);
+                log.info("Workflow '{}' finished with status {}", workflow.getName(), workflow.getStatus());
+            }
         }
     }
 
@@ -1715,11 +1725,7 @@ public class WorkflowServiceImpl implements WorkflowService {
                     ? edge.getOnDataMismatchAction()
                     : DataValidationMismatchAction.FAIL_WORKFLOW;
             switch (action) {
-                case PAUSE_FOR_APPROVAL -> {
-                    edge.setDataValidationStatus("WAITING_APPROVAL");
-                    workflow.setStatus(WorkflowStatus.PAUSED);
-                    workflowRepository.save(workflow);
-                }
+                case PAUSE_FOR_APPROVAL -> edge.setDataValidationStatus("WAITING_APPROVAL");
                 case WARN_AND_CONTINUE -> edge.setDataValidationStatus("FAILED");
                 case FAIL_WORKFLOW -> edge.setDataValidationStatus("FAILED");
             }
