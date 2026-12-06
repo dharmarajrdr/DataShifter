@@ -8,6 +8,7 @@ import {
   StatusBadge,
 } from '../components/common';
 import WorkflowCanvas from '../components/workflow/WorkflowCanvas';
+import WorkflowDataValidationPanel from '../components/workflow/WorkflowDataValidationPanel';
 import { BORDER_RADIUS, COLORS, FONT, SHADOWS, SPACING } from '../constants/design';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotify } from '../contexts/NotificationContext';
@@ -663,6 +664,13 @@ const WorkflowMonitor = () => {
             boxShadow: SHADOWS.sm,
           }}
         >
+          <WorkflowDataValidationPanel
+            workflow={workflow}
+            onResolved={(updatedWf) => {
+              if (updatedWf) setWorkflow(updatedWf);
+              else fetchWorkflow();
+            }}
+          />
           <WorkflowCanvas
             nodes={nodes}
             edges={edges}
