@@ -5,6 +5,8 @@ export const ROADMAP_META = {
   title: 'DataShifter Platform — Capabilities & Roadmap',
   subtitle:
     'Living overview of completed platform capabilities and upcoming initiatives across releases.',
+  confidentialNote:
+    'Additional strategic initiatives are planned on the internal roadmap and are omitted here due to confidentiality.',
 };
 
 export const CONTRIBUTORS_FALLBACK = [

@@ -155,6 +155,16 @@ const RoadmapPage = () => {
                 </div>
               </div>
             ))}
+            {ROADMAP_META.confidentialNote && (
+              <div className="bg-slate-50/80 border border-dashed border-slate-300 rounded-xl p-5 flex items-center gap-4">
+                <div className="w-6 h-6 rounded-full bg-slate-200/80 text-slate-600 flex items-center justify-center shrink-0">
+                  <i className="fa-solid fa-lock text-[11px]" aria-hidden="true" />
+                </div>
+                <p className="text-xs font-medium text-slate-600">
+                  {ROADMAP_META.confidentialNote}
+                </p>
+              </div>
+            )}
           </div>
         </section>
 
@@ -202,6 +212,16 @@ const RoadmapPage = () => {
                 </div>
               </div>
             ))}
+            {ROADMAP_META.confidentialNote && (
+              <div className="bg-slate-50/80 border border-dashed border-slate-300 rounded-xl p-5 flex items-center gap-4">
+                <div className="w-6 h-6 rounded-full bg-slate-200/80 text-slate-600 flex items-center justify-center shrink-0">
+                  <i className="fa-solid fa-lock text-[11px]" aria-hidden="true" />
+                </div>
+                <p className="text-xs font-medium text-slate-600">
+                  {ROADMAP_META.confidentialNote}
+                </p>
+              </div>
+            )}
           </div>
         </section>
       </div>
