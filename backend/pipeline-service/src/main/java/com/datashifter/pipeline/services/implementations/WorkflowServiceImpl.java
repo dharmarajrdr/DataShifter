@@ -991,6 +991,8 @@ public class WorkflowServiceImpl implements WorkflowService {
         } else {
             boolean anyWaitingApproval = edgeRepository.findByWorkflow_Id(workflow.getId()).stream()
                     .anyMatch(e -> "WAITING_APPROVAL".equals(e.getDataValidationStatus()));
+            boolean anyRejected = edgeRepository.findByWorkflow_Id(workflow.getId()).stream()
+                    .anyMatch(e -> "REJECTED".equals(e.getDataValidationStatus()));
             if (anyWaitingApproval) {
                 workflow.setStatus(WorkflowStatus.PAUSED);
                 workflow.setCurrentPipelineId(null);
@@ -999,7 +1001,7 @@ public class WorkflowServiceImpl implements WorkflowService {
                 log.info("Workflow '{}' paused waiting for data validation approval", workflow.getName());
             } else {
                 // No pipelines remain RUNNING — workflow execution has finished
-                workflow.setStatus(anyFailed ? WorkflowStatus.FAILED : WorkflowStatus.COMPLETED);
+                workflow.setStatus((anyFailed || anyRejected) ? WorkflowStatus.FAILED : WorkflowStatus.COMPLETED);
                 workflow.setCurrentPipelineId(null);
                 workflowRepository.save(workflow);
                 publishWorkflowStatus(workflow, allNodes);
@@ -1892,6 +1894,10 @@ public class WorkflowServiceImpl implements WorkflowService {
                 triggerSuccessorPipeline(workflow, allNodes, nextPipelineId, pipelineMap, edge.getSourcePipelineId());
             }
         } else {
+            if (workflow.getStatus() == WorkflowStatus.PAUSED) {
+                workflow.setStatus(WorkflowStatus.RUNNING);
+                workflowRepository.save(workflow);
+            }
             log.info("Workflow '{}': data validation rejected on edge {} -> {}. Skipping downstream path.",
                     workflow.getName(), edge.getSourcePipelineId(), edge.getTargetPipelineId());
         }
