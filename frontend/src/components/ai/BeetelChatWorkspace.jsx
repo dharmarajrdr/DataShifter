@@ -1,15 +1,15 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import { COLORS, FONT, SPACING, BORDER_RADIUS } from '../../constants/design';
-import { FRSC, FRBC } from '../../constants/layouts';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { BORDER_RADIUS, COLORS, FONT, SPACING } from '../../constants/design';
+import { FRBC, FRSC } from '../../constants/layouts';
 import { AGENT } from '../../constants/literals';
-import { Button, BarLoader, SpinnerLoader, SkeletonLoader } from '../common';
-import { BeetelIcon } from '../layout/Icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotification } from '../../contexts/NotificationContext';
-import { aiApi } from '../../services/aiApi';
-import { pipelineApi, workflowApi, connectionApi, udfApi } from '../../services/api';
-import BeetelMarkdownRenderer from './BeetelMarkdownRenderer';
 import { ErrorPage } from '../../pages/ErrorPage';
+import { aiApi } from '../../services/aiApi';
+import { connectionApi, pipelineApi, udfApi, workflowApi } from '../../services/api';
+import { BarLoader, Button, SkeletonLoader, SpinnerLoader } from '../common';
+import { BeetelIcon } from '../layout/Icons';
+import BeetelMarkdownRenderer from './BeetelMarkdownRenderer';
 
 const MESSAGE_BATCH_SIZE = 15;
 
@@ -191,7 +191,16 @@ const PlanConfirmationCard = ({ plan, onConfirm, onReject, busyPlanId }) => {
             fontSize: FONT.size.xs,
             marginBottom: SPACING.xs,
           }}>
-            {plan.executionResult}
+            {(() => {
+              const items = String(plan.executionResult).split(/\s+•\s+|\n/).map((s) => s.trim()).filter(Boolean);
+              return items.length > 1 ? (
+                <ul className="list-disc pl-4 space-y-1 m-0">
+                  {items.map((item, idx) => <li key={idx}>{item}</li>)}
+                </ul>
+              ) : (
+                plan.executionResult
+              );
+            })()}
           </div>
         )}
         {plan.errorMessage && (
@@ -893,6 +902,7 @@ const BeetelChatWorkspace = ({
   const [udfs, setUdfs] = useState([]);
 
   const [input, setInput] = useState('');
+  const [historyIdx, setHistoryIdx] = useState(-1);
   const [preferredProvider, setPreferredProvider] = useState(''); // '' = Auto, 'OLLAMA', 'GROQ'
   const [mdFile, setMdFile] = useState(null); // { name, content, size }
   const [loadingSession, setLoadingSession] = useState(Boolean(externalSessionId));
@@ -2065,7 +2075,22 @@ const BeetelChatWorkspace = ({
             onKeyDown={e => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
+                setHistoryIdx(-1);
                 handleSend();
+              } else if (e.key === 'ArrowUp') {
+                const sent = (messages || []).filter((m) => (m.role || m.sender || '').toUpperCase() === 'USER' && m.content).map((m) => m.content);
+                if (sent.length > 0 && historyIdx < sent.length - 1) {
+                  e.preventDefault();
+                  const nextIdx = historyIdx + 1;
+                  setHistoryIdx(nextIdx);
+                  setInput(sent[sent.length - 1 - nextIdx]);
+                }
+              } else if (e.key === 'ArrowDown' && historyIdx >= 0) {
+                e.preventDefault();
+                const sent = (messages || []).filter((m) => (m.role || m.sender || '').toUpperCase() === 'USER' && m.content).map((m) => m.content);
+                const nextIdx = historyIdx - 1;
+                setHistoryIdx(nextIdx);
+                setInput(nextIdx >= 0 ? sent[sent.length - 1 - nextIdx] : '');
               }
             }}
             placeholder={AGENT.placeholder}

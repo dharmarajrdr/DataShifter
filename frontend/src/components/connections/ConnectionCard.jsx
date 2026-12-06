@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { ConfirmationModal } from '../common';
-import ConnectionDbIcon from './ConnectionDbIcon';
+import { useState } from 'react';
 import { useNotification } from '../../contexts/NotificationContext';
 import { connectionApi } from '../../services/api';
+import { ConfirmationModal } from '../common';
+import ConnectionDbIcon from './ConnectionDbIcon';
 
 export const ConnectionCard = ({
   conn, onEdit, onDelete, onUpdate, onBrowse,
@@ -76,7 +76,7 @@ export const ConnectionCard = ({
           <i className="fa-solid fa-table-list text-[11px] text-slate-500" />Inspect Schema ({conn.tableCount || 0} Tables)
         </button>
         <div className="flex items-center gap-1.5">
-          <button type="button" onClick={handleTest} disabled={!canTest || testing} className="px-2.5 py-1 text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg transition-colors disabled:opacity-50">{testing ? 'Testing...' : (isFailed ? 'Retry' : 'Test')}</button>
+          <button type="button" onClick={handleTest} disabled={!canTest || testing} className="px-2.5 py-1 text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg transition-colors disabled:opacity-50">{testing ? 'Test' : (isFailed ? 'Retry' : 'Test')}</button>
           <button type="button" onClick={() => onEdit?.(conn)} disabled={!canEdit} className="px-2.5 py-1 text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg transition-colors disabled:opacity-50">Edit</button>
           <button type="button" onClick={() => setConfirmDelete(true)} disabled={!canDelete || isReferenced} className="px-2.5 py-1 text-xs font-medium bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 rounded-lg transition-colors disabled:opacity-40">Delete</button>
         </div>
