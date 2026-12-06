@@ -33,7 +33,7 @@ const RoadmapPage = () => {
   const strokeDashoffset = circumference - (completionPct / 100) * circumference;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-slate-50 text-slate-900 pb-[45vh]">
       <div className="w-[80%] max-w-7xl mx-auto px-6 py-10 space-y-8">
         {/* Header */}
         <header className="bg-white border border-slate-200 rounded-2xl p-8 shadow-xs">
