@@ -647,12 +647,40 @@ const WorkflowMonitor = () => {
             <i className="fa-solid fa-bug" style={{ marginRight: 6 }} />
             Aggregated Error Logs ({errorSummary.totalErrors || 0})
           </button>
+          <button
+            onClick={() => setActiveTab('validation')}
+            style={{
+              padding: `${SPACING.sm} ${SPACING.lg}`,
+              border: 'none',
+              borderBottom:
+                activeTab === 'validation'
+                  ? `2px solid ${COLORS.brand.primary}`
+                  : '2px solid transparent',
+              background: 'transparent',
+              color: activeTab === 'validation' ? COLORS.brand.primary : COLORS.text.secondary,
+              fontSize: FONT.size.xs,
+              fontWeight: FONT.weight.semibold,
+              cursor: 'pointer',
+            }}
+          >
+            <i className="fa-solid fa-vial" style={{ marginRight: 6 }} />
+            Test Case Results ({edges.reduce((acc, e) => acc + (e.dataValidationEnabled ? (e.dataValidationTestCases?.length || 0) : 0), 0)})
+          </button>
         </div>
 
       </div>
 
       {/* TAB 1: PIPELINE CHAIN MONITOR (No In-Flight Events Preview) */}
-      {activeTab === 'chain' ? (
+      {activeTab === 'validation' ? (
+        <WorkflowDataValidationPanel
+          mode="inline"
+          workflow={workflow}
+          onResolved={(updatedWf) => {
+            if (updatedWf) setWorkflow(updatedWf);
+            else fetchWorkflow();
+          }}
+        />
+      ) : activeTab === 'chain' ? (
         <div
           style={{
             display: 'flex',
