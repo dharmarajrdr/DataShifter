@@ -1,8 +1,8 @@
 import React from 'react';
 import { OracleIcon, PostgresIcon } from '../../layout/Icons';
 
-const getConnectorStyle = (name = '') => {
-  const n = name.toLowerCase();
+const getConnectorStyle = (name = '', dbType = '') => {
+  const n = `${dbType} ${name}`.toLowerCase();
   if (n.includes('postgre') || n.includes('pg')) {
     return { svg: <PostgresIcon size={11} />, bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-200' };
   }
@@ -31,8 +31,9 @@ export const PipelineConnectorBadge = ({
   id = 'connector-badge',
   className = '',
   name = 'Connector',
+  dbType = '',
 }) => {
-  const style = getConnectorStyle(name);
+  const style = getConnectorStyle(name, dbType);
 
   return (
     <span
