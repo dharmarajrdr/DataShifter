@@ -89,6 +89,7 @@ export const PLANNED_FEATURES = [
     id: 'more-databases',
     title: 'Expanded Database & Cloud Connectors',
     category: 'Connectivity',
+    status: 'in-progress',
     horizon: 'v1.1 – v1.2',
     description:
       'Native support for Google Spanner, Google Bigtable, MySQL, MongoDB, Snowflake, and Cloud Object Storage (S3 / GCS).',
