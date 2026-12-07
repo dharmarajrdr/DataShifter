@@ -23,6 +23,12 @@ const OrganizeIcon = () => (
   </svg>
 );
 
+const AlignIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+    <path d="M2 3.5h3.5M8.5 3.5H12M5.5 3.5h3M2 7h3.5M8.5 7H12M5.5 7h3M2 10.5h3.5M8.5 10.5H12M5.5 10.5h3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+  </svg>
+);
+
 const ResetIcon = () => (
   <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
     <path d="M2.5 2.5v3.5h3.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -40,6 +46,8 @@ export const DragBoardToolbar = ({
   onZoomOut,
   onResetView,
   onOrganize,
+  onAlign,
+  isAligned,
 }) => (
   <>
     <div
@@ -64,6 +72,18 @@ export const DragBoardToolbar = ({
       </button>
       <button id={`${id}-organize`} onClick={onOrganize} style={{ ...bS, color: '#534AB7' }} title="Organize">
         <OrganizeIcon />
+      </button>
+      <button
+        id={`${id}-align`}
+        onClick={onAlign}
+        style={{
+          ...bS,
+          color: isAligned ? '#FFFFFF' : '#534AB7',
+          background: isAligned ? '#534AB7' : 'none',
+        }}
+        title={isAligned ? 'Reset column order' : 'Align mapped columns'}
+      >
+        <AlignIcon />
       </button>
     </div>
   </>
