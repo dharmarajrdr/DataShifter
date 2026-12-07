@@ -31,6 +31,11 @@ public class SpannerClientProvider {
 
     /** Cache: connectionId → active Spanner instance */
     private final Map<String, SpannerHolder> clientCache = new ConcurrentHashMap<>();
+    private final SpannerStrategyFactory strategyFactory;
+
+    public SpannerClientProvider(SpannerStrategyFactory strategyFactory) {
+        this.strategyFactory = strategyFactory;
+    }
 
     /**
      * Get or create a DatabaseClient for the given config.
@@ -89,15 +94,7 @@ public class SpannerClientProvider {
             SpannerOptions.Builder builder = SpannerOptions.newBuilder()
                     .setProjectId(info.projectId());
 
-            // If password contains a service account JSON key, use it
-            String jsonKey = config.getPassword();
-            if (jsonKey != null && !jsonKey.isBlank() && jsonKey.trim().startsWith("{")) {
-                GoogleCredentials credentials = ServiceAccountCredentials.fromStream(
-                        new ByteArrayInputStream(jsonKey.getBytes(StandardCharsets.UTF_8)));
-                builder.setCredentials(credentials);
-            }
-            // Otherwise, fall back to Application Default Credentials (ADC)
-            // This works on GCE/GKE/Cloud Run with attached service accounts
+            strategyFactory.getStrategy().configure(builder, config.getPassword());
 
             Spanner spanner = builder.build().getService();
             DatabaseId dbId = DatabaseId.of(info.projectId(), info.instanceId(), config.getDatabaseName());

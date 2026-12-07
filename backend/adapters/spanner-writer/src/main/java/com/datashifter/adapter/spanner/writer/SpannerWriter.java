@@ -41,11 +41,8 @@ public class SpannerWriter implements DataWriter {
             }
 
             SpannerOptions.Builder builder = SpannerOptions.newBuilder().setProjectId(projectId);
-            String jsonKey = config.getString("password");
-            if (jsonKey != null && !jsonKey.isBlank() && jsonKey.trim().startsWith("{")) {
-                builder.setCredentials(ServiceAccountCredentials.fromStream(
-                        new ByteArrayInputStream(jsonKey.getBytes(StandardCharsets.UTF_8))));
-            }
+            SpannerStrategyFactory.getStrategy(config.getString("spannerMode"), config.getString("emulatorHost"))
+                    .configure(builder, config.getString("password"));
 
             String dbName = config.getString("databaseName");
             this.spanner = builder.build().getService();
