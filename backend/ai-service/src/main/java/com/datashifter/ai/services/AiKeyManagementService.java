@@ -16,8 +16,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.net.HttpURLConnection;
-import java.net.URI;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -30,6 +28,8 @@ public class AiKeyManagementService {
 
     private final AiApiKeyRepository apiKeyRepository;
     private final List<BeetelCapability> capabilities;
+    private final AiKeyValidationHelper validationHelper;
+    private final AiKeyPoolResolver poolResolver;
 
     @Value("${datashifter.ai.agent-name:Beetel}")
     private String agentName;
@@ -251,122 +251,19 @@ public class AiKeyManagementService {
         if (!userKeys.isEmpty() || !ownerKeys.isEmpty() || !orgKeys.isEmpty()) {
             List<ResolvedLlmCandidate> pool = new ArrayList<>();
             if (!userKeys.isEmpty()) {
-                pool.addAll(orderDbCandidates(userKeys, preferredProvider));
+                pool.addAll(poolResolver.orderDbCandidates(userKeys, preferredProvider));
             }
             if (!ownerKeys.isEmpty()) {
-                pool.addAll(orderDbCandidates(ownerKeys, preferredProvider));
+                pool.addAll(poolResolver.orderDbCandidates(ownerKeys, preferredProvider));
             }
             if (!orgKeys.isEmpty()) {
-                pool.addAll(orderDbCandidates(orgKeys, preferredProvider));
+                pool.addAll(poolResolver.orderDbCandidates(orgKeys, preferredProvider));
             }
             return pool;
         }
 
         // Fallback to System .env keys + Ollama
-        return buildSystemCandidatePool(preferredProvider);
-    }
-
-    private List<ResolvedLlmCandidate> orderDbCandidates(List<AiApiKey> keys, AiProviderType preferredProvider) {
-        Instant now = Instant.now();
-        List<AiApiKey> ready = new ArrayList<>();
-        List<AiApiKey> coolingDown = new ArrayList<>();
-
-        for (AiApiKey key : keys) {
-            if (key.getCooldownUntil() == null || key.getCooldownUntil().isBefore(now)) {
-                ready.add(key);
-            } else {
-                coolingDown.add(key);
-            }
-        }
-        // Sort cooling-down keys by earliest expiry as last-resort fallback within the user/org pool
-        coolingDown.sort(Comparator.comparing(AiApiKey::getCooldownUntil));
-
-        List<AiApiKey> combined = new ArrayList<>(ready);
-        combined.addAll(coolingDown);
-
-        if (preferredProvider != null) {
-            combined.sort(Comparator.comparing(k -> k.getProvider() == preferredProvider ? 0 : 1));
-        }
-
-        List<ResolvedLlmCandidate> result = new ArrayList<>();
-        for (AiApiKey k : combined) {
-            String decrypted = k.getEncryptedApiKey() != null && !k.getEncryptedApiKey().isBlank()
-                    ? EncryptionUtil.decrypt(k.getEncryptedApiKey())
-                    : "";
-            result.add(new ResolvedLlmCandidate(
-                    k.getId(),
-                    k.getScope(),
-                    k.getProvider(),
-                    k.getLabel(),
-                    decrypted,
-                    k.getBaseUrl() != null && !k.getBaseUrl().isBlank()
-                            ? k.getBaseUrl()
-                            : (k.getProvider() == AiProviderType.OLLAMA ? defaultOllamaBaseUrl : defaultGroqBaseUrl),
-                    k.getModelName() != null && !k.getModelName().isBlank()
-                            ? k.getModelName()
-                            : (k.getProvider() == AiProviderType.OLLAMA ? defaultOllamaModel : defaultGroqModel),
-                    null
-            ));
-        }
-        return result;
-    }
-
-    private List<ResolvedLlmCandidate> buildSystemCandidatePool(AiProviderType preferredProvider) {
-        List<String> sysKeys = parseSystemGroqKeys();
-        List<ResolvedLlmCandidate> groqCandidates = new ArrayList<>();
-        Instant now = Instant.now();
-
-        if (!sysKeys.isEmpty()) {
-            int n = sysKeys.size();
-            int startIdx = Math.floorMod(currentSystemKeyIndex.get(), n);
-            List<ResolvedLlmCandidate> cooling = new ArrayList<>();
-
-            for (int offset = 0; offset < n; offset++) {
-                int idx = (startIdx + offset) % n;
-                String rawKey = sysKeys.get(idx);
-                Instant cooldown = systemKeyCooldowns.get(idx);
-                ResolvedLlmCandidate candidate = new ResolvedLlmCandidate(
-                        "SYSTEM-GROQ-" + (idx + 1),
-                        AiKeyScope.SYSTEM,
-                        AiProviderType.GROQ,
-                        "System Groq Key #" + (idx + 1),
-                        rawKey,
-                        defaultGroqBaseUrl,
-                        defaultGroqModel,
-                        idx
-                );
-                if (cooldown == null || cooldown.isBefore(now)) {
-                    groqCandidates.add(candidate);
-                } else {
-                    cooling.add(candidate);
-                }
-            }
-            groqCandidates.addAll(cooling);
-        }
-
-        List<ResolvedLlmCandidate> ollamaCandidates = new ArrayList<>();
-        if (ollamaEnabled) {
-            ollamaCandidates.add(new ResolvedLlmCandidate(
-                    "SYSTEM-OLLAMA",
-                    AiKeyScope.SYSTEM,
-                    AiProviderType.OLLAMA,
-                    "Local Ollama (" + defaultOllamaModel + ")",
-                    "ollama",
-                    defaultOllamaBaseUrl,
-                    defaultOllamaModel,
-                    null
-            ));
-        }
-
-        List<ResolvedLlmCandidate> combined = new ArrayList<>();
-        if (preferredProvider == AiProviderType.OLLAMA) {
-            combined.addAll(ollamaCandidates);
-            combined.addAll(groqCandidates);
-        } else {
-            combined.addAll(groqCandidates);
-            combined.addAll(ollamaCandidates);
-        }
-        return combined;
+        return poolResolver.buildSystemCandidatePool(preferredProvider, systemKeyCooldowns, currentSystemKeyIndex);
     }
 
     @Transactional
@@ -420,140 +317,34 @@ public class AiKeyManagementService {
     }
 
     public List<String> parseSystemGroqKeys() {
-        if (systemGroqApiKeysRaw == null || systemGroqApiKeysRaw.isBlank()) {
-            return List.of();
-        }
-        return Arrays.stream(systemGroqApiKeysRaw.split("[,;\\s]+"))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .toList();
+        return validationHelper.parseSystemGroqKeys();
     }
 
     public Optional<ResolvedLlmCandidate> getLocalOllamaFallbackCandidate() {
-        if (!ollamaEnabled) {
-            return Optional.empty();
-        }
-        String effectiveUrl = resolveEffectiveOllamaBaseUrl(defaultOllamaBaseUrl);
-        if (!isOllamaReachable(effectiveUrl)) {
-            return Optional.empty();
-        }
-        return Optional.of(new ResolvedLlmCandidate(
-                "SYSTEM-OLLAMA",
-                AiKeyScope.SYSTEM,
-                AiProviderType.OLLAMA,
-                "Local Ollama (" + defaultOllamaModel + ")",
-                "ollama",
-                effectiveUrl,
-                defaultOllamaModel,
-                null
-        ));
+        return poolResolver.getLocalOllamaFallbackCandidate();
     }
 
     public String resolveEffectiveOllamaBaseUrl(String rawUrl) {
-        String candidateUrl = (rawUrl != null && !rawUrl.isBlank()) ? rawUrl.trim() : defaultOllamaBaseUrl;
-        if (candidateUrl.endsWith("/")) {
-            candidateUrl = candidateUrl.substring(0, candidateUrl.length() - 1);
-        }
-        if ( checkOllamaEndpoint(candidateUrl)) {
-            return candidateUrl;
-        }
-        // When running inside Docker on macOS/Windows, localhost:11434 in UI maps to host.docker.internal:11434
-        if (candidateUrl.contains("localhost") || candidateUrl.contains("127.0.0.1")) {
-            String dockerHostUrl = candidateUrl
-                    .replace("localhost", "host.docker.internal")
-                    .replace("127.0.0.1", "host.docker.internal");
-            if (checkOllamaEndpoint(dockerHostUrl)) {
-                return dockerHostUrl;
-            }
-        }
-        if (!candidateUrl.equals(defaultOllamaBaseUrl) && checkOllamaEndpoint(defaultOllamaBaseUrl)) {
-            return defaultOllamaBaseUrl;
-        }
-        return candidateUrl;
+        return validationHelper.resolveEffectiveOllamaBaseUrl(rawUrl);
     }
 
     public boolean isOllamaReachable(String baseUrl) {
-        if (!ollamaEnabled) return false;
-        String target = (baseUrl != null && !baseUrl.isBlank()) ? baseUrl.trim() : defaultOllamaBaseUrl;
-        if (checkOllamaEndpoint(target)) {
-            return true;
-        }
-        if (target.contains("localhost") || target.contains("127.0.0.1")) {
-            String dockerHostUrl = target
-                    .replace("localhost", "host.docker.internal")
-                    .replace("127.0.0.1", "host.docker.internal");
-            return checkOllamaEndpoint(dockerHostUrl);
-        }
-        return false;
-    }
-
-    private boolean checkOllamaEndpoint(String baseUrl) {
-        try {
-            URI uri = URI.create(baseUrl + "/api/tags");
-            HttpURLConnection conn = (HttpURLConnection) uri.toURL().openConnection();
-            conn.setConnectTimeout(800);
-            conn.setReadTimeout(800);
-            conn.setRequestMethod("GET");
-            int code = conn.getResponseCode();
-            return code >= 200 && code < 400;
-        } catch (Exception e) {
-            return false;
-        }
+        return validationHelper.isOllamaReachable(baseUrl);
     }
 
     private AiApiKey findAuthorizedKey(String id) {
-        AiApiKey entity = apiKeyRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("AiApiKey", id));
-        String userId = UserContext.getCurrentUserId();
-        String orgId = UserContext.getCurrentOrgId();
-
-        if (entity.getScope() == AiKeyScope.USER && !Objects.equals(entity.getUserId(), userId)) {
-            throw new DatashifterException("Access denied to this user API key");
-        }
-        if (!Objects.equals(entity.getOrgId(), orgId)) {
-            throw new DatashifterException("Access denied to this organization API key");
-        }
-        return entity;
+        return validationHelper.findAuthorizedKey(id);
     }
 
     private String classifyFailureStatus(String err) {
-        if (err == null) return "FAILED";
-        String lower = err.toLowerCase();
-        if (lower.contains("401") || lower.contains("invalid_api_key") || lower.contains("expired") || lower.contains("unauthorized")) {
-            return "EXPIRED";
-        }
-        if (lower.contains("429") || lower.contains("rate_limit") || lower.contains("rate limit") || lower.contains("quota")) {
-            return "RATE_LIMITED";
-        }
-        return "FAILED";
+        return validationHelper.classifyFailureStatus(err);
     }
 
     private String maskApiKey(String rawKey) {
-        if (rawKey == null || rawKey.isBlank()) return "(none)";
-        if (rawKey.length() <= 8) return "****" + rawKey.substring(Math.max(0, rawKey.length() - 2));
-        return rawKey.substring(0, 4) + "••••••••" + rawKey.substring(rawKey.length() - 4);
+        return validationHelper.maskApiKey(rawKey);
     }
 
     private AiApiKeyResponse toResponse(AiApiKey e) {
-        return AiApiKeyResponse.builder()
-                .id(e.getId())
-                .scope(e.getScope())
-                .userId(e.getUserId())
-                .orgId(e.getOrgId())
-                .provider(e.getProvider())
-                .label(e.getLabel())
-                .maskedKey(e.getMaskedKey())
-                .baseUrl(e.getBaseUrl())
-                .modelName(e.getModelName())
-                .priorityOrder(e.getPriorityOrder())
-                .isActive(e.getIsActive())
-                .status(e.getStatus())
-                .failureCount(e.getFailureCount())
-                .lastError(e.getLastError())
-                .lastUsedAt(e.getLastUsedAt())
-                .lastFailedAt(e.getLastFailedAt())
-                .cooldownUntil(e.getCooldownUntil())
-                .createdAt(e.getCreatedAt())
-                .build();
+        return validationHelper.toResponse(e);
     }
 }

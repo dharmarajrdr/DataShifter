@@ -126,6 +126,7 @@ public class WorkflowDtos {
         private List<DataValidationResultDto> dataValidationResults;
         private String dataValidationResolvedBy;
         private String dataValidationResolvedAt;
+        private String dataValidationRequestedAt;
     }
 
     public enum WorkflowAction {

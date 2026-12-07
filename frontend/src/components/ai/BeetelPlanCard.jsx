@@ -38,7 +38,20 @@ export const BeetelPlanCard = ({ plan, onConfirm, onReject, isBusy = false }) =>
         </div>
       )}
 
-      {plan.executionResult && <div className="p-2 rounded bg-emerald-50 text-emerald-800 text-xs border border-emerald-200 font-medium">{plan.executionResult}</div>}
+      {plan.executionResult && (
+        <div className="p-2 rounded bg-emerald-50 text-emerald-800 text-xs border border-emerald-200 font-medium">
+          {(() => {
+            const items = String(plan.executionResult).split(/\s+•\s+|\n/).map((s) => s.trim()).filter(Boolean);
+            return items.length > 1 ? (
+              <ul className="list-disc pl-4 space-y-1 m-0">
+                {items.map((item, idx) => <li key={idx}>{item}</li>)}
+              </ul>
+            ) : (
+              plan.executionResult
+            );
+          })()}
+        </div>
+      )}
       {plan.errorMessage && <div className="p-2 rounded bg-rose-50 text-rose-800 text-xs border border-rose-200">{plan.errorMessage}</div>}
 
       {plan.status === 'PENDING_CONFIRMATION' && (
