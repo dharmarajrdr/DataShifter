@@ -1,6 +1,6 @@
 export const ROADMAP_META = {
   version: 'v1.0',
-  timeframe: 'Oct 2026 – Dec 2026',
+  timeframe: 'Oct 2026 - Dec 2026',
   githubRepo: 'dharmarajrdr/DataShifter',
   title: 'DataShifter Platform — Capabilities & Roadmap',
   subtitle:
@@ -77,6 +77,16 @@ export const DELIVERED_FEATURES = [
 ];
 
 export const PLANNED_FEATURES = [
+
+  {
+    id: 'more-databases',
+    title: 'Expanded Database & Cloud Connectors',
+    category: 'Connectivity',
+    status: 'in-progress',
+    horizon: 'v1.1 - v1.2',
+    description:
+      'Native support for Google Spanner, Google Bigtable, MySQL, MongoDB, Snowflake, and Cloud Object Storage (S3 / GCS).',
+  },
   {
     id: 'cdc-support',
     title: 'Full Change Data Capture (CDC)',
@@ -84,15 +94,6 @@ export const PLANNED_FEATURES = [
     horizon: 'v1.1',
     description:
       'Production-grade low-latency CDC via Oracle GoldenGate Trail / LogMiner and PostgreSQL Logical Replication.',
-  },
-  {
-    id: 'more-databases',
-    title: 'Expanded Database & Cloud Connectors',
-    category: 'Connectivity',
-    status: 'in-progress',
-    horizon: 'v1.1 – v1.2',
-    description:
-      'Native support for Google Spanner, Google Bigtable, MySQL, MongoDB, Snowflake, and Cloud Object Storage (S3 / GCS).',
   },
   {
     id: 'distributed-scaling',
