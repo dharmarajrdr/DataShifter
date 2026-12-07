@@ -188,9 +188,18 @@ const RoadmapPage = () => {
                 key={item.id}
                 className="bg-white border border-slate-200 rounded-xl p-5 flex items-start gap-4 shadow-2xs"
               >
-                <div className="mt-0.5 w-6 h-6 rounded-full bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
-                  <i className="fa-regular fa-clock text-[11px]" aria-hidden="true" />
-                </div>
+                {item.status === 'in-progress' ? (
+                  <div
+                    className="mt-0.5 w-6 h-6 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center shrink-0"
+                    title="In Progress"
+                  >
+                    <i className="fa-solid fa-spinner fa-spin text-[11px]" aria-hidden="true" />
+                  </div>
+                ) : (
+                  <div className="mt-0.5 w-6 h-6 rounded-full bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
+                    <i className="fa-regular fa-clock text-[11px]" aria-hidden="true" />
+                  </div>
+                )}
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-slate-900">{item.title}</h3>

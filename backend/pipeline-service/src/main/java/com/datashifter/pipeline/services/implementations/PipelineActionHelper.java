@@ -102,6 +102,12 @@ public class PipelineActionHelper {
                 && entity.getStatus() != PipelineStatus.ERRORED) {
             throw new DatashifterException("Pipeline must be validated before it can be started.");
         }
+        if (action == PipelineAction.START && entity.getStatus() != PipelineStatus.VALIDATED) {
+            List<String> valErrors = mappingService.validatePipeline(entity);
+            if (!valErrors.isEmpty()) {
+                throw new DatashifterException("Pipeline must be validated before it can be started: " + String.join("; ", valErrors));
+            }
+        }
 
         // Enforce parallel pipeline limit
         String orgId = UserContext.getCurrentOrgId();

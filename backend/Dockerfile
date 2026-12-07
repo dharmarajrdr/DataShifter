@@ -5,7 +5,7 @@ COPY . .
 RUN --mount=type=cache,id=datashifter-m2,target=/root/.m2 \
     mvn -pl ${SERVICE_NAME} -am clean package -DskipTests
 
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:21-jre
 ARG SERVICE_NAME
 WORKDIR /app
 COPY --from=builder /app/${SERVICE_NAME}/target/${SERVICE_NAME}-*-exec.jar app.jar

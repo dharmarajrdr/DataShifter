@@ -23,8 +23,8 @@ public class ConnectionDtos {
         private Integer port;
         private String databaseName;
         private String schemaName;
-        @NotBlank private String username;
-        @NotBlank private String password;
+        private String username;
+        private String password;
         private String extraProperties;
     }
 
