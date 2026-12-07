@@ -239,6 +239,9 @@ export const ImportPipelineModal = ({ isOpen, onClose, onImportSuccess }) => {
                     backgroundColor: COLORS.background.secondary,
                     cursor: 'pointer',
                     marginBottom: SPACING.md,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center'
                   }} onClick={() => fileInputRef.current?.click()}>
                     <input
                       ref={fileInputRef}
