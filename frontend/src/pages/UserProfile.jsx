@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { COLORS, FONT, SPACING, BORDER_RADIUS } from '../constants/design';
 import { FRSC, FRBC } from '../constants/layouts';
 import { PageHeader, Button } from '../components/common';
@@ -20,7 +21,8 @@ const Field = ({ label, value, editable, onChange, type = 'text', hint }) => (
 );
 
 const UserProfile = () => {
-  const { updateUser } = useAuth();
+  const { updateUser, logout } = useAuth();
+  const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState(null);
@@ -161,6 +163,17 @@ const UserProfile = () => {
 
         {/* User-level LLM API Keys */}
         <AiKeyManagerSection scope="USER" canEdit={true} />
+
+        {/* Account Session / Logout */}
+        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs flex items-center justify-between gap-4 mt-6">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">Account session</h3>
+            <p className="text-xs text-slate-500 mt-0.5">Sign out of your DataShifter session on this device.</p>
+          </div>
+          <Button variant="danger" onClick={() => { logout(); navigate('/login'); }}>
+            Logout
+          </Button>
+        </div>
       </div>
     </div>
   );
