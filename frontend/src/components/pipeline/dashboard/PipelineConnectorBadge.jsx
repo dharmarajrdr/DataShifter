@@ -1,5 +1,5 @@
 import React from 'react';
-import { OracleIcon, PostgresIcon } from '../../layout/Icons';
+import { OracleIcon, PostgresIcon, SpannerIcon } from '../../layout/Icons';
 
 const getConnectorStyle = (name = '', dbType = '') => {
   const n = `${dbType} ${name}`.toLowerCase();
@@ -8,6 +8,9 @@ const getConnectorStyle = (name = '', dbType = '') => {
   }
   if (n.includes('sql') || n.includes('mysql')) {
     return { icon: 'fa-solid fa-database', bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-200' };
+  }
+  if (n.includes('spanner')) {
+    return { svg: <SpannerIcon size={11} />, bg: 'bg-sky-50', text: 'text-sky-600', border: 'border-sky-200' };
   }
   if (n.includes('oracle') || n.includes('ora')) {
     return { svg: <OracleIcon size={11} />, bg: 'bg-red-50', text: 'text-red-600', border: 'border-red-200' };

@@ -127,8 +127,8 @@ public class ExecutionServiceImpl implements ExecutionService {
             if (pipeline != null) { pipeline.setStatus(PipelineStatus.ERRORED); pipelineRepo.saveAndFlush(pipeline); }
             if (ctx != null) checkpointHelper.publishStatus(ctx, PipelineStatus.RUNNING, PipelineStatus.ERRORED, "Stopped by user");
 
-        } catch (Exception e) {
-            executionFailurePublisher.handleExecutionFailure(pipelineId, executionLogId, pipeline, ctx, e);
+        } catch (Throwable e) {
+            executionFailurePublisher.handleExecutionFailure(pipelineId, executionLogId, pipeline, ctx, e instanceof Exception ex ? ex : new RuntimeException(e));
         }
     }
 
@@ -149,7 +149,7 @@ public class ExecutionServiceImpl implements ExecutionService {
                     }
                     log.info("Captured source database snapshot position '{}' for pipeline '{}' at migration start", pos, pipelineId);
                 }
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 log.warn("Could not capture initial snapshot position for pipeline {}: {}", pipelineId, e.getMessage());
             }
         }
