@@ -60,7 +60,7 @@ export const ConnectionsManager = () => {
     const matchCat = category === 'ALL' || (CATS[category] && CATS[category].includes(t));
     const q = searchQuery.toLowerCase().trim();
     return matchCat && (!q || c.name?.toLowerCase().includes(q) || c.host?.toLowerCase().includes(q) || t.toLowerCase().includes(q));
-  }), [connections, category, searchQuery]);
+  }).sort((a, b) => (a.name || '').localeCompare(b.name || '')), [connections, category, searchQuery]);
 
   if (!perms.view) return <ForbiddenPage missingPermission="connection:view" message="No permission to view connections." />;
 

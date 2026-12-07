@@ -27,6 +27,12 @@ services:
       timeout: 5s
       retries: 5
 
+  spanner-emulator:
+    image: gcr.io/cloud-spanner-emulator/emulator:latest
+    ports:
+      - "9010:9010"
+      - "9020:9020"
+
   kafka:
     image: apache/kafka:latest
     ports:
@@ -92,6 +98,7 @@ services:
       kafka:
         condition: service_started
     environment:
+      SPANNER_EMULATOR_HOST: spanner-emulator:9010
       DS_DB_URL: jdbc:postgresql://postgres:5432/datashifter_db
       DS_DB_DRIVER: org.postgresql.Driver
       DS_DB_USERNAME: datashifter
@@ -120,6 +127,7 @@ services:
       kafka:
         condition: service_started
     environment:
+      SPANNER_EMULATOR_HOST: spanner-emulator:9010
       DS_DB_URL: jdbc:postgresql://postgres:5432/datashifter_db
       DS_DB_DRIVER: org.postgresql.Driver
       DS_DB_USERNAME: datashifter
@@ -179,6 +187,7 @@ services:
       kafka:
         condition: service_started
     environment:
+      SPANNER_EMULATOR_HOST: spanner-emulator:9010
       DS_DB_URL: jdbc:postgresql://postgres:5432/datashifter_db
       DS_DB_DRIVER: org.postgresql.Driver
       DS_DB_USERNAME: datashifter
