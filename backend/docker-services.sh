@@ -155,10 +155,43 @@ select_service_for_logs() {
   done
 }
 
+require_docker() {
+  if docker info >/dev/null 2>&1; then
+    return 0
+  fi
+
+  if [ -d "/Applications/Docker.app" ] || open -Ra "Docker" >/dev/null 2>&1; then
+    printf "${YELLOW}Docker is not running. Starting Docker Desktop...${NC}\n"
+    open -a Docker >/dev/null 2>&1 || true
+    for _ in $(seq 1 60); do
+      if docker info >/dev/null 2>&1; then
+        printf "${GREEN}✓ Docker Desktop is ready.${NC}\n"
+        return 0
+      fi
+      sleep 1
+    done
+    printf "\n${RED}${BOLD}╔══════════════════════════════════════════════════════════════╗${NC}\n"
+    printf "${RED}${BOLD}║  ✗ Docker Desktop did not become ready in time               ║${NC}\n"
+    printf "${RED}${BOLD}║  Please check Docker Desktop and try again.                  ║${NC}\n"
+    printf "${RED}${BOLD}╚══════════════════════════════════════════════════════════════╝${NC}\n\n"
+    exit 1
+  fi
+
+  printf "\n${RED}${BOLD}╔══════════════════════════════════════════════════════════════╗${NC}\n"
+  printf "${RED}${BOLD}║  ✗ Docker Desktop is not installed                           ║${NC}\n"
+  printf "${RED}${BOLD}║  Please install Docker Desktop, start it, and try again.     ║${NC}\n"
+  printf "${RED}${BOLD}╚══════════════════════════════════════════════════════════════╝${NC}\n\n"
+  exit 1
+}
+
 case "$1" in
   start)
+    require_docker
     printf "${CYAN}Starting all DataShifter Docker services & frontend...${NC}\n"
-    docker compose up -d >/dev/null 2>&1
+    if ! docker compose up -d >/dev/null 2>&1; then
+      printf "${RED}${BOLD}✗ Failed to start Docker services. Run 'docker compose up -d' in backend/ to inspect.${NC}\n"
+      exit 1
+    fi
     start_frontend
     printf "${GREEN}✓ All services started.${NC}\n"
     print_status
