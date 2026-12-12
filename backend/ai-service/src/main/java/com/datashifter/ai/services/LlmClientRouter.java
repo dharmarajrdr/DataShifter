@@ -83,22 +83,11 @@ public class LlmClientRouter {
         List<ResolvedLlmCandidate> candidates = new ArrayList<>(
                 keyManagementService.resolveCandidatePool(userId, sessionOwnerUserId, orgId, preferredProvider)
         );
-
-        boolean hasOllamaCandidate = candidates.stream()
-                .anyMatch(c -> c.provider() == AiProviderType.OLLAMA);
-        if (!hasOllamaCandidate) {
-            keyManagementService.getLocalOllamaFallbackCandidate().ifPresent(localOllama -> {
-                if (preferredProvider == AiProviderType.OLLAMA) {
-                    candidates.add(0, localOllama);
-                } else {
-                    candidates.add(localOllama);
-                }
-            });
-        }
+        candidates.removeIf(c -> c.provider() == AiProviderType.OLLAMA);
 
         if (candidates.isEmpty()) {
             throw new DatashifterException(
-                    "No LLM API keys or Ollama instances are configured. Please add a Groq API key or Ollama endpoint in User Profile / Organization Settings, or set GROQ_API_KEYS in the environment.");
+                    "No LLM API keys are configured. Please configure your BYOK API key in [Settings → API Keys](/settings/api-keys).");
         }
 
         List<String> attemptErrors = new ArrayList<>();

@@ -12,7 +12,7 @@ import { COLORS, FONT, BORDER_RADIUS } from '../../constants/design';
 export const renderInline = (text, isUserBubble = false) => {
   if (!text) return null;
 
-  const tokenRegex = /(`[^`]+`|\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|\[[^\]]+\]\([^)]+\)|\*[^*\n]+\*|_[^_\n]+_)/g;
+  const tokenRegex = /(`[^`]+`|!\[[^\]]*\]\([^)]+\)|<(?:https?:\/\/|mailto:)[^>]+>|<sub>[\s\S]*?<\/sub>|<sup>[\s\S]*?<\/sup>|\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|\[[^\]]+\]\([^)]+\)|\*[^*\n]+\*|_[^_\n]+_)/g;
   const parts = String(text).split(tokenRegex);
 
   return parts.map((part, idx) => {
@@ -35,6 +35,53 @@ export const renderInline = (text, isUserBubble = false) => {
           {part.slice(1, -1)}
         </code>
       );
+    }
+
+    if (part.startsWith('***') && part.endsWith('***') && part.length >= 6) {
+      return (
+        <strong key={idx} style={{ fontWeight: 700 }}>
+          <em>{renderInline(part.slice(3, -3), isUserBubble)}</em>
+        </strong>
+      );
+    }
+
+    const imgMatch = part.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (imgMatch) {
+      return (
+        <img
+          key={idx}
+          src={imgMatch[2]}
+          alt={imgMatch[1]}
+          style={{ maxWidth: '100%', borderRadius: BORDER_RADIUS.md, margin: '6px 0', display: 'block' }}
+        />
+      );
+    }
+
+    const autoLinkMatch = part.match(/^<((?:https?:\/\/|mailto:)[^>]+)>$/);
+    if (autoLinkMatch) {
+      const href = autoLinkMatch[1];
+      const label = href.startsWith('mailto:') ? href.slice(7) : href;
+      return (
+        <a
+          key={idx}
+          href={href}
+          target={href.startsWith('mailto:') ? undefined : '_blank'}
+          rel={href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
+          style={{ color: isUserBubble ? '#1E3A8A' : COLORS.brand.primary, textDecoration: 'underline' }}
+        >
+          {label}
+        </a>
+      );
+    }
+
+    const subMatch = part.match(/^<sub>([\s\S]*?)<\/sub>$/);
+    if (subMatch) {
+      return <sub key={idx}>{renderInline(subMatch[1], isUserBubble)}</sub>;
+    }
+
+    const supMatch = part.match(/^<sup>([\s\S]*?)<\/sup>$/);
+    if (supMatch) {
+      return <sup key={idx}>{renderInline(supMatch[1], isUserBubble)}</sup>;
     }
 
     if (

@@ -71,9 +71,9 @@ export const BeetelChatCanvas = ({
             }
             const isUser = m.role === 'USER';
             return (
-              <div key={m.id || idx} className={`flex items-start gap-2.5 max-w-[85%] ${isUser ? 'ml-auto flex-row-reverse text-right' : 'mr-auto flex-row text-left'}`}>
+              <div key={m.id || idx} className={`flex items-start gap-2.5 max-w-[85%] min-w-0 ${isUser ? 'ml-auto flex-row-reverse text-right' : 'mr-auto flex-row text-left'}`}>
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 select-none ${isUser ? 'bg-slate-300 text-slate-800' : 'bg-indigo-600 text-white'}`}>{isUser ? (m.senderInitials || userInitials) : <i className="fa-solid fa-robot text-xs" />}</div>
-                <div className={`rounded-2xl p-3.5 text-xs leading-relaxed text-left ${isUser ? 'bg-indigo-50/80 border border-indigo-200 text-indigo-950 rounded-tr-xs' : 'bg-white border border-slate-200 text-slate-800 rounded-tl-xs shadow-xs'}`}>
+                <div className={`min-w-0 max-w-full rounded-2xl p-3.5 text-xs leading-relaxed text-left ${isUser ? 'bg-indigo-50/80 border border-indigo-200 text-indigo-950 rounded-tr-xs' : 'bg-white border border-slate-200 text-slate-800 rounded-tl-xs shadow-xs'}`}>
                   <BeetelMarkdownRenderer content={m.content} isUser={isUser} />
                   {m.plan && <BeetelPlanCard plan={m.plan} onConfirm={onConfirmPlan} onReject={onRejectPlan} />}
                 </div>

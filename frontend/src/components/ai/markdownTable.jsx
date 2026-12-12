@@ -33,7 +33,7 @@ export const parseTableBlock = (lines, startIdx) => {
 };
 
 export const MarkdownTable = ({ headers, rows, isUser }) => (
-  <div className="overflow-x-auto my-2 rounded-lg border border-slate-200">
+  <div className="overflow-x-auto max-w-full min-w-0 my-2 rounded-lg border border-slate-200">
     <table className="w-max min-w-full text-xs text-left border-collapse bg-white">
       <thead>
         <tr
