@@ -1,0 +1,177 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# gcp-spanner-up.sh — Provision GCP Cloud Spanner API, instance, and database
+#
+# Usage:
+#   ./gcp-spanner-up.sh
+#   ./gcp-spanner-up.sh [PROJECT_ID] [INSTANCE_ID] [DATABASE_ID] [REGION_CONFIG]
+#
+# Environment variables (overridden by positional arguments if provided):
+#   PROJECT_ID     (default: dharma-learn-gcp)
+#   INSTANCE_ID    (default: datashifter-instance)
+#   DATABASE_ID    (default: test-db)
+#   REGION_CONFIG  (default: regional-us-central1)
+# ==============================================================================
+
+set -euo pipefail
+
+PROJECT_ID="${1:-${PROJECT_ID:-dharma-learn-gcp}}"
+INSTANCE_ID="${2:-${INSTANCE_ID:-datashifter-instance}}"
+DATABASE_ID="${3:-${DATABASE_ID:-test-db}}"
+REGION_CONFIG="${4:-${REGION_CONFIG:-regional-us-central1}}"
+
+DDL_FILE=""
+cleanup() {
+  if [ -n "${DDL_FILE}" ] && [ -f "${DDL_FILE}" ]; then
+    rm -f "${DDL_FILE}"
+  fi
+}
+trap cleanup EXIT
+
+echo "Enabling spanner.googleapis.com on project ${PROJECT_ID}..."
+gcloud services enable spanner.googleapis.com --project="${PROJECT_ID}"
+
+if gcloud spanner instances describe "${INSTANCE_ID}" --project="${PROJECT_ID}" >/dev/null 2>&1; then
+  echo "Spanner instance ${INSTANCE_ID} already exists in project ${PROJECT_ID}."
+else
+  echo "Creating 1-node Spanner instance ${INSTANCE_ID} (${REGION_CONFIG}) in project ${PROJECT_ID}..."
+  gcloud spanner instances create "${INSTANCE_ID}" \
+    --project="${PROJECT_ID}" \
+    --config="${REGION_CONFIG}" \
+    --description="DataShifter Spanner Instance" \
+    --nodes=1
+fi
+
+if gcloud spanner databases describe "${DATABASE_ID}" --instance="${INSTANCE_ID}" --project="${PROJECT_ID}" >/dev/null 2>&1; then
+  echo "Spanner database ${DATABASE_ID} already exists on instance ${INSTANCE_ID}."
+else
+  DDL_FILE="$(mktemp "${TMPDIR:-/tmp}/spanner-ddl.XXXXXX")"
+  cat <<'EOF' > "${DDL_FILE}"
+CREATE TABLE CUSTOMER_MASTER (
+  ID STRING(MAX) NOT NULL,
+  CUSTOMER_NUMBER STRING(MAX),
+  GIVEN_NAME STRING(MAX),
+  SURNAME STRING(MAX),
+  EMAIL_ADDRESS STRING(MAX),
+  MOBILE_NUMBER STRING(MAX),
+  CUSTOMER_STATUS STRING(MAX),
+  CUSTOMER_SEGMENT STRING(MAX),
+  REGISTERED_AT STRING(MAX),
+  REWARD_POINTS STRING(MAX),
+  COUNTRY_CODE STRING(MAX),
+  REGION_CODE STRING(MAX),
+  CITY_NAME STRING(MAX),
+  ZIP_CODE STRING(MAX),
+  ADDRESS1 STRING(MAX),
+  ADDRESS2 STRING(MAX),
+  CURRENCY_CODE STRING(MAX),
+  MARKETING_CONSENT STRING(MAX),
+  ORIGIN_SYSTEM STRING(MAX),
+  CREATED_USER STRING(MAX),
+  CREATED_ON STRING(MAX),
+  MODIFIED_ON STRING(MAX),
+  ACTIVE_FLAG STRING(MAX),
+  REMARKS STRING(MAX),
+  TAX_IDENTIFIER STRING(MAX),
+  GENDER_CODE STRING(MAX),
+  BIRTH_DATE STRING(MAX),
+  CREDIT_LIMIT STRING(MAX),
+  RISK_SCORE STRING(MAX),
+  YEARLY_INCOME STRING(MAX)
+) PRIMARY KEY(ID);
+
+CREATE TABLE PAYMENT_TRANSACTION (
+  ID STRING(MAX) NOT NULL,
+  SALES_ORDER_ID STRING(MAX),
+  TRANSACTION_REFERENCE STRING(MAX),
+  METHOD STRING(MAX),
+  TRANSACTION_STATUS STRING(MAX),
+  PAID_AMOUNT STRING(MAX),
+  REFUND_VALUE STRING(MAX),
+  PROCESSING_FEE STRING(MAX),
+  NET_SETTLEMENT STRING(MAX),
+  RECONCILED_FLAG STRING(MAX),
+  CREATED_ON STRING(MAX),
+  PAYMENT_PROVIDER STRING(MAX),
+  MASKED_CARD_NUMBER STRING(MAX),
+  CARD_TYPE STRING(MAX),
+  CURRENCY STRING(MAX),
+  PAID_AT STRING(MAX),
+  PROVIDER_REFERENCE STRING(MAX)
+) PRIMARY KEY(ID);
+
+CREATE TABLE PRODUCT_MASTER (
+  ID STRING(MAX) NOT NULL,
+  PRODUCT_CODE STRING(MAX),
+  NAME STRING(MAX),
+  CATEGORY_NAME STRING(MAX),
+  SUBCATEGORY_NAME STRING(MAX),
+  LONG_DESCRIPTION STRING(MAX),
+  PURCHASE_PRICE STRING(MAX),
+  SELLING_PRICE STRING(MAX),
+  CURRENCY STRING(MAX),
+  VAT_RATE STRING(MAX),
+  AVAILABLE_QUANTITY STRING(MAX),
+  MINIMUM_STOCK STRING(MAX),
+  PRODUCT_STATUS STRING(MAX),
+  SERIALIZED_FLAG STRING(MAX),
+  TAXABLE_FLAG STRING(MAX),
+  NUMBER_OF_REVIEWS STRING(MAX),
+  CREATED_ON STRING(MAX)
+) PRIMARY KEY(ID);
+
+CREATE TABLE SALES_ORDER (
+  ID STRING(MAX) NOT NULL,
+  ORDER_NO STRING(MAX),
+  CUSTOMER_REF STRING(MAX),
+  ORDERED_AT STRING(MAX),
+  ORDER_STATUS STRING(MAX),
+  SALES_CHANNEL STRING(MAX),
+  CURRENCY STRING(MAX),
+  NET_AMOUNT STRING(MAX),
+  DISCOUNT_VALUE STRING(MAX),
+  TAX_VALUE STRING(MAX),
+  FREIGHT_VALUE STRING(MAX),
+  GRAND_TOTAL STRING(MAX),
+  PAYMENT_STATE STRING(MAX),
+  FULFILLMENT_STATE STRING(MAX),
+  CREATED_ON STRING(MAX),
+  SHIP_ADDR1 STRING(MAX),
+  SHIP_ADDR2 STRING(MAX),
+  SHIP_CITY STRING(MAX)
+) PRIMARY KEY(ID);
+
+CREATE TABLE SALES_ORDER_LINE (
+  ID STRING(MAX) NOT NULL,
+  SALES_ORDER_ID STRING(MAX),
+  PRODUCT_REF STRING(MAX),
+  LINE_NO STRING(MAX),
+  QTY STRING(MAX),
+  PRICE_EACH STRING(MAX),
+  DISCOUNT_RATE STRING(MAX),
+  DISCOUNT_VALUE STRING(MAX),
+  TAX_RATE STRING(MAX),
+  TAX_VALUE STRING(MAX),
+  EXTENDED_VALUE STRING(MAX),
+  CURRENCY STRING(MAX),
+  LINE_STATUS STRING(MAX),
+  RETURNABLE_FLAG STRING(MAX),
+  RETURNED_QUANTITY STRING(MAX),
+  GIFT_WRAP_FLAG STRING(MAX),
+  CREATED_ON STRING(MAX),
+  SKU_AT_SALE STRING(MAX),
+  PRODUCT_NAME_AT_SALE STRING(MAX)
+) PRIMARY KEY(ID);
+EOF
+
+  echo "Creating Spanner database ${DATABASE_ID} on instance ${INSTANCE_ID} with 5 tables..."
+  gcloud spanner databases create "${DATABASE_ID}" \
+    --instance="${INSTANCE_ID}" \
+    --project="${PROJECT_ID}" \
+    --ddl-file="${DDL_FILE}"
+
+  rm -f "${DDL_FILE}"
+  DDL_FILE=""
+fi
+
+echo "Spanner setup complete: projects/${PROJECT_ID}/instances/${INSTANCE_ID}/databases/${DATABASE_ID}"
