@@ -246,6 +246,9 @@ public class ExecutionBatchRunner {
             WriteResult result;
             try {
                 com.datashifter.adapter.sdk.AdapterConfig adapterConfig = adapterExecutionManager.parseConfig(ctx.getPipeline().getTargetConfig());
+                if (adapterConfig.getString("password") == null && ctx.getTargetConfig() != null && ctx.getTargetConfig().getPassword() != null) {
+                    adapterConfig.getProperties().put("password", ctx.getTargetConfig().getPassword());
+                }
                 com.datashifter.adapter.sdk.DataWriter writer = adapterExecutionManager.getWriter(ctx.getPipeline().getTargetAdapterId(), adapterConfig);
                 com.datashifter.adapter.sdk.WriteMode sdkWriteMode = resolveWriteMode(ttc.getWriteMode());
                 com.datashifter.adapter.sdk.WriteResult sdkResult = adapterExecutionBridge.writeBatch(
