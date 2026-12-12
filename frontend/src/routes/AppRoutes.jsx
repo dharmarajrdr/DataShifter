@@ -1,20 +1,27 @@
-import React from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import AuthLayout from '../components/auth/AuthLayout';
 import ProtectedRoute from '../components/auth/ProtectedRoute';
 import SubscriptionGuard from '../components/auth/SubscriptionGuard';
-import RoadmapPage from '../pages/roadmap/RoadmapPage';
-import { useAuth } from '../contexts/AuthContext';
 import AppLayout from '../components/layout/AppLayout';
-import MarketplacePage from '../pages/marketplace/MarketplacePage';
+import { useAuth } from '../contexts/AuthContext';
 import {
   BeetelAgentPage, BillingPage, ColumnMappingBoard, ConnectionsManager,
-  DocsPage, ErrorLogViewer, ForgotPasswordPage, LiveMonitor, LoginPage,
-  MembersPage, OnboardPage, OrgApiKeysPage, OrgSettingsPage, PipelineDashboard,
-  ForbiddenPage, NotFoundPage, ServerErrorPage, PipelineSettings, PipelineWizard,
-  ResetPasswordPage, RolesPage, SignupPage, UdfLibrary, UserProfile,
-  WorkflowBuilderPage, WorkflowDashboard, WorkflowMonitor, WorkflowSettings, NotifyHubPage,
+  DocsPage, ErrorLogViewer,
+  ForbiddenPage,
+  ForgotPasswordPage, LiveMonitor, LoginPage,
+  MembersPage,
+  NotFoundPage,
+  NotifyHubPage,
+  OnboardPage, OrgApiKeysPage, OrgSettingsPage, PipelineDashboard,
+  PipelineSettings, PipelineWizard,
+  ResetPasswordPage, RolesPage,
+  ServerErrorPage,
+  SignupPage, UdfLibrary, UserProfile,
+  WorkflowBuilderPage, WorkflowDashboard, WorkflowMonitor, WorkflowSettings,
 } from '../pages';
+import MarketplacePage from '../pages/marketplace/MarketplacePage';
+import LandingPage from '../pages/LandingPage';
+import RoadmapPage from '../pages/roadmap/RoadmapPage';
 import { PipelineRedirect, WorkflowRedirect } from './RouteRedirects';
 const LibraryRedirect = () => {
   const { hasPermission } = useAuth();
@@ -27,7 +34,8 @@ const LibraryRedirect = () => {
 export const AppRoutes = () => (
   <div id="app-routes-container" className="app-routes-container min-h-screen">
     <Routes>
-      {/* Standalone internal roadmap */}
+      {/* Public landing & standalone pages */}
+      <Route path="/" element={<LandingPage />} />
       <Route path="/roadmap" element={<RoadmapPage />} />
 
       {/* Standalone pages */}
