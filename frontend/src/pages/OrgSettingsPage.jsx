@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ApiGuard, BarLoader, Button, Loader } from '../components/common';
 import SettingsTabs from '../components/common/SettingsTabs';
-import { OrgPreviewCard, OrgDetailsForm, OrgSecurityGovernanceCard, OrgQuotasUsageCard } from '../components/settings';
+import { OrgPreviewCard, OrgDetailsForm, OrgDangerZoneCard, OrgQuotasUsageCard } from '../components/settings';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { authApi } from '../services/authApi';
@@ -88,11 +88,11 @@ export const OrgSettingsPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
           <div className="lg:col-span-2 flex flex-col gap-5">
             <OrgDetailsForm org={org} name={name} onNameChange={setName} logoUrl={logoUrl} onLogoUrlChange={setLogoUrl} canEditOrg={canEditOrg} saving={saving} isChanged={isChanged} onCancel={handleCancel} onSave={handleSave} />
-            <OrgSecurityGovernanceCard />
+            <OrgDangerZoneCard />
           </div>
           <div className="flex flex-col gap-5">
+            <OrgPreviewCard name={name || user?.orgName} logoUrl={logoUrl} memberCount={org?.memberCount} createdAt={org?.createdAt} createdBy={org?.createdBy} />
             <OrgQuotasUsageCard />
-            <OrgPreviewCard name={name || user?.orgName} logoUrl={logoUrl} memberCount={org?.memberCount} createdAt={org?.createdAt} />
           </div>
         </div>
       </div>

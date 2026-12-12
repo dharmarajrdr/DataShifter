@@ -79,7 +79,8 @@ public class OrgService {
         return OrgResponse.builder()
                 .id(org.getId()).name(org.getName()).slug(org.getSlug())
                 .logoUrl(org.getLogoUrl()).memberCount((int) memberCount)
-                .createdAt(org.getCreatedAt()).build();
+                .createdAt(org.getCreatedAt())
+                .createdBy(org.getCreatedBy() != null ? org.getCreatedBy().getEmail() : null).build();
     }
 
     @Transactional(readOnly = true)

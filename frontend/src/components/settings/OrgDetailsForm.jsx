@@ -38,26 +38,9 @@ export const OrgDetailsForm = ({
               className="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-indigo-600 disabled:bg-slate-50 disabled:text-slate-500"
             />
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Organization Slug</label>
-            <input
-              type="text"
-              value={org?.slug || ''}
-              readOnly
-              disabled
-              className="w-full text-xs p-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-500 font-mono"
-            />
-          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Organization ID</label>
-            <div className="flex gap-2">
-              <input type="text" value={org?.id || ''} readOnly disabled className="w-full text-xs p-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-500 font-mono" />
-              <Button type="button" size="sm" variant="secondary" onClick={handleCopyOrgId} style={{ minWidth: '65px' }}>{copied ? 'Copied!' : 'Copy'}</Button>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 gap-3.5">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Logo URL (optional)</label>
             <input type="url" value={logoUrl} onChange={(e) => onLogoUrlChange(e.target.value)} disabled={!canEditOrg || saving} placeholder="https://example.com/logo.png" className="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-indigo-600 disabled:bg-slate-50 disabled:text-slate-500" />
