@@ -22,7 +22,7 @@ export const PipelineDashboardPage = ({ id = 'pipeline-dashboard-page' }) => {
     authApi.getOrgQuotas()
       .then((res) => setPipelinesQuotaReached(isQuotaReached(res?.data || res, 'pipelines')))
       .catch(() => {});
-  }, [d.pipelines?.length]);
+  }, []);
 
   if (!d.canViewPipeline) {
     return (

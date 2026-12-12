@@ -949,13 +949,18 @@ const BeetelChatWorkspace = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [headerMenuOpen]);
 
-  // Load available pipelines, workflows, connections & UDFs for context selector
+  // Load context list lazily only for the active contextType (avoids firing all 4 APIs on every page load)
   useEffect(() => {
-    pipelineApi.getAll().then(res => setPipelines(res.data || [])).catch(() => {});
-    workflowApi.getAll().then(res => setWorkflows(res.data || [])).catch(() => {});
-    connectionApi.getAll().then(res => setConnections(res.data || [])).catch(() => {});
-    udfApi.getAll().then(res => setUdfs(res.data || [])).catch(() => {});
-  }, []);
+    if (contextType === 'PIPELINE' && pipelines.length === 0) {
+      pipelineApi.getAll().then(res => setPipelines(res.data || [])).catch(() => {});
+    } else if (contextType === 'WORKFLOW' && workflows.length === 0) {
+      workflowApi.getAll().then(res => setWorkflows(res.data || [])).catch(() => {});
+    } else if (contextType === 'CONNECTION' && connections.length === 0) {
+      connectionApi.getAll().then(res => setConnections(res.data || [])).catch(() => {});
+    } else if (contextType === 'UDF' && udfs.length === 0) {
+      udfApi.getAll().then(res => setUdfs(res.data || [])).catch(() => {});
+    }
+  }, [contextType]);
 
   // Resolve entity name when ID or list changes, and auto-select first entity if none chosen yet
   useEffect(() => {

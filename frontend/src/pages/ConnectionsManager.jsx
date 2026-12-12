@@ -69,7 +69,7 @@ export const ConnectionsManager = () => {
     authApi.getOrgQuotas()
       .then((res) => setConnectionsQuotaReached(isQuotaReached(res?.data || res, 'connections')))
       .catch(() => {});
-  }, [connections.length]);
+  }, []);
 
   if (!perms.view) return <ForbiddenPage missingPermission="connection:view" message="No permission to view connections." />;
 
