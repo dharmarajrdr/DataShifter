@@ -103,7 +103,8 @@ async function request(method, path, body = null, options = {}) {
       localStorage.removeItem('ds_refresh_token');
       localStorage.removeItem('ds_user');
       window.dispatchEvent(new Event('ds-auth-updated'));
-      if (window.location.pathname !== '/login') {
+      const publicPaths = ['/', '/login', '/signup', '/onboard', '/forgot-password', '/reset-password', '/roadmap', '/docs'];
+      if (!publicPaths.includes(window.location.pathname)) {
         window.location.href = '/login';
       }
       throw new ApiError(json?.message || 'Session expired or revoked. Please log in again.', 401);
