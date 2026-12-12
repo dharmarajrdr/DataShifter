@@ -72,8 +72,10 @@ public class WorkflowController {
     @DeleteMapping("/{id}")
     @RequiresPermission(Permissions.WORKFLOW_DELETE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable String id) {
-        workflowService.delete(id);
+    public void delete(
+            @PathVariable String id,
+            @RequestParam(defaultValue = "false") boolean deletePipelines) {
+        workflowService.delete(id, deletePipelines);
     }
 
     @PostMapping("/{id}/validate-pipelines")

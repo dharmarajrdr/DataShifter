@@ -33,6 +33,7 @@ const WorkflowSettings = () => {
   const [saving, setSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deletePipelines, setDeletePipelines] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [cloning, setCloning] = useState(false);
 
@@ -143,7 +144,7 @@ const WorkflowSettings = () => {
     if (!canDeleteWorkflow || isRunningOrPaused || deleting) return;
     setDeleting(true);
     try {
-      await workflowApi.delete(workflowId);
+      await workflowApi.delete(workflowId, deletePipelines);
       setShowDeleteConfirm(false);
       notification.success(`Workflow "${workflow.name}" deleted`);
       navigate('/workflows');
@@ -382,21 +383,49 @@ const WorkflowSettings = () => {
       </div>
 
       {/* Delete workflow confirmation modal */}
-      <ConfirmationModal
-        isOpen={showDeleteConfirm}
-        title="Delete Workflow"
-        message={`Are you sure you want to delete workflow "${workflow.name}"? All pipelines inside this workflow will be unlocked for standalone execution, and the pipelines themselves will NOT be deleted.`}
-        color={COLORS.status.error}
-        onClose={() => !deleting && setShowDeleteConfirm(false)}
-        actions={[
-          { label: 'Cancel', variant: 'secondary', onClick: () => setShowDeleteConfirm(false) },
-          {
-            label: deleting ? 'Deleting...' : 'Yes, delete',
-            variant: 'danger',
-            onClick: confirmDeleteWorkflow,
-          },
-        ]}
-      />
+      {(() => {
+        const hasForeignPipeline = (workflow?.nodes || []).some(
+          (n) => (n.pipelineCreatedBy || n.createdBy) && user?.id
+            && (n.pipelineCreatedBy || n.createdBy) !== user.id
+            && (n.pipelineCreatedBy || n.createdBy) !== user.email
+        );
+        return (
+          <ConfirmationModal
+            isOpen={showDeleteConfirm}
+            title="Delete Workflow"
+            message={
+              deletePipelines
+                ? `Are you sure you want to delete workflow "${workflow.name}" and all pipelines inside it? This action cannot be undone.`
+                : `Are you sure you want to delete workflow "${workflow.name}"? All pipelines inside this workflow will be unlocked for standalone execution, and the pipelines themselves will NOT be deleted.`
+            }
+            color={COLORS.status.error}
+            onClose={() => { if (!deleting) { setShowDeleteConfirm(false); setDeletePipelines(false); } }}
+            actions={[
+              { label: 'Cancel', variant: 'secondary', onClick: () => { setShowDeleteConfirm(false); setDeletePipelines(false); } },
+              {
+                label: deleting ? 'Deleting...' : 'Yes, delete',
+                variant: 'danger',
+                onClick: confirmDeleteWorkflow,
+              },
+            ]}
+          >
+            <label className={`mt-3 flex items-center gap-2 text-xs select-none ${hasForeignPipeline ? 'text-slate-400 cursor-not-allowed' : 'text-slate-700 cursor-pointer'}`}>
+              <input
+                id="checkbox-delete-workflow-pipelines"
+                type="checkbox"
+                checked={deletePipelines}
+                onChange={(e) => setDeletePipelines(e.target.checked)}
+                disabled={deleting || hasForeignPipeline}
+                className="h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 disabled:opacity-50"
+              />
+              <span>
+                Delete all pipelines related to this workflow
+                {hasForeignPipeline && ' (unavailable: some pipelines were created by other users)'}
+              </span>
+            </label>
+          </ConfirmationModal>
+        );
+      })()}
     </div>
   );
 };

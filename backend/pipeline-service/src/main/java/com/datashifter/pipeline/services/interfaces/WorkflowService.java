@@ -24,6 +24,7 @@ public interface WorkflowService {
     List<PipelineSummaryResponse> getEligiblePipelines(String workflowId);
 
     void delete(String id);
+    void delete(String id, boolean deletePipelines);
 
     WorkflowResponse performAction(String id, WorkflowActionRequest action);
 
