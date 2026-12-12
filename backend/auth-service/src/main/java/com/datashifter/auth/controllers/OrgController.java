@@ -77,6 +77,13 @@ public class OrgController {
         return ApiResponse.success(null, "Member removed");
     }
 
+    @DeleteMapping("/org/resources")
+    @RequiresPermission(Permissions.ORG_MANAGE_MEMBERS)
+    public ApiResponse<Void> clearOrgResources(HttpServletRequest request) {
+        orgService.clearOrgResources(extractOrgId(request));
+        return ApiResponse.success(null, "Organization resources cleared");
+    }
+
     private String extractOrgId(HttpServletRequest request) {
         String orgId = com.datashifter.common.security.UserContext.getCurrentOrgId();
         if (orgId != null && !orgId.isBlank()) return orgId;

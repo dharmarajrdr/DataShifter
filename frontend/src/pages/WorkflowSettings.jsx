@@ -409,20 +409,19 @@ const WorkflowSettings = () => {
               },
             ]}
           >
-            <label className={`mt-3 flex items-center gap-2 text-xs select-none ${hasForeignPipeline ? 'text-slate-400 cursor-not-allowed' : 'text-slate-700 cursor-pointer'}`}>
-              <input
-                id="checkbox-delete-workflow-pipelines"
-                type="checkbox"
-                checked={deletePipelines}
-                onChange={(e) => setDeletePipelines(e.target.checked)}
-                disabled={deleting || hasForeignPipeline}
-                className="h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 disabled:opacity-50"
-              />
-              <span>
-                Delete all pipelines related to this workflow
-                {hasForeignPipeline && ' (unavailable: some pipelines were created by other users)'}
-              </span>
-            </label>
+            {!hasForeignPipeline && (
+              <label className="mt-3 flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                <input
+                  id="checkbox-delete-workflow-pipelines"
+                  type="checkbox"
+                  checked={deletePipelines}
+                  onChange={(e) => setDeletePipelines(e.target.checked)}
+                  disabled={deleting}
+                  className="h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 disabled:opacity-50"
+                />
+                <span>Delete all pipelines related to this workflow</span>
+              </label>
+            )}
           </ConfirmationModal>
         );
       })()}

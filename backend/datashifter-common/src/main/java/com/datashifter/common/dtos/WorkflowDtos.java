@@ -97,6 +97,7 @@ public class WorkflowDtos {
         private String id;
         private String pipelineId;
         private String pipelineName;
+        private String pipelineCreatedBy;
         private String sourceName;
         private String targetName;
         private int tableCount;

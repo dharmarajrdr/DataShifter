@@ -122,6 +122,10 @@ export const authApi = {
       })
     : apiClient.put('/auth/org', payload),
 
+  clearOrgResources: () => USE_MOCK
+    ? mockResponse(null)
+    : apiClient.delete('/auth/org/resources'),
+
   createOrg: (payload) => USE_MOCK
     ? mockResponse({ id: 'org-new', name: payload.name, slug: payload.name.toLowerCase().replace(/\s+/g, '-') })
     : apiClient.post('/auth/orgs', payload),

@@ -3,3 +3,4 @@
 .logs
 *.pids
 .env.properties
+.env

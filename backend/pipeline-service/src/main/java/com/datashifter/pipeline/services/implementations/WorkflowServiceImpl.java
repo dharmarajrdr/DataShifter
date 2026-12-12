@@ -295,7 +295,7 @@ public class WorkflowServiceImpl implements WorkflowService {
         if (deletePipelines && !pipelineIds.isEmpty()) {
             String currentUserId = UserContext.getCurrentUserId();
             boolean hasForeign = pipelineRepository.findAllById(pipelineIds).stream()
-                    .anyMatch(p -> p.getCreatedBy() != null && !p.getCreatedBy().equals(currentUserId));
+                    .anyMatch(p -> p.getCreatedBy() != null && !p.getCreatedBy().getId().equals(currentUserId));
             if (hasForeign) {
                 throw new DatashifterException("Cannot delete pipelines created by other users.");
             }
