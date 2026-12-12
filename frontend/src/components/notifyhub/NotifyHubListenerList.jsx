@@ -18,7 +18,7 @@ export const NotifyHubListenerList = ({
       <Card id="listeners-empty-card" variant="outlined" className="p-12 text-center text-slate-500 bg-white border border-slate-200 rounded-xl">
         <p className="font-semibold text-slate-700">No event listeners configured</p>
         <p className="text-xs mt-1 text-slate-500">Subscribe to pipeline failures, SLA breaches, and workflow lifecycle events.</p>
-        <Button variant="primary" size="sm" className="mt-4" onClick={onNewListener}>+ Add Event Listener</Button>
+        <Button variant="primary" className="mt-4" onClick={onNewListener}>+ Add Event Listener</Button>
       </Card>
     );
   }

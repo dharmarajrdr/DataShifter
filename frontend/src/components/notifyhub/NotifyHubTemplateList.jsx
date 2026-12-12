@@ -16,7 +16,7 @@ export const NotifyHubTemplateList = ({
       <Card id="templates-empty-card" variant="outlined" className="p-12 text-center text-slate-500 bg-white border border-slate-200 rounded-xl">
         <p className="font-semibold text-slate-700">No alert templates configured</p>
         <p className="text-xs mt-1 text-slate-500">Create parameterized message templates with variables like {"{{pipelineName}}"} and {"{{status}}"}.</p>
-        <Button variant="primary" size="sm" className="mt-4" onClick={onNewTemplate}>+ Create Template</Button>
+        <Button variant="primary" className="mt-4" onClick={onNewTemplate}>+ Create Template</Button>
       </Card>
     );
   }
