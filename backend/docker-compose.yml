@@ -1,7 +1,7 @@
 version: "3.8"
 
 x-db-env: &db-env
-  DS_DB_URL: ${DS_DB_URL}
+  DS_DB_URL: jdbc:postgresql://postgres:5432/${DS_DB_NAME}
   DS_DB_DRIVER: ${DS_DB_DRIVER:-org.postgresql.Driver}
   DS_DB_USERNAME: ${DS_DB_USERNAME:-datashifter}
   DS_DB_PASSWORD: ${DS_DB_PASSWORD:-datashifter_password}
@@ -18,7 +18,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U datashifter -d ${DS_DB_NAME}" ]
+      test: [ "CMD-SHELL", "pg_isready -U ${DS_DB_USERNAME:-datashifter} -d postgres && (psql -U ${DS_DB_USERNAME:-datashifter} -d postgres -tAc \"SELECT 1 FROM pg_database WHERE datname='${DS_DB_NAME}'\" | grep -q 1 || psql -U ${DS_DB_USERNAME:-datashifter} -d postgres -c \"CREATE DATABASE \\\"${DS_DB_NAME}\\\"\")" ]
       interval: 10s
       timeout: 5s
       retries: 5
