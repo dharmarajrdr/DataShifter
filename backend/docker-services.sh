@@ -112,6 +112,7 @@ case "$1" in
     docker compose up -d >/dev/null 2>&1
     printf "${GREEN}✓ All services started.${NC}\n"
     print_status
+    open -a "Google Chrome" "http://localhost:3000/" 2>/dev/null || open "http://localhost:3000/" 2>/dev/null || true
     ;;
   stop)
     printf "${YELLOW}Stopping all DataShifter Docker services...${NC}\n"
