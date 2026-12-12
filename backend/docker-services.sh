@@ -6,6 +6,11 @@
 
 set -e
 BACKEND_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$BACKEND_DIR/.." && pwd)"
+FRONTEND_DIR="$ROOT_DIR/frontend"
+LOG_DIR="$BACKEND_DIR/.logs"
+FRONTEND_PID_FILE="$LOG_DIR/frontend.pid"
+FRONTEND_LOG_FILE="$LOG_DIR/frontend.log"
 cd "$BACKEND_DIR"
 
 GREEN='\033[0;32m'
@@ -14,6 +19,40 @@ YELLOW='\033[1;33m'
 CYAN='\033[0;36m'
 BOLD='\033[1m'
 NC='\033[0m'
+
+is_frontend_running() {
+  lsof -i :3000 -sTCP:LISTEN >/dev/null 2>&1
+}
+
+start_frontend() {
+  mkdir -p "$LOG_DIR"
+  if is_frontend_running; then
+    return 0
+  fi
+  (cd "$FRONTEND_DIR" && BROWSER=none PORT=3000 nohup npm start > "$FRONTEND_LOG_FILE" 2>&1 & echo $! > "$FRONTEND_PID_FILE")
+  for _ in $(seq 1 30); do
+    if is_frontend_running; then
+      return 0
+    fi
+    sleep 1
+  done
+  printf "${RED}✗ Frontend failed to start on port 3000 (check %s)${NC}\n" "$FRONTEND_LOG_FILE"
+  return 1
+}
+
+stop_frontend() {
+  if [ -f "$FRONTEND_PID_FILE" ]; then
+    local pid
+    pid=$(cat "$FRONTEND_PID_FILE")
+    kill "$pid" 2>/dev/null || true
+    rm -f "$FRONTEND_PID_FILE"
+  fi
+  local port_pids
+  port_pids=$(lsof -ti :3000 2>/dev/null || true)
+  if [ -n "$port_pids" ]; then
+    echo "$port_pids" | xargs kill 2>/dev/null || true
+  fi
+}
 
 print_status() {
   echo ""
@@ -48,6 +87,11 @@ print_status() {
       printf "%-24s %-8s ${RED}● STOPPED${NC}\n" "$svc" "$port"
     fi
   done
+  if is_frontend_running; then
+    printf "%-24s %-8s ${GREEN}● RUNNING${NC}\n" "frontend" "3000"
+  else
+    printf "%-24s %-8s ${RED}● STOPPED${NC}\n" "frontend" "3000"
+  fi
   echo ""
 }
 
@@ -100,7 +144,12 @@ select_service_for_logs() {
       break
     elif [[ "$key" == "q" || "$key" == "Q" ]]; then
       tput cnorm 2>/dev/null || true
-      echo ""
+      if is_frontend_running; then
+    printf "%-24s %-8s ${GREEN}● RUNNING${NC}\n" "frontend" "3000"
+  else
+    printf "%-24s %-8s ${RED}● STOPPED${NC}\n" "frontend" "3000"
+  fi
+  echo ""
       break
     fi
   done
@@ -108,20 +157,24 @@ select_service_for_logs() {
 
 case "$1" in
   start)
-    printf "${CYAN}Starting all DataShifter Docker services...${NC}\n"
+    printf "${CYAN}Starting all DataShifter Docker services & frontend...${NC}\n"
     docker compose up -d >/dev/null 2>&1
+    start_frontend
     printf "${GREEN}✓ All services started.${NC}\n"
     print_status
     open -a "Google Chrome" "http://localhost:3000/" 2>/dev/null || open "http://localhost:3000/" 2>/dev/null || true
     ;;
   stop)
-    printf "${YELLOW}Stopping all DataShifter Docker services...${NC}\n"
+    printf "${YELLOW}Stopping all DataShifter Docker services & frontend...${NC}\n"
+    stop_frontend
     docker compose stop >/dev/null 2>&1
     printf "${GREEN}✓ All services stopped.${NC}\n"
     ;;
   restart)
-    printf "${CYAN}Restarting all DataShifter Docker services...${NC}\n"
+    printf "${CYAN}Restarting all DataShifter Docker services & frontend...${NC}\n"
+    stop_frontend
     docker compose up -d --force-recreate >/dev/null 2>&1
+    start_frontend
     printf "${GREEN}✓ All services restarted.${NC}\n"
     print_status
     ;;
