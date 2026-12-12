@@ -1,0 +1,50 @@
+{
+  "useCase": "PayPal Payments",
+  "prefix": "pp_",
+  "sourceDb": "oracle",
+  "targetDb": "spanner",
+  "pipelines": [
+    {
+      "name": "PayPal Wallets (1:1)",
+      "cardinality": "1:1",
+      "sources": ["pp_wallets"],
+      "targets": ["pp_wallet_accounts"]
+    },
+    {
+      "name": "PayPal Payment Methods (1:1)",
+      "cardinality": "1:1",
+      "sources": ["pp_payment_methods"],
+      "targets": ["pp_funding_instruments"]
+    },
+    {
+      "name": "PayPal Payout Batches (1:N)",
+      "cardinality": "1:N",
+      "sources": ["pp_payout_batches"],
+      "targets": ["pp_payout_headers", "pp_payout_audit_trail"]
+    },
+    {
+      "name": "PayPal Merchant Invoices (1:N)",
+      "cardinality": "1:N",
+      "sources": ["pp_merchant_invoices"],
+      "targets": ["pp_invoice_records", "pp_invoice_tax_lines"]
+    },
+    {
+      "name": "PayPal Dispute Cases (N:1)",
+      "cardinality": "N:1",
+      "sources": ["pp_chargeback_claims", "pp_chargeback_evidence"],
+      "targets": ["pp_dispute_cases"]
+    },
+    {
+      "name": "PayPal FX Conversions (N:1)",
+      "cardinality": "N:1",
+      "sources": ["pp_fx_quotes", "pp_fx_rate_tiers"],
+      "targets": ["pp_currency_conversions"]
+    },
+    {
+      "name": "PayPal Transactions & Ledger (N:M)",
+      "cardinality": "N:M",
+      "sources": ["pp_transactions", "pp_ledger_entries"],
+      "targets": ["pp_payment_events", "pp_settlement_entries", "pp_reconciliation_links"]
+    }
+  ]
+}

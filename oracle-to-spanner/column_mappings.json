@@ -1,0 +1,281 @@
+{
+  "useCase": "PayPal Payments",
+  "prefix": "pp_",
+  "sourceDb": "oracle",
+  "targetDb": "spanner",
+  "pipelines": [
+    {
+      "name": "PayPal Wallets (1:1)",
+      "cardinality": "1:1",
+      "mappings": [
+        {
+          "sourceTable": "pp_wallets",
+          "targetTable": "pp_wallet_accounts",
+          "columns": [
+            { "source": "wallet_id", "target": "wallet_id" },
+            { "source": "account_uuid", "target": "account_uuid" },
+            { "source": "owner_email", "target": "owner_email" },
+            { "source": "owner_name", "target": "owner_name" },
+            { "source": "country_code", "target": "country_code" },
+            { "source": "currency_code", "target": "currency_code" },
+            { "source": "balance_amount", "target": "balance_amount" },
+            { "source": "reserved_amount", "target": "reserved_amount" },
+            { "source": "daily_limit", "target": "daily_limit" },
+            { "source": "kyc_level", "target": "kyc_level" },
+            { "source": "is_verified", "target": "is_verified", "transform": "NUMBER_TO_BOOL" },
+            { "source": "wallet_status", "target": "wallet_status" },
+            { "source": "last_activity_dt", "target": "last_activity_dt" },
+            { "source": "created_at", "target": "created_at" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PayPal Payment Methods (1:1)",
+      "cardinality": "1:1",
+      "mappings": [
+        {
+          "sourceTable": "pp_payment_methods",
+          "targetTable": "pp_funding_instruments",
+          "columns": [
+            { "source": "method_id", "target": "method_id" },
+            { "source": "wallet_id", "target": "wallet_id" },
+            { "source": "method_type", "target": "method_type" },
+            { "source": "provider_name", "target": "provider_name" },
+            { "source": "masked_number", "target": "masked_number" },
+            { "source": "billing_zip", "target": "billing_zip" },
+            { "source": "expiry_date", "target": "expiry_date" },
+            { "source": "is_default", "target": "is_default", "transform": "NUMBER_TO_BOOL" },
+            { "source": "is_active", "target": "is_active", "transform": "NUMBER_TO_BOOL" },
+            { "source": "risk_score", "target": "risk_score" },
+            { "source": "verification_meta", "target": "verification_meta", "transform": "CLOB_TO_JSON" },
+            { "source": "created_at", "target": "created_at" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PayPal Payout Batches (1:N)",
+      "cardinality": "1:N",
+      "mappings": [
+        {
+          "sourceTable": "pp_payout_batches",
+          "targetTable": "pp_payout_headers",
+          "columns": [
+            { "source": "batch_id", "target": "batch_id" },
+            { "source": "merchant_id", "target": "merchant_id" },
+            { "source": "total_amount", "target": "total_amount" },
+            { "source": "fee_total", "target": "fee_total" },
+            { "source": "item_count", "target": "item_count" },
+            { "source": "currency_code", "target": "currency_code" },
+            { "source": "payout_rail", "target": "payout_rail" },
+            { "source": "batch_status", "target": "batch_status" },
+            { "source": "settlement_date", "target": "settlement_date" }
+          ]
+        },
+        {
+          "sourceTable": "pp_payout_batches",
+          "targetTable": "pp_payout_audit_trail",
+          "columns": [
+            { "source": "batch_id", "target": "batch_id" },
+            { "source": "initiated_by", "target": "initiated_by" },
+            { "source": "approved_by", "target": "approved_by" },
+            { "source": "batch_status", "target": "audit_status" },
+            { "source": "payout_rail", "target": "payout_rail" },
+            { "source": "total_amount", "target": "total_amount" },
+            { "source": "currency_code", "target": "currency_code" },
+            { "source": "notes", "target": "notes" },
+            { "source": "initiated_at", "target": "initiated_at" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PayPal Merchant Invoices (1:N)",
+      "cardinality": "1:N",
+      "mappings": [
+        {
+          "sourceTable": "pp_merchant_invoices",
+          "targetTable": "pp_invoice_records",
+          "columns": [
+            { "source": "invoice_id", "target": "invoice_id" },
+            { "source": "merchant_id", "target": "merchant_id" },
+            { "source": "invoice_number", "target": "invoice_number" },
+            { "source": "customer_email", "target": "customer_email" },
+            { "source": "currency_code", "target": "currency_code" },
+            { "source": "subtotal_amount", "target": "subtotal_amount" },
+            { "source": "discount_amount", "target": "discount_amount" },
+            { "source": "invoice_status", "target": "invoice_status" },
+            { "source": "due_date", "target": "due_date" },
+            { "source": "memo_text", "target": "memo_text" },
+            { "source": "issued_at", "target": "issued_at" }
+          ]
+        },
+        {
+          "sourceTable": "pp_merchant_invoices",
+          "targetTable": "pp_invoice_tax_lines",
+          "columns": [
+            { "source": "invoice_id", "target": "invoice_id" },
+            { "source": "tax_jurisdiction", "target": "tax_jurisdiction" },
+            { "source": "currency_code", "target": "currency_code" },
+            { "source": "tax_amount", "target": "tax_amount" },
+            { "source": "tax_rate_pct", "target": "tax_rate_pct" },
+            { "source": "subtotal_amount", "target": "subtotal_amount" },
+            { "source": "invoice_status", "target": "invoice_status" },
+            { "source": "due_date", "target": "due_date" },
+            { "source": "issued_at", "target": "issued_at" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PayPal Dispute Cases (N:1)",
+      "cardinality": "N:1",
+      "joinKey": "claim_id",
+      "mappings": [
+        {
+          "sourceTable": "pp_chargeback_claims",
+          "targetTable": "pp_dispute_cases",
+          "columns": [
+            { "source": "claim_id", "target": "claim_id" },
+            { "source": "transaction_ref", "target": "transaction_ref" },
+            { "source": "merchant_id", "target": "merchant_id" },
+            { "source": "reason_code", "target": "reason_code" },
+            { "source": "network_name", "target": "network_name" },
+            { "source": "currency_code", "target": "currency_code" },
+            { "source": "disputed_amount", "target": "disputed_amount" },
+            { "source": "claim_status", "target": "claim_status" },
+            { "source": "is_fraud_suspected", "target": "is_fraud_suspected", "transform": "NUMBER_TO_BOOL" },
+            { "source": "respond_by_date", "target": "respond_by_date" },
+            { "source": "opened_at", "target": "opened_at" }
+          ]
+        },
+        {
+          "sourceTable": "pp_chargeback_evidence",
+          "targetTable": "pp_dispute_cases",
+          "columns": [
+            { "source": "claim_id", "target": "claim_id" },
+            { "source": "evidence_id", "target": "evidence_id" },
+            { "source": "document_type", "target": "document_type" },
+            { "source": "document_url", "target": "document_url" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PayPal FX Conversions (N:1)",
+      "cardinality": "N:1",
+      "joinKey": "quote_id",
+      "mappings": [
+        {
+          "sourceTable": "pp_fx_quotes",
+          "targetTable": "pp_currency_conversions",
+          "columns": [
+            { "source": "quote_id", "target": "quote_id" },
+            { "source": "base_currency", "target": "base_currency" },
+            { "source": "quote_currency", "target": "quote_currency" },
+            { "source": "spot_rate", "target": "spot_rate" },
+            { "source": "inverse_rate", "target": "inverse_rate" },
+            { "source": "spread_bps", "target": "spread_bps" },
+            { "source": "is_locked", "target": "is_locked", "transform": "NUMBER_TO_BOOL" },
+            { "source": "valid_until_dt", "target": "valid_until_dt" },
+            { "source": "quoted_at", "target": "quoted_at" }
+          ]
+        },
+        {
+          "sourceTable": "pp_fx_rate_tiers",
+          "targetTable": "pp_currency_conversions",
+          "columns": [
+            { "source": "quote_id", "target": "quote_id" },
+            { "source": "tier_id", "target": "tier_id" },
+            { "source": "tier_name", "target": "tier_name" },
+            { "source": "markup_bps", "target": "markup_bps" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PayPal Transactions & Ledger (N:M)",
+      "cardinality": "N:M",
+      "joinKey": "txn_id",
+      "mappings": [
+        {
+          "sourceTable": "pp_transactions",
+          "targetTable": "pp_payment_events",
+          "columns": [
+            { "source": "txn_id", "target": "txn_id" },
+            { "source": "wallet_id", "target": "wallet_id" },
+            { "source": "merchant_id", "target": "merchant_id" },
+            { "source": "order_ref", "target": "order_ref" },
+            { "source": "counterparty", "target": "counterparty" },
+            { "source": "counterparty_email", "target": "counterparty_email" },
+            { "source": "counterparty_country", "target": "counterparty_country" },
+            { "source": "txn_type", "target": "txn_type" },
+            { "source": "txn_channel", "target": "txn_channel" },
+            { "source": "payment_rail", "target": "payment_rail" },
+            { "source": "currency_code", "target": "currency_code" },
+            { "source": "settlement_currency", "target": "settlement_currency" },
+            { "source": "fx_rate_applied", "target": "fx_rate_applied" },
+            { "source": "gross_amount", "target": "gross_amount" },
+            { "source": "fee_amount", "target": "fee_amount" },
+            { "source": "tax_amount", "target": "tax_amount" },
+            { "source": "net_settlement_amt", "target": "net_settlement_amt" },
+            { "source": "risk_score", "target": "risk_score" },
+            { "source": "fraud_flag", "target": "fraud_flag", "transform": "NUMBER_TO_BOOL" },
+            { "source": "is_cross_border", "target": "is_cross_border", "transform": "NUMBER_TO_BOOL" },
+            { "source": "is_recurring", "target": "is_recurring", "transform": "NUMBER_TO_BOOL" },
+            { "source": "txn_status", "target": "txn_status" },
+            { "source": "failure_code", "target": "failure_code" },
+            { "source": "failure_reason", "target": "failure_reason" },
+            { "source": "idempotency_key", "target": "idempotency_key" },
+            { "source": "ip_address", "target": "ip_address" },
+            { "source": "user_agent", "target": "user_agent" },
+            { "source": "device_fingerprint", "target": "device_fingerprint" },
+            { "source": "metadata_json", "target": "metadata_json", "transform": "CLOB_TO_JSON" },
+            { "source": "value_date", "target": "value_date" },
+            { "source": "settled_at", "target": "settled_at" },
+            { "source": "created_at", "target": "created_at" }
+          ]
+        },
+        {
+          "sourceTable": "pp_ledger_entries",
+          "targetTable": "pp_settlement_entries",
+          "columns": [
+            { "source": "entry_id", "target": "entry_id" },
+            { "source": "txn_id", "target": "txn_id" },
+            { "source": "account_code", "target": "account_code" },
+            { "source": "entry_type", "target": "entry_type" },
+            { "source": "currency_code", "target": "currency_code" },
+            { "source": "net_amount", "target": "net_amount" },
+            { "source": "running_balance", "target": "running_balance" },
+            { "source": "gl_batch_num", "target": "gl_batch_num" },
+            { "source": "is_reconciled", "target": "is_reconciled", "transform": "NUMBER_TO_BOOL" },
+            { "source": "posting_date", "target": "posting_date" },
+            { "source": "posted_at", "target": "posted_at" }
+          ]
+        },
+        {
+          "sourceTable": "pp_transactions",
+          "targetTable": "pp_reconciliation_links",
+          "columns": [
+            { "source": "txn_id", "target": "txn_id" },
+            { "source": "currency_code", "target": "currency_code" },
+            { "source": "gross_amount", "target": "gross_amount" },
+            { "source": "fee_amount", "target": "fee_amount" },
+            { "source": "value_date", "target": "value_date" }
+          ]
+        },
+        {
+          "sourceTable": "pp_ledger_entries",
+          "targetTable": "pp_reconciliation_links",
+          "columns": [
+            { "source": "entry_id", "target": "entry_id" },
+            { "source": "net_amount", "target": "net_amount" },
+            { "source": "is_reconciled", "target": "is_reconciled", "transform": "NUMBER_TO_BOOL" },
+            { "source": "posted_at", "target": "posted_at" }
+          ]
+        }
+      ]
+    }
+  ]
+}

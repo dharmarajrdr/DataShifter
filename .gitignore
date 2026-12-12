@@ -12,7 +12,6 @@ optimizations*.md
 **/.idea/
 
 # Build artifacts
-**/target/
 .logs/
 *.pids
 .env.properties
