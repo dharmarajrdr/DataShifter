@@ -53,9 +53,17 @@ backup_existing_logs() {
 # ENV LOADING
 # ============================================================
 load_env() {
-  if [ -f "$BACKEND_DIR/.env.properties" ]; then
-    export $(grep -v '^#' "$BACKEND_DIR/.env.properties" | grep -v '^$' | xargs)
+  if [ -f "$BACKEND_DIR/.env" ]; then
+    set -a
+    . "$BACKEND_DIR/.env"
+    set +a
+  elif [ -f "$BACKEND_DIR/.env.properties" ]; then
+    set -a
+    . "$BACKEND_DIR/.env.properties"
+    set +a
   fi
+  export DS_DB_URL="${DS_DB_URL:-jdbc:postgresql://localhost:5432/${DS_DB_NAME:-datashifter_db}}"
+  export DS_UDF_STORAGE_ROOT="$BACKEND_DIR/.datashifter/udfs"
 }
 
 # ============================================================
