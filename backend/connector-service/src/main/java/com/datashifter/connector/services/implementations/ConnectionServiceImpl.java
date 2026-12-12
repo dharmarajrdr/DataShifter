@@ -1,6 +1,28 @@
 package com.datashifter.connector.services.implementations;
 
-import com.datashifter.common.dtos.ConnectionDtos.*;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.stream.Collectors;
+
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.datashifter.common.dtos.ConnectionDtos.ConnectionResponse;
+import com.datashifter.common.dtos.ConnectionDtos.CreateConnectionRequest;
+import com.datashifter.common.dtos.ConnectionDtos.ForeignKeyMetadata;
+import com.datashifter.common.dtos.ConnectionDtos.TableMetadata;
+import com.datashifter.common.dtos.ConnectionDtos.TestConnectionResponse;
+import com.datashifter.common.dtos.ConnectionDtos.UpdateConnectionRequest;
 import com.datashifter.common.enums.ConnectionStatus;
 import com.datashifter.common.exceptions.DatashifterException;
 import com.datashifter.common.exceptions.ResourceNotFoundException;
@@ -16,24 +38,15 @@ import com.datashifter.connector.services.interfaces.ConnectionService;
 import com.datashifter.connector.spi.adapters.spanner.SpannerClientProvider;
 import com.datashifter.connector.spi.interfaces.ConnectionConfig;
 import com.datashifter.connector.spi.interfaces.DatabaseConnector;
+
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
-import org.springframework.ai.tool.annotation.Tool;
-import org.springframework.ai.tool.annotation.ToolParam;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class ConnectionServiceImpl implements ConnectionService {
+
+    private static final long TEST_TIMEOUT_SECONDS = 15L;
 
     private final ConnectionRepository repository;
     private final ConnectorFactory connectorFactory;
@@ -160,16 +173,35 @@ public class ConnectionServiceImpl implements ConnectionService {
         DatabaseConnector connector = connectorFactory.getConnector(entity.getDbType());
         ConnectionConfig config = buildConfig(entity);
         try {
-            long latency = connector.testConnection(config);
-            List<String> tables = connector.listTables(config);
+            CompletableFuture<TestConnectionResponse> future = CompletableFuture.supplyAsync(() -> {
+                long latency = connector.testConnection(config);
+                List<String> tables = connector.listTables(config);
+                return TestConnectionResponse.builder()
+                        .success(true).message("Connected successfully")
+                        .tableCount(tables.size()).latencyMs(latency).build();
+            });
+            TestConnectionResponse result = future.get(TEST_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             entity.setStatus(ConnectionStatus.CONNECTED);
-            entity.setTableCount(tables.size());
+            entity.setTableCount(result.getTableCount());
             entity.setLastTestedAt(Instant.now());
             entity.setLastError(null);
             repository.save(entity);
+            return result;
+        } catch (TimeoutException e) {
+            String msg = "Connection test timed out after " + TEST_TIMEOUT_SECONDS + " seconds";
+            entity.setStatus(ConnectionStatus.FAILED);
+            entity.setLastTestedAt(Instant.now());
+            entity.setLastError(msg);
+            repository.save(entity);
+            return TestConnectionResponse.builder().success(false).message(msg).build();
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            entity.setStatus(ConnectionStatus.FAILED);
+            entity.setLastTestedAt(Instant.now());
+            entity.setLastError(cause.getMessage());
+            repository.save(entity);
             return TestConnectionResponse.builder()
-                    .success(true).message("Connected successfully")
-                    .tableCount(tables.size()).latencyMs(latency).build();
+                    .success(false).message(cause.getMessage()).build();
         } catch (Exception e) {
             entity.setStatus(ConnectionStatus.FAILED);
             entity.setLastTestedAt(Instant.now());
