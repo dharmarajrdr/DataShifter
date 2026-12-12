@@ -13,6 +13,7 @@ import com.datashifter.common.utils.EncryptionUtil;
 import com.datashifter.connector.factories.ConnectorFactory;
 import com.datashifter.connector.repositories.ConnectionRepository;
 import com.datashifter.connector.services.interfaces.ConnectionService;
+import com.datashifter.connector.spi.adapters.spanner.SpannerClientProvider;
 import com.datashifter.connector.spi.interfaces.ConnectionConfig;
 import com.datashifter.connector.spi.interfaces.DatabaseConnector;
 import jakarta.persistence.EntityManager;
@@ -38,6 +39,7 @@ public class ConnectionServiceImpl implements ConnectionService {
     private final ConnectorFactory connectorFactory;
     private final EntityManager entityManager;
     private final SubscriptionLimitChecker limitChecker;
+    private final SpannerClientProvider spannerClientProvider;
     private final CommonPipelineRepository pipelineRepository;
 
     @Override
@@ -84,6 +86,7 @@ public class ConnectionServiceImpl implements ConnectionService {
         if (request.getUsername() != null) entity.setUsername(request.getUsername());
         if (request.getPassword() != null) entity.setEncryptedPassword(EncryptionUtil.encrypt(request.getPassword()));
         entity = repository.save(entity);
+        spannerClientProvider.evict(id);
         List<String> pipelines = pipelineRepository.findPipelineNamesByConnectionId(id);
         return toResponse(entity, pipelines.size(), pipelines);
     }
