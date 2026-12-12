@@ -122,6 +122,10 @@ export const authApi = {
       })
     : apiClient.put('/auth/org', payload),
 
+  clearOrgResources: () => USE_MOCK
+    ? mockResponse(null)
+    : apiClient.delete('/auth/org/resources'),
+
   createOrg: (payload) => USE_MOCK
     ? mockResponse({ id: 'org-new', name: payload.name, slug: payload.name.toLowerCase().replace(/\s+/g, '-') })
     : apiClient.post('/auth/orgs', payload),
@@ -190,4 +194,16 @@ export const authApi = {
   handleInvitation: (id, action) => USE_MOCK
     ? mockResponse(null)
     : apiClient.post(`/auth/invitations/${id}`, { action }),
+};
+
+
+export const isQuotaReached = (quotasData, key) => {
+  const q = quotasData?.quotas?.find((item) => item.key === key);
+  if (!q) return false;
+  const max = Number(q.max);
+  const current = Number(q.current);
+  if (Number.isFinite(max) && max > 0 && Number.isFinite(current)) {
+    return current >= max;
+  }
+  return (q.pct ?? 0) >= 100;
 };

@@ -441,9 +441,9 @@ export const workflowApi = {
     ? mockResponse([])
     : apiClient.get(`/workflows/eligible-pipelines${workflowId ? `?workflowId=${workflowId}` : ''}`),
 
-  delete: (id) => USE_MOCK
+  delete: (id, deletePipelines = false) => USE_MOCK
     ? mockResponse(null)
-    : apiClient.delete(`/workflows/${id}`),
+    : apiClient.delete(`/workflows/${id}?deletePipelines=${Boolean(deletePipelines)}`),
 
   performAction: (id, action) => USE_MOCK
     ? mockResponse({ id, status: action === 'START' ? 'RUNNING' : action === 'PAUSE' ? 'PAUSED' : 'STOPPED' })

@@ -37,7 +37,7 @@ export const useSidebarNotifications = () => {
             id: `pipe-${p.id}`, pipelineId: p.id, category: 'alerts',
             title: `${p.name} ${p.status === 'ERRORED' ? 'Failed' : 'Paused'}`,
             desc: p.status === 'ERRORED' ? 'Sync execution failed. Click to view logs.' : 'Pipeline replication was paused.',
-            time: formatRelativeTime(p.updatedAt || p.createdAt), isUnread: true,
+            time: formatRelativeTime(p.lastRunAt || p.completedAt || p.updatedAt || p.createdAt), isUnread: true,
             type: p.status === 'ERRORED' ? 'danger' : 'warning',
             meta: { tag: 'Pipeline Alert', sub: `#${(p.id || '').slice(0, 8)}` },
             actionLink: `/pipelines/${p.id}`,

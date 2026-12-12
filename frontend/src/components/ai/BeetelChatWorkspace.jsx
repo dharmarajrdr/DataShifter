@@ -889,6 +889,8 @@ const BeetelChatWorkspace = ({
   initialContextEntityId = null,
   initialContextEntityName = null,
   compact = false,
+  externalMenuOpen,
+  onExternalMenuOpenChange,
 }) => {
   const { user: currentUser } = useAuth();
   const [session, setSession] = useState(null);
@@ -913,7 +915,9 @@ const BeetelChatWorkspace = ({
   const [error, setError] = useState(null);
   const [sessionAccessDenied, setSessionAccessDenied] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
+  const [internalMenuOpen, setInternalMenuOpen] = useState(false);
+  const headerMenuOpen = externalMenuOpen !== undefined ? externalMenuOpen : internalMenuOpen;
+  const setHeaderMenuOpen = onExternalMenuOpenChange || setInternalMenuOpen;
 
   const fileInputRef = useRef(null);
   const headerMenuRef = useRef(null);
@@ -949,13 +953,18 @@ const BeetelChatWorkspace = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [headerMenuOpen]);
 
-  // Load available pipelines, workflows, connections & UDFs for context selector
+  // Load context list lazily only for the active contextType (avoids firing all 4 APIs on every page load)
   useEffect(() => {
-    pipelineApi.getAll().then(res => setPipelines(res.data || [])).catch(() => {});
-    workflowApi.getAll().then(res => setWorkflows(res.data || [])).catch(() => {});
-    connectionApi.getAll().then(res => setConnections(res.data || [])).catch(() => {});
-    udfApi.getAll().then(res => setUdfs(res.data || [])).catch(() => {});
-  }, []);
+    if (contextType === 'PIPELINE' && pipelines.length === 0) {
+      pipelineApi.getAll().then(res => setPipelines(res.data || [])).catch(() => {});
+    } else if (contextType === 'WORKFLOW' && workflows.length === 0) {
+      workflowApi.getAll().then(res => setWorkflows(res.data || [])).catch(() => {});
+    } else if (contextType === 'CONNECTION' && connections.length === 0) {
+      connectionApi.getAll().then(res => setConnections(res.data || [])).catch(() => {});
+    } else if (contextType === 'UDF' && udfs.length === 0) {
+      udfApi.getAll().then(res => setUdfs(res.data || [])).catch(() => {});
+    }
+  }, [contextType]);
 
   // Resolve entity name when ID or list changes, and auto-select first entity if none chosen yet
   useEffect(() => {
@@ -1334,165 +1343,17 @@ const BeetelChatWorkspace = ({
       boxShadow: compact ? 'none' : '0 4px 16px rgba(83, 74, 183, 0.06)',
       overflow: 'hidden',
     }}>
-      {/* Context & Sharing Header Bar */}
+      {/* Context & Sharing Header Bar (hidden in compact drawer where header owns the 3-dot button) */}
       <div style={{
         ...FRBC,
         flexWrap: 'wrap',
         gap: SPACING.xs,
-        padding: compact ? '8px 12px' : '10px 16px',
+        padding: compact ? 0 : '10px 16px',
+        height: compact ? 0 : 'auto',
+        overflow: compact ? 'visible' : undefined,
         background: COLORS.brand.primaryLight,
-        borderBottom: '1px solid #DFDDF7',
+        borderBottom: compact ? 'none' : '1px solid #DFDDF7',
       }}>
-        <div style={{ ...FRSC, gap: SPACING.xs, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: FONT.size.xs, fontWeight: FONT.weight.semibold, color: COLORS.accent.purpleText }}>
-            Context:
-          </span>
-          <select
-            value={contextType}
-            onChange={e => {
-              const nextType = e.target.value;
-              setContextType(nextType);
-              if (nextType === 'PIPELINE' && pipelines.length > 0) {
-                setContextEntityId(pipelines[0].id);
-                setContextEntityName(pipelines[0].name);
-              } else if (nextType === 'WORKFLOW' && workflows.length > 0) {
-                setContextEntityId(workflows[0].id);
-                setContextEntityName(workflows[0].name);
-              } else if (nextType === 'CONNECTION' && connections.length > 0) {
-                setContextEntityId(connections[0].id);
-                setContextEntityName(connections[0].name);
-              } else if (nextType === 'UDF' && udfs.length > 0) {
-                setContextEntityId(udfs[0].id);
-                setContextEntityName(udfs[0].name);
-              } else {
-                setContextEntityId('');
-                setContextEntityName('');
-              }
-            }}
-            style={{
-              padding: '5px 9px',
-              borderRadius: BORDER_RADIUS.sm,
-              border: '1px solid #D4D0F5',
-              fontSize: FONT.size.xs,
-              fontWeight: FONT.weight.medium,
-              background: '#FFFFFF',
-              color: COLORS.text.primary,
-              outline: 'none',
-              cursor: 'pointer',
-            }}
-          >
-            <option value="NONE">Global Workspace</option>
-            <option value="PIPELINE">Pipeline</option>
-            <option value="WORKFLOW">Workflow</option>
-            <option value="CONNECTION">Connection</option>
-            <option value="UDF">UDF</option>
-          </select>
-
-          {contextType === 'PIPELINE' && (
-            <select
-              value={contextEntityId}
-              onChange={e => setContextEntityId(e.target.value)}
-              style={{
-                padding: '5px 9px',
-                borderRadius: BORDER_RADIUS.sm,
-                border: '1px solid #D4D0F5',
-                fontSize: FONT.size.xs,
-                fontWeight: FONT.weight.medium,
-                background: '#FFFFFF',
-                color: COLORS.text.primary,
-                maxWidth: compact ? '150px' : '220px',
-                outline: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              <option value="">Select pipeline...</option>
-              {pipelines.map(p => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.status})
-                </option>
-              ))}
-            </select>
-          )}
-
-          {contextType === 'WORKFLOW' && (
-            <select
-              value={contextEntityId}
-              onChange={e => setContextEntityId(e.target.value)}
-              style={{
-                padding: '5px 9px',
-                borderRadius: BORDER_RADIUS.sm,
-                border: '1px solid #D4D0F5',
-                fontSize: FONT.size.xs,
-                fontWeight: FONT.weight.medium,
-                background: '#FFFFFF',
-                color: COLORS.text.primary,
-                maxWidth: compact ? '150px' : '220px',
-                outline: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              <option value="">Select workflow...</option>
-              {workflows.map(w => (
-                <option key={w.id} value={w.id}>
-                  {w.name} ({w.status})
-                </option>
-              ))}
-            </select>
-          )}
-
-          {contextType === 'CONNECTION' && (
-            <select
-              value={contextEntityId}
-              onChange={e => setContextEntityId(e.target.value)}
-              style={{
-                padding: '5px 9px',
-                borderRadius: BORDER_RADIUS.sm,
-                border: '1px solid #D4D0F5',
-                fontSize: FONT.size.xs,
-                fontWeight: FONT.weight.medium,
-                background: '#FFFFFF',
-                color: COLORS.text.primary,
-                maxWidth: compact ? '150px' : '220px',
-                outline: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              <option value="">Select connection...</option>
-              {connections.map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.dbType || c.type})
-                </option>
-              ))}
-            </select>
-          )}
-
-          {contextType === 'UDF' && (
-            <select
-              value={contextEntityId}
-              onChange={e => setContextEntityId(e.target.value)}
-              style={{
-                padding: '5px 9px',
-                borderRadius: BORDER_RADIUS.sm,
-                border: '1px solid #D4D0F5',
-                fontSize: FONT.size.xs,
-                fontWeight: FONT.weight.medium,
-                background: '#FFFFFF',
-                color: COLORS.text.primary,
-                maxWidth: compact ? '150px' : '220px',
-                outline: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              <option value="">Select UDF...</option>
-              {udfs.map(u => (
-                <option key={u.id} value={u.id}>
-                  {u.name} (v{u.version || '1.0.0'})
-                </option>
-              ))}
-            </select>
-          )}
-
-        </div>
 
         {/* Right Header: Three-dot dropdown menu for Model, Share, and Attach */}
         <div style={{ ...FRSC, gap: '8px', position: 'relative' }} ref={headerMenuRef}>
@@ -1522,33 +1383,35 @@ const BeetelChatWorkspace = ({
             style={{ display: 'none' }}
           />
 
-          <button
-            type="button"
-            onClick={() => setHeaderMenuOpen(prev => !prev)}
-            style={{
-              ...FRSC,
-              justifyContent: 'center',
-              width: '30px',
-              height: '30px',
-              borderRadius: BORDER_RADIUS.sm,
-              border: '1px solid #D4D0F5',
-              background: headerMenuOpen ? '#EDEBFB' : '#FFFFFF',
-              color: COLORS.accent.purpleText,
-              cursor: 'pointer',
-              transition: 'background 0.15s ease',
-            }}
-            title="Conversation Options"
-            aria-label="Conversation Options"
-          >
-            <i className="fa-solid fa-ellipsis-vertical" style={{ fontSize: '14px' }} />
-          </button>
+          {!compact && (
+            <button
+              type="button"
+              onClick={() => setHeaderMenuOpen(prev => !prev)}
+              style={{
+                ...FRSC,
+                justifyContent: 'center',
+                width: '30px',
+                height: '30px',
+                borderRadius: BORDER_RADIUS.sm,
+                border: '1px solid #D4D0F5',
+                background: headerMenuOpen ? '#EDEBFB' : '#FFFFFF',
+                color: COLORS.accent.purpleText,
+                cursor: 'pointer',
+                transition: 'background 0.15s ease',
+              }}
+              title="Conversation Options"
+              aria-label="Conversation Options"
+            >
+              <i className="fa-solid fa-ellipsis-vertical" style={{ fontSize: '14px' }} />
+            </button>
+          )}
 
           {headerMenuOpen && (
             <div
               style={{
                 position: 'absolute',
-                top: 'calc(100% + 6px)',
-                right: 0,
+                top: compact ? '4px' : 'calc(100% + 6px)',
+                right: compact ? '12px' : 0,
                 zIndex: 100,
                 minWidth: '220px',
                 background: '#FFFFFF',

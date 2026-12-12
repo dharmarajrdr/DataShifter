@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { ApiGuard, BarLoader, Loader, PageHeader } from '../../components/common';
+import { ApiGuard, BarLoader, PageHeader, SkeletonLoader } from '../../components/common';
 import DragMappingBoard from '../../components/pipeline/DragMappingBoard';
 import {
   FilterPanel, MappingFilterButtons, MappingHeaderActions,
@@ -43,7 +43,7 @@ export const ColumnMappingPage = () => {
   const totalFilters = Object.values(filters).flat().length;
 
   return (
-    <ApiGuard error={error} loading={loading} loadingComponent={<div><BarLoader /><Loader message="Loading mappings..." /></div>}>
+    <ApiGuard error={error} loading={loading} loadingComponent={<div><BarLoader /><div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"><SkeletonLoader variant="card" count={4} /></div></div>}>
       {data && (
         <div id="column-mapping-page">
           <PageHeader

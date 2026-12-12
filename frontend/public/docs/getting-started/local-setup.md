@@ -20,19 +20,47 @@ git clone https://github.com/dharmarajrdr/DataShifter.git
 cd DataShifter
 ```
 
-## 2. Start Backend Infrastructure & Microservices
+## 2. Run Setup & Start the Platform
 
-Boot PostgreSQL 15, Redis 7, Apache Kafka, and all DataShifter backend services using Docker Compose:
-
-```bash
-docker compose -f backend/docker-compose.yml up -d
-```
-
-To verify that containers are running:
+Run the pre-flight setup script from the repository root:
 
 ```bash
-docker compose -f backend/docker-compose.yml ps
+./setup.sh
 ```
+
+This configures `backend/.env` (database credentials and a random 256-bit `DS_JWT_SECRET`), installs frontend dependencies if needed, and adds the DataShifter CLI aliases to `~/.zshrc`.
+
+Reload your shell and start all services (Docker microservices, infrastructure, and the React frontend):
+
+```bash
+source ~/.zshrc
+datashifter-start
+```
+
+Open your browser to **`http://localhost:3000`**.
+
+### Useful CLI Commands
+
+- `datashifter-start` — Start all Docker services and the frontend
+- `datashifter-stop` — Stop all Docker services and the frontend
+- `datashifter-status` — View the status and ports of all services
+- `datashifter-logs` — Interactive service selector to tail logs (use `↑`/`↓` and `Enter`)
+
+## Architecture & Services
+
+| Service | Port | Responsibility |
+| :--- | :---: | :--- |
+| **gateway-service** | `8080` | Spring Cloud Gateway & API routing |
+| **connector-service** | `8081` | Connection management, schema browsing & adapters |
+| **pipeline-service** | `8082` | Pipeline definitions, column mappings & validation |
+| **monitor-service** | `8083` | Live metrics, SSE streams & error logs |
+| **execution-engine** | `8084` | Distributed pipeline & DAG workflow execution |
+| **notification-service** | `8085` | Alerts & notification delivery |
+| **auth-service** | `8086` | Authentication, JWT, organizations & RBAC |
+| **payment-service** | `8087` | Billing, subscriptions & resource quotas |
+| **udf-service** | `8088` | Custom Java UDF upload & management |
+| **ai-service** | `8089` | Beetel AI assistant & diagnostics |
+| **frontend** | `3000` | React web application |
 
 ## 3. Connect to Databases (Optional)
 
@@ -48,29 +76,4 @@ Helper scripts are included under `backend/scripts/` for quick database access:
   ./backend/scripts/oracle_db.sh        # Connect as SYSTEM to FREEPDB1
   ./backend/scripts/oracle_db.sh dev    # Connect as DEV_USER to FREEPDB1
   ./backend/scripts/oracle_db.sh sys    # Connect as SYSDBA
-  ```
-
-## 4. Start the Frontend Client
-
-Install dependencies and start the React development server:
-
-```bash
-cd frontend
-npm install
-npm run start
-```
-
-Open your browser to **`http://localhost:3000`**.
-
-## 5. Run Tests (Optional)
-
-- **Backend**:
-  ```bash
-  cd backend
-  mvn clean test
-  ```
-- **Frontend**:
-  ```bash
-  cd frontend
-  npm test -- --watchAll=false
   ```

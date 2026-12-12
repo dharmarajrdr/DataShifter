@@ -84,6 +84,7 @@ public class WorkflowMapper {
                     .id(n.getId())
                     .pipelineId(p.getId())
                     .pipelineName(p.getName())
+                    .pipelineCreatedBy(p.getCreatedBy() != null ? p.getCreatedBy().getId() : null)
                     .sourceName(connNames.getOrDefault(p.getSourceConnectionId(), "Source"))
                     .targetName(connNames.getOrDefault(p.getTargetConnectionId(), "Target"))
                     .tableCount(p.getPipelineTables() != null ? p.getPipelineTables().size() : 0)

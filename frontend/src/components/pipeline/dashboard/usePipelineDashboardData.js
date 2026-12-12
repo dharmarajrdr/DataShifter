@@ -8,7 +8,11 @@ export const usePipelineDashboardData = () => {
   const [namespaces, setNamespaces] = useState([]);
   const [search, setSearch] = useState('');
   const [selectedNamespaces, setSelectedNamespaces] = useState([]);
-  const [viewMode, setViewMode] = useState('grid');
+  const [viewMode, setViewModeState] = useState(() => localStorage.getItem('ds_pipelines_view_mode') || 'grid');
+  const setViewMode = useCallback((mode) => {
+    setViewModeState(mode);
+    localStorage.setItem('ds_pipelines_view_mode', mode);
+  }, []);
   const [dragOverNs, setDragOverNs] = useState(null);
   const [draggingPipelineId, setDraggingPipelineId] = useState(null);
   const [showCreateNs, setShowCreateNs] = useState(false);

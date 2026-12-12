@@ -24,7 +24,9 @@ export const parseTableBlock = (lines, startIdx) => {
   let i = startIdx + 2;
   const rows = [];
   while (i < lines.length && isTableRow(lines[i])) {
-    rows.push(parseTableCells(lines[i]));
+    const cells = parseTableCells(lines[i]);
+    if (headers.length > 1 && cells.length === 1) break;
+    rows.push(cells);
     i++;
   }
   return { headers, rows, nextIdx: i };
@@ -32,7 +34,7 @@ export const parseTableBlock = (lines, startIdx) => {
 
 export const MarkdownTable = ({ headers, rows, isUser }) => (
   <div className="overflow-x-auto my-2 rounded-lg border border-slate-200">
-    <table className="w-full text-xs text-left border-collapse bg-white">
+    <table className="w-max min-w-full text-xs text-left border-collapse bg-white">
       <thead>
         <tr
           className={
@@ -44,7 +46,7 @@ export const MarkdownTable = ({ headers, rows, isUser }) => (
           {headers.map((h, hIdx) => (
             <th
               key={hIdx}
-              className="px-3 py-2 font-bold text-slate-900 border-r border-slate-200 last:border-r-0"
+              className="px-3 py-2 min-w-[140px] max-w-[280px] whitespace-nowrap font-bold text-slate-900 border-r border-slate-200 last:border-r-0"
             >
               {renderTableCell(h, isUser)}
             </th>
@@ -57,7 +59,7 @@ export const MarkdownTable = ({ headers, rows, isUser }) => (
             {row.map((cell, cIdx) => (
               <td
                 key={cIdx}
-                className="px-3 py-2 text-slate-700 border-r border-slate-100 last:border-r-0"
+                className="px-3 py-2 min-w-[140px] max-w-[280px] break-words text-slate-700 border-r border-slate-100 last:border-r-0"
               >
                 {renderTableCell(cell, isUser)}
               </td>

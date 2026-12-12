@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { COLORS, FONT, SPACING, BORDER_RADIUS } from '../constants/design';
 import { FRSC, FRBC } from '../constants/layouts';
-import { PageHeader, Button, Chip, Loader, ApiGuard } from '../components/common';
+import { PageHeader, Button, Chip, BarLoader, SkeletonLoader, ApiGuard } from '../components/common';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { paymentApi } from '../services/paymentApi';
@@ -229,7 +229,7 @@ const BillingPage = () => {
   const plans = billing?.plans || [];
 
   return (
-    <ApiGuard error={error} loading={loading} loadingComponent={<Loader variant="line" />}>
+    <ApiGuard error={error} loading={loading} loadingComponent={<div><BarLoader /><div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"><SkeletonLoader variant="card" count={4} /></div></div>}>
       <div>
         <SettingsTabs title="Billing" subtitle="Manage your subscription and payment history" />
 

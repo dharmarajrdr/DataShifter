@@ -25,6 +25,7 @@ export const ConfirmationModal = ({
   color,
   position = 'center',
   closeOnBackdrop = true,
+  children,
 }) => {
   if (!isOpen) return null;
 
@@ -50,6 +51,7 @@ export const ConfirmationModal = ({
           className="p-6 text-sm text-content-primary leading-relaxed overflow-y-auto"
         >
           {message}
+          {children}
         </div>
 
         <ModalFooter id={id} actions={actions} onClose={onClose} />

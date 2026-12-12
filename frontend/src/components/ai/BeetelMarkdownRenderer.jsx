@@ -1,6 +1,7 @@
 import React from 'react';
 import { FONT } from '../../constants/design';
 import { CodeBlock } from './markdownCodeBlock';
+import MermaidCodeBlock from './MermaidCodeBlock';
 import { parseBlocks } from './markdownBlockParser';
 
 export const splitCodeBlocks = (content) => {
@@ -39,7 +40,11 @@ const BeetelMarkdownRenderer = ({ content, isUser = false }) => {
     <div style={{ fontSize: FONT.size.sm, lineHeight: 1.55, wordBreak: 'break-word' }}>
       {segments.map((seg, idx) =>
         seg.type === 'codeblock' ? (
-          <CodeBlock key={`cb-${idx}`} lang={seg.lang} code={seg.code} />
+          seg.lang?.toLowerCase() === 'mermaid' ? (
+            <MermaidCodeBlock key={`cb-${idx}`} code={seg.code} />
+          ) : (
+            <CodeBlock key={`cb-${idx}`} lang={seg.lang} code={seg.code} />
+          )
         ) : (
           <React.Fragment key={`md-${idx}`}>{parseBlocks(seg.text, idx, isUser)}</React.Fragment>
         )

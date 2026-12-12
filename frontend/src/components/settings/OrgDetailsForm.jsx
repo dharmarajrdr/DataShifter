@@ -17,9 +17,8 @@ export const OrgDetailsForm = ({
 
   return (
     <form id={id} onSubmit={onSave} className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-      <div className="pb-2.5 mb-3.5 border-b border-slate-100 flex items-center justify-between">
+      <div className="pb-2.5 mb-3.5 border-b border-slate-100">
         <h3 className="text-sm font-bold text-slate-900">Organization Identity</h3>
-        <span className="text-xs text-slate-400 font-normal">Organization details</span>
       </div>
 
       <div className="space-y-3.5">
@@ -37,26 +36,6 @@ export const OrgDetailsForm = ({
               required
               className="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-indigo-600 disabled:bg-slate-50 disabled:text-slate-500"
             />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Organization Slug</label>
-            <input
-              type="text"
-              value={org?.slug || ''}
-              readOnly
-              disabled
-              className="w-full text-xs p-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-500 font-mono"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Organization ID</label>
-            <div className="flex gap-2">
-              <input type="text" value={org?.id || ''} readOnly disabled className="w-full text-xs p-2.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-500 font-mono" />
-              <Button type="button" size="sm" variant="secondary" onClick={handleCopyOrgId} style={{ minWidth: '65px' }}>{copied ? 'Copied!' : 'Copy'}</Button>
-            </div>
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Logo URL (optional)</label>

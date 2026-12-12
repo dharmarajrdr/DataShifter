@@ -278,11 +278,34 @@ public class WorkflowServiceImpl implements WorkflowService {
     @Tool(description = "Delete a workflow by ID if it is not currently running or paused.")
     public void delete(
             @ToolParam(description = "The unique ID of the workflow to delete") String id) {
+        delete(id, false);
+    }
+
+    @Override
+    @Transactional
+    public void delete(String id, boolean deletePipelines) {
         Workflow workflow = findEntity(id);
         assertNotRunningOrPaused(workflow, "Cannot delete a running or paused workflow. Stop it first.");
+        List<String> pipelineIds = deletePipelines
+                ? nodeRepository.findByWorkflow_Id(id).stream()
+                        .map(WorkflowNode::getPipelineId)
+                        .distinct()
+                        .toList()
+                : Collections.emptyList();
+        if (deletePipelines && !pipelineIds.isEmpty()) {
+            String currentUserId = UserContext.getCurrentUserId();
+            boolean hasForeign = pipelineRepository.findAllById(pipelineIds).stream()
+                    .anyMatch(p -> p.getCreatedBy() != null && !p.getCreatedBy().getId().equals(currentUserId));
+            if (hasForeign) {
+                throw new DatashifterException("Cannot delete pipelines created by other users.");
+            }
+        }
         edgeRepository.deleteByWorkflow_Id(id);
         nodeRepository.deleteByWorkflow_Id(id);
         workflowRepository.delete(workflow);
+        for (String pipelineId : pipelineIds) {
+            pipelineRepository.deleteById(pipelineId);
+        }
     }
 
     @Override

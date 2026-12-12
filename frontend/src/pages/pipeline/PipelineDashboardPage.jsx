@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { authApi, isQuotaReached } from '../../services/authApi';
 import { ApiGuard, BarLoader, SkeletonLoader } from '../../components/common';
 import {
   PipelineDashboardHeader,
@@ -15,6 +16,13 @@ import { ForbiddenPage } from '../ErrorPage';
 export const PipelineDashboardPage = ({ id = 'pipeline-dashboard-page' }) => {
   const navigate = useNavigate();
   const d = usePipelineDashboardData();
+  const [pipelinesQuotaReached, setPipelinesQuotaReached] = useState(false);
+
+  useEffect(() => {
+    authApi.getOrgQuotas()
+      .then((res) => setPipelinesQuotaReached(isQuotaReached(res?.data || res, 'pipelines')))
+      .catch(() => {});
+  }, []);
 
   if (!d.canViewPipeline) {
     return (
@@ -39,6 +47,7 @@ export const PipelineDashboardPage = ({ id = 'pipeline-dashboard-page' }) => {
         <PipelineDashboardHeader
           id={`${id}-header`}
           canCreatePipeline={d.canCreatePipeline}
+          quotaReached={pipelinesQuotaReached}
           onImportClick={() => d.setShowImportModal(true)}
           onNewPipelineClick={() => navigate('/pipelines/new')}
         />

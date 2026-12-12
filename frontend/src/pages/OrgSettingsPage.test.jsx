@@ -93,13 +93,7 @@ describe('Organization Settings and Members Pages', () => {
     });
 
     expect(container.textContent).toContain('Organization details');
-    expect(container.textContent).toContain('Slug');
-    const slugInput = Array.from(container.querySelectorAll('input')).find((i) => i.value === 'acme-corp');
-    expect(slugInput).not.toBeNull();
-
-    const orgIdInput = Array.from(container.querySelectorAll('input')).find((i) => i.value === 'org-123');
-    expect(orgIdInput).not.toBeNull();
-
+    expect(container.textContent).toContain('Organization Name');
     const nameInput = container.querySelector('input[type="text"][placeholder="e.g. Acme Corp"]');
     expect(nameInput).not.toBeNull();
     expect(nameInput.value).toBe('Acme Corp');

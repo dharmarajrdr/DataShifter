@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { aiApi } from '../../services/aiApi';
-import { Button, BarLoader } from '../common';
+import { Button, BarLoader, SkeletonLoader } from '../common';
 import { useNotification } from '../../contexts/NotificationContext';
 import AiKeyCard from './AiKeyCard';
 import AiKeyAddForm from './AiKeyAddForm';
@@ -83,7 +83,11 @@ const AiKeyManagerSection = ({ scope = 'USER', canEdit = true, style = {} }) => 
       )}
 
       <div className="space-y-2.5">
-        {keys.length === 0 ? (
+        {loading ? (
+          <div className="w-full pt-2">
+            <SkeletonLoader variant="table-row" count={3} />
+          </div>
+        ) : keys.length === 0 ? (
           <p className="text-xs text-slate-400 py-4 text-center">No {scope === 'USER' ? 'personal' : 'organization'} LLM keys configured yet.</p>
         ) : (
           keys.map((k, idx) => (

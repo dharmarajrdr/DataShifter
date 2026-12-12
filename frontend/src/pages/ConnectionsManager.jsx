@@ -4,6 +4,7 @@ import { ConnectionCard, ConnectionsHeader, ConnectionsKpiGrid, ConnectionsFilte
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { connectionApi } from '../services/api';
+import { authApi, isQuotaReached } from '../services/authApi';
 import { ForbiddenPage } from './ErrorPage';
 
 const CATS = {
@@ -62,12 +63,20 @@ export const ConnectionsManager = () => {
     return matchCat && (!q || c.name?.toLowerCase().includes(q) || c.host?.toLowerCase().includes(q) || t.toLowerCase().includes(q));
   }).sort((a, b) => (a.name || '').localeCompare(b.name || '')), [connections, category, searchQuery]);
 
+  const [connectionsQuotaReached, setConnectionsQuotaReached] = useState(false);
+
+  useEffect(() => {
+    authApi.getOrgQuotas()
+      .then((res) => setConnectionsQuotaReached(isQuotaReached(res?.data || res, 'connections')))
+      .catch(() => {});
+  }, []);
+
   if (!perms.view) return <ForbiddenPage missingPermission="connection:view" message="No permission to view connections." />;
 
   return (
     <ApiGuard error={error} loading={loading} loadingComponent={<div><BarLoader /><div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"><SkeletonLoader variant="card" count={4} /></div></div>}>
       <div id="connections-manager-page" className="ds-connections-manager-page w-full max-w-7xl mx-auto pb-12 flex flex-col gap-5">
-        <ConnectionsHeader canCreate={perms.create} onNewConnection={() => { setEditingConn(null); setShowForm(true); }} onTestAll={handleTestAll} testingAll={testingAll} />
+        <ConnectionsHeader canCreate={perms.create && !connectionsQuotaReached} onNewConnection={() => { setEditingConn(null); setShowForm(true); }} onTestAll={handleTestAll} testingAll={testingAll} />
         <ConnectionsKpiGrid connections={connections} />
         <ConnectionsFilterBar selectedCategory={category} onCategoryChange={setCategory} searchQuery={searchQuery} onSearchChange={setSearchQuery} categoryCounts={categoryCounts} />
         {filteredConnections.length === 0 ? (
@@ -75,7 +84,7 @@ export const ConnectionsManager = () => {
             <i className="fa-solid fa-network-wired text-3xl text-slate-300 mb-3 block" />
             <p className="text-base font-bold text-slate-800 mb-1">No matching connections</p>
             <p className="text-xs text-slate-500 mb-4">Try clearing filters or create a new database connection.</p>
-            <Button variant="primary" onClick={() => { setEditingConn(null); setShowForm(true); }} disabled={!perms.create}>Add Connection</Button>
+            <Button variant="primary" onClick={() => { setEditingConn(null); setShowForm(true); }} disabled={!perms.create || connectionsQuotaReached}>Add Connection</Button>
           </div>
         ) : (
           <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

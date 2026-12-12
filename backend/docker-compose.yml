@@ -1,18 +1,24 @@
 version: "3.8"
 
+x-db-env: &db-env
+  DS_DB_URL: jdbc:postgresql://postgres:5432/${DS_DB_NAME}
+  DS_DB_DRIVER: ${DS_DB_DRIVER:-org.postgresql.Driver}
+  DS_DB_USERNAME: ${DS_DB_USERNAME:-datashifter}
+  DS_DB_PASSWORD: ${DS_DB_PASSWORD:-datashifter_password}
+
 services:
   postgres:
     image: postgres:15-alpine
     environment:
       POSTGRES_USER: datashifter
       POSTGRES_PASSWORD: datashifter_password
-      POSTGRES_DB: datashifter_db
+      POSTGRES_DB: ${DS_DB_NAME}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U datashifter -d datashifter_db" ]
+      test: [ "CMD-SHELL", "pg_isready -U ${DS_DB_USERNAME:-datashifter} -d postgres && (psql -U ${DS_DB_USERNAME:-datashifter} -d postgres -tAc \"SELECT 1 FROM pg_database WHERE datname='${DS_DB_NAME}'\" | grep -q 1 || psql -U ${DS_DB_USERNAME:-datashifter} -d postgres -c \"CREATE DATABASE \\\"${DS_DB_NAME}\\\"\")" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -70,10 +76,7 @@ services:
       kafka:
         condition: service_started
     environment:
-      DS_DB_URL: jdbc:postgresql://postgres:5432/datashifter_db
-      DS_DB_DRIVER: org.postgresql.Driver
-      DS_DB_USERNAME: datashifter
-      DS_DB_PASSWORD: datashifter_password
+      <<: *db-env
       DS_REDIS_PORT: 6379
       DS_REDIS_HOST: redis
       DS_KAFKA_BOOTSTRAP: kafka:29092
@@ -98,11 +101,8 @@ services:
       kafka:
         condition: service_started
     environment:
-      DATASHIFTER_SPANNER_MODE: ${DATASHIFTER_SPANNER_MODE:-OFFICIAL}
-      DS_DB_URL: jdbc:postgresql://postgres:5432/datashifter_db
-      DS_DB_DRIVER: org.postgresql.Driver
-      DS_DB_USERNAME: datashifter
-      DS_DB_PASSWORD: datashifter_password
+      SPANNER_EMULATOR_HOST: spanner-emulator:9010
+      <<: *db-env
       DS_REDIS_PORT: 6379
       DS_REDIS_HOST: redis
       DS_KAFKA_BOOTSTRAP: kafka:29092
@@ -110,7 +110,6 @@ services:
       DS_JWT_ACCESS_EXPIRY: 3600000
       DS_JWT_REFRESH_EXPIRY: 86400000
       JAVA_TOOL_OPTIONS: "-Xms128m -Xmx384m"
-
 
   pipeline-service:
     build:
@@ -128,11 +127,8 @@ services:
       kafka:
         condition: service_started
     environment:
-      DATASHIFTER_SPANNER_MODE: ${DATASHIFTER_SPANNER_MODE:-OFFICIAL}
-      DS_DB_URL: jdbc:postgresql://postgres:5432/datashifter_db
-      DS_DB_DRIVER: org.postgresql.Driver
-      DS_DB_USERNAME: datashifter
-      DS_DB_PASSWORD: datashifter_password
+      SPANNER_EMULATOR_HOST: spanner-emulator:9010
+      <<: *db-env
       DS_REDIS_PORT: 6379
       DS_REDIS_HOST: redis
       DS_KAFKA_BOOTSTRAP: kafka:29092
@@ -160,10 +156,7 @@ services:
       kafka:
         condition: service_started
     environment:
-      DS_DB_URL: jdbc:postgresql://postgres:5432/datashifter_db
-      DS_DB_DRIVER: org.postgresql.Driver
-      DS_DB_USERNAME: datashifter
-      DS_DB_PASSWORD: datashifter_password
+      <<: *db-env
       DS_REDIS_PORT: 6379
       DS_REDIS_HOST: redis
       DS_KAFKA_BOOTSTRAP: kafka:29092
@@ -188,11 +181,8 @@ services:
       kafka:
         condition: service_started
     environment:
-      DATASHIFTER_SPANNER_MODE: ${DATASHIFTER_SPANNER_MODE:-OFFICIAL}
-      DS_DB_URL: jdbc:postgresql://postgres:5432/datashifter_db
-      DS_DB_DRIVER: org.postgresql.Driver
-      DS_DB_USERNAME: datashifter
-      DS_DB_PASSWORD: datashifter_password
+      SPANNER_EMULATOR_HOST: spanner-emulator:9010
+      <<: *db-env
       DS_REDIS_PORT: 6379
       DS_REDIS_HOST: redis
       DS_KAFKA_BOOTSTRAP: kafka:29092
@@ -220,10 +210,7 @@ services:
       kafka:
         condition: service_started
     environment:
-      DS_DB_URL: jdbc:postgresql://postgres:5432/datashifter_db
-      DS_DB_DRIVER: org.postgresql.Driver
-      DS_DB_USERNAME: datashifter
-      DS_DB_PASSWORD: datashifter_password
+      <<: *db-env
       DS_REDIS_PORT: 6379
       DS_REDIS_HOST: redis
       DS_KAFKA_BOOTSTRAP: kafka:29092
@@ -248,10 +235,7 @@ services:
       kafka:
         condition: service_started
     environment:
-      DS_DB_URL: jdbc:postgresql://postgres:5432/datashifter_db
-      DS_DB_DRIVER: org.postgresql.Driver
-      DS_DB_USERNAME: datashifter
-      DS_DB_PASSWORD: datashifter_password
+      <<: *db-env
       DS_REDIS_PORT: 6379
       DS_REDIS_HOST: redis
       DS_KAFKA_BOOTSTRAP: kafka:29092
@@ -280,10 +264,7 @@ services:
       kafka:
         condition: service_started
     environment:
-      DS_DB_URL: jdbc:postgresql://postgres:5432/datashifter_db
-      DS_DB_DRIVER: org.postgresql.Driver
-      DS_DB_USERNAME: datashifter
-      DS_DB_PASSWORD: datashifter_password
+      <<: *db-env
       DS_REDIS_PORT: 6379
       DS_REDIS_HOST: redis
       DS_KAFKA_BOOTSTRAP: kafka:29092
@@ -306,10 +287,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DS_DB_URL: jdbc:postgresql://postgres:5432/datashifter_db
-      DS_DB_DRIVER: org.postgresql.Driver
-      DS_DB_USERNAME: datashifter
-      DS_DB_PASSWORD: datashifter_password
+      <<: *db-env
       DS_JWT_SECRET: super_secret_jwt_key_that_is_at_least_256_bits_long_for_security
       DS_JWT_ACCESS_EXPIRY: 3600000
       DS_JWT_REFRESH_EXPIRY: 86400000
@@ -335,10 +313,7 @@ services:
       kafka:
         condition: service_started
     environment:
-      DS_DB_URL: jdbc:postgresql://postgres:5432/datashifter_db
-      DS_DB_DRIVER: org.postgresql.Driver
-      DS_DB_USERNAME: datashifter
-      DS_DB_PASSWORD: datashifter_password
+      <<: *db-env
       DS_REDIS_PORT: 6379
       DS_REDIS_HOST: redis
       DS_KAFKA_BOOTSTRAP: kafka:29092

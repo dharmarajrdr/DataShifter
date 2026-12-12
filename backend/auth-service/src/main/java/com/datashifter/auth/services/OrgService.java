@@ -29,6 +29,8 @@ public class OrgService {
     private final com.datashifter.common.repositories.CommonPipelineRepository commonPipelineRepository;
     private final com.datashifter.common.repositories.CommonConnectionRepository commonConnectionRepository;
     private final com.datashifter.common.repositories.CommonExecutionLogRepository commonExecutionLogRepository;
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
 
     /**
      * Create a new org for an existing account (Path 3 onboarding).
@@ -77,7 +79,8 @@ public class OrgService {
         return OrgResponse.builder()
                 .id(org.getId()).name(org.getName()).slug(org.getSlug())
                 .logoUrl(org.getLogoUrl()).memberCount((int) memberCount)
-                .createdAt(org.getCreatedAt()).build();
+                .createdAt(org.getCreatedAt())
+                .createdBy(org.getCreatedBy() != null ? org.getCreatedBy().getEmail() : null).build();
     }
 
     @Transactional(readOnly = true)
@@ -99,6 +102,21 @@ public class OrgService {
                 .current(String.valueOf(pipelinesCount))
                 .max(maxP == -1 ? "Unlimited" : String.valueOf(maxP))
                 .pct(pctP)
+                .color("bg-indigo-600")
+                .build());
+
+        int maxW = limits.getMaxPipelines();
+        long workflowsCount = (hasOrg && entityManager != null)
+                ? ((Number) entityManager.createNativeQuery("SELECT COUNT(*) FROM workflows WHERE org_id = :orgId")
+                        .setParameter("orgId", orgId).getSingleResult()).longValue()
+                : 0L;
+        int pctW = maxW > 0 ? (int) Math.min(100, (workflowsCount * 100) / maxW) : (maxW == -1 ? 0 : 100);
+        items.add(QuotaItem.builder()
+                .key("workflows")
+                .label("Workflows Used")
+                .current(String.valueOf(workflowsCount))
+                .max(maxW == -1 ? "Unlimited" : String.valueOf(maxW))
+                .pct(pctW)
                 .color("bg-indigo-600")
                 .build());
 
@@ -128,6 +146,33 @@ public class OrgService {
                 .planName(limits.getPlanName() != null ? limits.getPlanName() : "Enterprise")
                 .quotas(items)
                 .build();
+    }
+
+    @Transactional
+    public void clearOrgResources(String orgId) {
+        if (orgId == null || orgId.isBlank()) {
+            throw new DatashifterException("No active organization.");
+        }
+        String[] statements = {
+            "DELETE FROM workflow_edges WHERE workflow_id IN (SELECT id FROM workflows WHERE org_id = :orgId)",
+            "DELETE FROM workflow_nodes WHERE workflow_id IN (SELECT id FROM workflows WHERE org_id = :orgId)",
+            "DELETE FROM workflows WHERE org_id = :orgId",
+            "DELETE FROM error_logs WHERE pipeline_id IN (SELECT id FROM pipelines WHERE org_id = :orgId)",
+            "DELETE FROM execution_logs WHERE org_id = :orgId",
+            "DELETE FROM checkpoints WHERE pipeline_id IN (SELECT id FROM pipelines WHERE org_id = :orgId)",
+            "DELETE FROM chunk_cursors WHERE pipeline_id IN (SELECT id FROM pipelines WHERE org_id = :orgId)",
+            "DELETE FROM transformations WHERE column_mapping_id IN (SELECT cm.id FROM column_mappings cm JOIN target_table_mappings ttm ON cm.target_table_mapping_id = ttm.id JOIN pipeline_tables pt ON ttm.pipeline_table_id = pt.id JOIN pipelines p ON pt.pipeline_id = p.id WHERE p.org_id = :orgId)",
+            "DELETE FROM column_mappings WHERE target_table_mapping_id IN (SELECT ttm.id FROM target_table_mappings ttm JOIN pipeline_tables pt ON ttm.pipeline_table_id = pt.id JOIN pipelines p ON pt.pipeline_id = p.id WHERE p.org_id = :orgId)",
+            "DELETE FROM target_table_mappings WHERE pipeline_table_id IN (SELECT pt.id FROM pipeline_tables pt JOIN pipelines p ON pt.pipeline_id = p.id WHERE p.org_id = :orgId)",
+            "DELETE FROM pipeline_tables WHERE pipeline_id IN (SELECT id FROM pipelines WHERE org_id = :orgId)",
+            "DELETE FROM pipelines WHERE org_id = :orgId",
+            "DELETE FROM connections WHERE org_id = :orgId",
+            "DELETE FROM udf_registry WHERE org_id = :orgId",
+            "DELETE FROM namespaces WHERE org_id = :orgId"
+        };
+        for (String sql : statements) {
+            entityManager.createNativeQuery(sql).setParameter("orgId", orgId).executeUpdate();
+        }
     }
 
     private String formatRows(long rows) {

@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { COLORS } from '../../constants/design';
+import { aiApi } from '../../services/api';
 import BeetelChatWorkspace from './BeetelChatWorkspace';
 import BeetelDrawerHeader from './BeetelDrawerHeader';
 
@@ -14,6 +15,27 @@ export const BeetelDrawerPanel = ({
   setSessionId,
   minWidth = 380,
 }) => {
+  const [showHistory, setShowHistory] = useState(false);
+  const [sessions, setSessions] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
+  useEffect(() => {
+    if (!showHistory) return;
+    let cancelled = false;
+    setLoadingHistory(true);
+    aiApi.listSessions()
+      .then((res) => {
+        if (!cancelled) setSessions(res?.data || []);
+      })
+      .catch(() => {
+        if (!cancelled) setSessions([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingHistory(false);
+      });
+    return () => { cancelled = true; };
+  }, [showHistory]);
+
   return (
     <>
       <div
@@ -79,16 +101,55 @@ export const BeetelDrawerPanel = ({
           />
         </div>
 
-        <BeetelDrawerHeader routeContext={routeContext} onClose={onClose} />
+        <BeetelDrawerHeader
+          routeContext={routeContext}
+          onClose={onClose}
+          showHistory={showHistory}
+          onToggleHistory={() => setShowHistory((p) => !p)}
+        />
 
-        <div style={{ flex: 1, minHeight: 0 }}>
-          <BeetelChatWorkspace
-            sessionId={sessionId}
-            onSessionCreated={(s) => setSessionId(s?.id || null)}
-            initialContextType={routeContext?.type}
-            initialContextEntityId={routeContext?.id}
-            compact={true}
-          />
+        <div style={{ flex: 1, minHeight: 0, overflow: showHistory ? 'auto' : 'hidden' }}>
+          {showHistory ? (
+            <div className="p-3 space-y-2">
+              {loadingHistory ? (
+                <div className="text-xs text-slate-400 py-8 text-center">Loading conversations...</div>
+              ) : sessions.length === 0 ? (
+                <div className="text-xs text-slate-400 py-8 text-center">No previous conversations found.</div>
+              ) : (
+                sessions.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => {
+                      setSessionId(s.id);
+                      setShowHistory(false);
+                    }}
+                    className={`w-full text-left p-3 rounded-lg border transition-colors duration-150 ${
+                      s.id === sessionId
+                        ? 'bg-indigo-50 border-indigo-200'
+                        : 'bg-white border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold text-slate-900 truncate">
+                      {s.title || 'Untitled conversation'}
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
+                      <span>{s.contextType && s.contextType !== 'NONE' ? s.contextType : 'General'}</span>
+                      <span>{s.updatedAt || s.createdAt ? new Date(s.updatedAt || s.createdAt).toLocaleDateString() : ''}</span>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          ) : (
+            <BeetelChatWorkspace
+              sessionId={sessionId}
+              onSessionCreated={(s) => setSessionId(s?.id || null)}
+              initialContextType={routeContext?.type}
+              initialContextEntityId={routeContext?.id}
+              compact={true}
+            />
+          )}
         </div>
       </div>
     </>

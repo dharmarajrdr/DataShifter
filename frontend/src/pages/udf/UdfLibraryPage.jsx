@@ -5,7 +5,7 @@ import { useNotification } from '../../contexts/NotificationContext';
 import { udfApi } from '../../services/api';
 import { adapterApi } from '../../services/adapterApi';
 import { ForbiddenPage } from '../ErrorPage';
-import { ApiGuard, BarLoader } from '../../components/common';
+import { ApiGuard, BarLoader, SkeletonLoader } from '../../components/common';
 import { AdapterDetailPane, AdapterMasterList, AdapterUploadModal, LibraryHeader } from '../../components/library';
 import { UdfDependencies, UdfDetailHeader, UdfMasterList, UdfMethodsTable, UdfUploadModal } from '../../components/udf';
 
@@ -55,7 +55,7 @@ export const UdfLibraryPage = () => {
   const canUpload = mainTab === 'adapters' ? (canViewAdapters && canCreateAdapters) : (canViewUdfs && canCreateUdfs);
 
   return (
-    <ApiGuard error={error} loading={loading} loadingComponent={<div id="lib-loading-wrap" className="p-6"><BarLoader /></div>}>
+    <ApiGuard error={error} loading={loading} loadingComponent={<div id="lib-loading-wrap" className="p-6"><BarLoader /><div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"><SkeletonLoader variant="card" count={4} /></div></div>}>
       <div id="library-page" className="flex flex-col w-full max-w-7xl mx-auto h-[calc(100vh-7rem)] overflow-hidden bg-surface-50 font-sans">
         <LibraryHeader activeTab={mainTab} onTabChange={(t) => navigate(`/library/${t}`)} adapterCount={canViewAdapters ? adapters.length : 0} udfCount={canViewUdfs ? udfs.length : 0} onUploadClick={() => setShowUpload(true)} canUpload={canUpload} />
         {mainTab === 'adapters' ? (

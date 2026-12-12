@@ -56,6 +56,8 @@ async function refreshAccessToken() {
  *   - Error classification
  *   - Timeout (30s default)
  */
+const inFlightGets = new Map();
+
 async function request(method, path, body = null, options = {}) {
   const url = `${API_BASE}${path}`;
   const timeout = options.timeout || 30000;
@@ -209,7 +211,12 @@ export class ApiError extends Error {
    ============================================================ */
 
 export const apiClient = {
-  get: (path, options) => request('GET', path, null, options),
+  get: (path, options) => {
+    if (inFlightGets.has(path)) return inFlightGets.get(path);
+    const promise = request('GET', path, null, options).finally(() => inFlightGets.delete(path));
+    inFlightGets.set(path, promise);
+    return promise;
+  },
   post: (path, body, options) => request('POST', path, body, options),
   put: (path, body, options) => request('PUT', path, body, options),
   delete: (path, options) => request('DELETE', path, null, options),

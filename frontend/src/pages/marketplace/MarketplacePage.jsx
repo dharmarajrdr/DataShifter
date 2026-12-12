@@ -1,17 +1,21 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { Card } from '../../components/common';
+import { useEffect, useMemo, useState } from 'react';
+import { BarLoader, Card, SkeletonLoader } from '../../components/common';
 import {
-  MarketplaceHeader, MarketplaceFilters, MarketplaceCategories,
-  MarketplaceCard, MarketplaceDrawer, ADAPTER_REGISTRY,
+  MarketplaceCard,
+  MarketplaceCategories,
+  MarketplaceDrawer,
+  MarketplaceFilters,
+  MarketplaceHeader,
 } from '../../components/marketplace';
-import { marketplaceApi, mapCatalogItem } from '../../services/marketplaceApi';
-import { pipelineApi } from '../../services/api';
 import { useNotification } from '../../contexts/NotificationContext';
+import { pipelineApi } from '../../services/api';
+import { mapCatalogItem, marketplaceApi } from '../../services/marketplaceApi';
 
 /** Adapter Marketplace Catalog Page (<= 100 lines). */
 export const MarketplacePage = ({ id = 'marketplace-page', className = '' }) => {
   const notification = useNotification();
-  const [adapters, setAdapters] = useState(ADAPTER_REGISTRY);
+  const [adapters, setAdapters] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
@@ -29,7 +33,7 @@ export const MarketplacePage = ({ id = 'marketplace-page', className = '' }) => 
           return { ...a, refCount };
         }));
       }
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
   const toggleInstall = async (adapterId) => {
@@ -73,7 +77,14 @@ export const MarketplacePage = ({ id = 'marketplace-page', className = '' }) => 
           <MarketplaceFilters searchQuery={searchQuery} onSearchChange={setSearchQuery} roleFilter={roleFilter} onRoleChange={setRoleFilter} sortMode={sortMode} onSortChange={setSortMode} />
           <MarketplaceCategories selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} counts={counts} />
         </Card>
-        {filteredAdapters.length === 0 ? (
+        {loading ? (
+          <div>
+            <BarLoader />
+            <div id="marketplace-loading-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mt-6">
+              <SkeletonLoader variant="card" count={8} />
+            </div>
+          </div>
+        ) : filteredAdapters.length === 0 ? (
           <Card id="marketplace-empty-card" variant="outlined" className="p-12 text-center text-slate-500">
             <p className="font-semibold text-slate-700">No connectors match your criteria</p>
             <p className="text-xs mt-1">Try modifying your search keywords or switching category filters.</p>

@@ -85,6 +85,7 @@ public class AuthDtos {
         private boolean orgOwner;
         private Instant lastLoginAt;
         private Instant createdAt;
+        private String createdBy;
         private String timezone;
     }
 
@@ -129,6 +130,7 @@ public class AuthDtos {
         private String logoUrl;
         private int memberCount;
         private Instant createdAt;
+        private String createdBy;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
@@ -228,6 +230,7 @@ public class AuthDtos {
         private String invitedByName;
         private Instant expiresAt;
         private Instant createdAt;
+        private String createdBy;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder

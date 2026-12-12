@@ -82,7 +82,8 @@ export const parseBlocks = (blockText, segIdx, isUser) => {
 
     const paraLines = [];
     while (i < lines.length && !isBlockBoundary(lines[i].trim(), lines[i + 1] || '')) {
-      paraLines.push(lines[i]);
+      const line = lines[i].trim();
+      paraLines.push(/^\|[^|]+\|$/.test(line) ? line.replace(/^\|\s*/, '').replace(/\s*\|$/, '') : lines[i]);
       i++;
     }
     elements.push(renderParagraph(segIdx, i, paraLines, isUser, elements.length === 0));

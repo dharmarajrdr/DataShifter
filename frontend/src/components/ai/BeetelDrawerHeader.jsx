@@ -5,7 +5,7 @@ import { FRSC, FRBC } from '../../constants/layouts';
 import { AGENT } from '../../constants/literals';
 import { BeetelIcon } from '../layout/Icons';
 
-export const BeetelDrawerHeader = ({ routeContext, onClose }) => {
+export const BeetelDrawerHeader = ({ routeContext, onClose, showHistory, onToggleHistory }) => {
   const navigate = useNavigate();
 
   const handleFullView = () => {
@@ -48,6 +48,21 @@ export const BeetelDrawerHeader = ({ routeContext, onClose }) => {
       </div>
 
       <div style={{ ...FRSC, gap: '6px' }}>
+        <button
+          id="beetel-drawer-history-btn"
+          type="button"
+          onClick={onToggleHistory}
+          title={showHistory ? 'Back to chat' : 'Conversation history'}
+          style={{
+            padding: '4px 9px', borderRadius: '6px',
+            border: '1px solid rgba(255, 255, 255, 0.28)',
+            background: showHistory ? 'rgba(255, 255, 255, 0.28)' : 'rgba(255, 255, 255, 0.14)',
+            color: '#FFFFFF', fontSize: '11px', fontWeight: FONT.weight.medium,
+            cursor: 'pointer',
+          }}
+        >
+          {showHistory ? 'Back' : 'History'}
+        </button>
         <button
           type="button"
           onClick={handleFullView}

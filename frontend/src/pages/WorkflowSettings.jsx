@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Button, ConfirmationModal, PageHeader } from '../components/common';
+import { BarLoader, Button, ConfirmationModal, PageHeader, SkeletonLoader } from '../components/common';
 import WorkflowPermissionsTab from '../components/workflow/WorkflowPermissionsTab';
 import { BORDER_RADIUS, COLORS, FONT, SPACING } from '../constants/design';
 import { FRBC, FRSC } from '../constants/layouts';
@@ -33,6 +33,7 @@ const WorkflowSettings = () => {
   const [saving, setSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deletePipelines, setDeletePipelines] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [cloning, setCloning] = useState(false);
 
@@ -86,7 +87,16 @@ const WorkflowSettings = () => {
     );
   }
 
-  if (!workflow) return null;
+  if (!workflow) {
+    return (
+      <div>
+        <BarLoader />
+        <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+          <SkeletonLoader variant="card" count={4} />
+        </div>
+      </div>
+    );
+  }
 
   const isRunningOrPaused = workflow.status === 'RUNNING' || workflow.status === 'PAUSED';
 
@@ -143,7 +153,7 @@ const WorkflowSettings = () => {
     if (!canDeleteWorkflow || isRunningOrPaused || deleting) return;
     setDeleting(true);
     try {
-      await workflowApi.delete(workflowId);
+      await workflowApi.delete(workflowId, deletePipelines);
       setShowDeleteConfirm(false);
       notification.success(`Workflow "${workflow.name}" deleted`);
       navigate('/workflows');
@@ -382,21 +392,48 @@ const WorkflowSettings = () => {
       </div>
 
       {/* Delete workflow confirmation modal */}
-      <ConfirmationModal
-        isOpen={showDeleteConfirm}
-        title="Delete Workflow"
-        message={`Are you sure you want to delete workflow "${workflow.name}"? All pipelines inside this workflow will be unlocked for standalone execution, and the pipelines themselves will NOT be deleted.`}
-        color={COLORS.status.error}
-        onClose={() => !deleting && setShowDeleteConfirm(false)}
-        actions={[
-          { label: 'Cancel', variant: 'secondary', onClick: () => setShowDeleteConfirm(false) },
-          {
-            label: deleting ? 'Deleting...' : 'Yes, delete',
-            variant: 'danger',
-            onClick: confirmDeleteWorkflow,
-          },
-        ]}
-      />
+      {(() => {
+        const hasForeignPipeline = (workflow?.nodes || []).some(
+          (n) => (n.pipelineCreatedBy || n.createdBy) && user?.id
+            && (n.pipelineCreatedBy || n.createdBy) !== user.id
+            && (n.pipelineCreatedBy || n.createdBy) !== user.email
+        );
+        return (
+          <ConfirmationModal
+            isOpen={showDeleteConfirm}
+            title="Delete Workflow"
+            message={
+              deletePipelines
+                ? `Are you sure you want to delete workflow "${workflow.name}" and all pipelines inside it? This action cannot be undone.`
+                : `Are you sure you want to delete workflow "${workflow.name}"? All pipelines inside this workflow will be unlocked for standalone execution, and the pipelines themselves will NOT be deleted.`
+            }
+            color={COLORS.status.error}
+            onClose={() => { if (!deleting) { setShowDeleteConfirm(false); setDeletePipelines(false); } }}
+            actions={[
+              { label: 'Cancel', variant: 'secondary', onClick: () => { setShowDeleteConfirm(false); setDeletePipelines(false); } },
+              {
+                label: deleting ? 'Deleting...' : 'Yes, delete',
+                variant: 'danger',
+                onClick: confirmDeleteWorkflow,
+              },
+            ]}
+          >
+            {!hasForeignPipeline && (
+              <label className="mt-3 flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                <input
+                  id="checkbox-delete-workflow-pipelines"
+                  type="checkbox"
+                  checked={deletePipelines}
+                  onChange={(e) => setDeletePipelines(e.target.checked)}
+                  disabled={deleting}
+                  className="h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 disabled:opacity-50"
+                />
+                <span>Delete all pipelines related to this workflow</span>
+              </label>
+            )}
+          </ConfirmationModal>
+        );
+      })()}
     </div>
   );
 };
