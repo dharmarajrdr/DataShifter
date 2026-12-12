@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Button, ConfirmationModal, PageHeader } from '../components/common';
+import { BarLoader, Button, ConfirmationModal, PageHeader, SkeletonLoader } from '../components/common';
 import WorkflowPermissionsTab from '../components/workflow/WorkflowPermissionsTab';
 import { BORDER_RADIUS, COLORS, FONT, SPACING } from '../constants/design';
 import { FRBC, FRSC } from '../constants/layouts';
@@ -87,7 +87,16 @@ const WorkflowSettings = () => {
     );
   }
 
-  if (!workflow) return null;
+  if (!workflow) {
+    return (
+      <div>
+        <BarLoader />
+        <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+          <SkeletonLoader variant="card" count={4} />
+        </div>
+      </div>
+    );
+  }
 
   const isRunningOrPaused = workflow.status === 'RUNNING' || workflow.status === 'PAUSED';
 

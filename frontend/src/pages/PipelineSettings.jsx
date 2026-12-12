@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Loader, PageHeader } from '../components/common';
+import { BarLoader, Button, PageHeader, SkeletonLoader } from '../components/common';
 import { COLORS, FONT, SPACING } from '../constants/design';
 import { FRSC } from '../constants/layouts';
 import { SETTINGS } from '../constants/literals';
@@ -32,8 +32,11 @@ export const PipelineSettings = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh] p-8">
-        <Loader message="Loading pipeline settings..." />
+      <div>
+        <BarLoader />
+        <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+          <SkeletonLoader variant="card" count={4} />
+        </div>
       </div>
     );
   }

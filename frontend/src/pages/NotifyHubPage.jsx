@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ConfirmationModal, Loader } from '../components/common';
+import { BarLoader, ConfirmationModal, SkeletonLoader } from '../components/common';
 import { ChannelModal, EventListenerModal, NotifyHubAuditLogList, NotifyHubChannelList, NotifyHubHeader, NotifyHubListenerList, NotifyHubTabs, NotifyHubTemplateList, TemplateModal } from '../components/notifyhub';
 import { useNotification } from '../contexts/NotificationContext';
 import { notifyHubApi, pipelineApi } from '../services/api';
@@ -73,7 +73,7 @@ const NotifyHubPage = () => {
     <div id="notifyhub-page" className="w-full max-w-7xl mx-auto space-y-6">
       <NotifyHubHeader activeTab={activeTab} channelCount={channels.length} listenerCount={listeners.length} onNewListener={() => { setEditingListener(null); setShowListenerModal(true); }} onNewChannel={() => { setEditingChannel(null); setShowChannelModal(true); }} onNewTemplate={() => { setEditingTemplate(null); setShowTemplateModal(true); }} onSendTestAlert={() => { if (!channels.length) { notification.error('Please configure at least one channel first.'); return; } notification.success(`Test alert broadcast sent to ${channels.length} configured destinations.`); }} />
       <NotifyHubTabs activeTab={activeTab} onTabChange={(t) => navigate(`/notifyhub/${t}`)} listenerCount={listeners.length} channelCount={channels.length} templateCount={templates.length} logCount={logs.length} listenerResourceFilter={listenerResourceFilter} onResourceFilterChange={setListenerResourceFilter} channelTypeFilter={channelTypeFilter} onChannelTypeFilterChange={setChannelTypeFilter} searchQuery={searchQuery} onSearchChange={setSearchQuery} />
-      {loading ? <Loader message="Loading NotifyHub configurations..." height="40vh" /> : (
+      {loading ? <div><BarLoader /><div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"><SkeletonLoader variant="card" count={4} /></div></div> : (
         <div className="w-full space-y-6">
           {activeTab === 'channels' && <NotifyHubChannelList channels={filteredChannels} onEdit={(c) => { setEditingChannel(c); setShowChannelModal(true); }} onDelete={(c) => { setItemToDelete(c); setDeleteType('channel'); setShowDeleteConfirm(true); }} onNewChannel={() => { setEditingChannel(null); setShowChannelModal(true); }} />}
           {activeTab === 'listeners' && <NotifyHubListenerList listeners={filteredListeners} channels={channels} templates={templates} onEdit={(l) => { setEditingListener(l); setShowListenerModal(true); }} onDelete={(l) => { setItemToDelete(l); setDeleteType('listener'); setShowDeleteConfirm(true); }} onNewListener={() => { setEditingListener(null); setShowListenerModal(true); }} />}

@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { BarLoader, SkeletonLoader } from '../common';
 import BeetelPlanCard from './BeetelPlanCard';
 import BeetelCanvasHeader from './BeetelCanvasHeader';
 import BeetelMarkdownRenderer from './BeetelMarkdownRenderer';
@@ -43,7 +44,13 @@ export const BeetelChatCanvas = ({
       <BeetelCanvasHeader session={session} onShareClick={onShareClick} />
       <div ref={listRef} onScroll={handleScroll} className="flex-1 min-h-0 p-5 overflow-y-auto flex flex-col gap-4">
         {loadingOlder && (<div id="beetel-loading-older" className="flex items-center justify-center gap-2 py-1 text-[11px] text-slate-400 shrink-0"><i className="fa-solid fa-circle-notch fa-spin text-indigo-500" /><span>Loading older messages...</span></div>)}
-        {loading ? (<div className="flex items-center justify-center h-full text-xs text-slate-400">Loading conversation messages...</div>
+        {loading ? (
+          <div>
+            <BarLoader />
+            <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+              <SkeletonLoader variant="card" count={4} />
+            </div>
+          </div>
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center p-6 text-slate-400">
             <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center text-xl mb-3"><i className="fa-solid fa-robot" /></div>

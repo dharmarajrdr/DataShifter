@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ApiGuard, BarLoader, Button, Chip, ConfirmationModal, MetricCard, PageHeader } from '../components/common';
+import { ApiGuard, BarLoader, Button, Chip, ConfirmationModal, MetricCard, PageHeader, SkeletonLoader } from '../components/common';
 import { BORDER_RADIUS, COLORS, FONT, SPACING } from '../constants/design';
 import { FRBC, FRSC, FRWSC } from '../constants/layouts';
 import { ERRORS } from '../constants/literals';
@@ -214,8 +214,8 @@ const ErrorLogViewer = () => {
       loadingComponent={
         <div>
           <BarLoader />
-          <div style={{ padding: '60px', textAlign: 'center', color: COLORS.text.secondary }}>
-            Loading error logs...
+          <div className="w-full mt-6">
+            <SkeletonLoader variant="table-row" count={5} />
           </div>
         </div>
       }

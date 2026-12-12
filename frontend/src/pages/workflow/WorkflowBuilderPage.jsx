@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { BarLoader, SkeletonLoader } from '../../components/common';
 import ApiGuard from '../../components/common/ApiGuard';
 import WorkflowBuilderHeader from '../../components/workflow/WorkflowBuilderHeader';
 import WorkflowCanvas from '../../components/workflow/WorkflowCanvas';
@@ -75,7 +76,7 @@ const WorkflowBuilderPage = () => {
   };
 
   if (error) return <ApiGuard error={error} loading={false} onRetry={loadData} />;
-  if (loading) return <div id="workflow-builder-loading" className="p-10 text-center text-slate-500"><i className="fa-solid fa-spinner fa-spin mr-2" />Loading workflow builder...</div>;
+  if (loading) return <div id="workflow-builder-loading" className="p-6"><BarLoader /><div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"><SkeletonLoader variant="card" count={4} /></div></div>;
 
   return (
     <div id="workflow-builder-page" className="flex flex-col h-screen -m-6 md:-m-8 bg-white overflow-hidden">

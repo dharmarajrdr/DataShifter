@@ -5,7 +5,7 @@ import { useNotification } from '../../contexts/NotificationContext';
 import { useEventSource } from '../../hooks/useEventSource';
 import { monitorApi, pipelineApi, cdcApi } from '../../services/api';
 import { ForbiddenPage } from '../ErrorPage';
-import { ApiGuard, BarLoader } from '../../components/common';
+import { ApiGuard, BarLoader, SkeletonLoader } from '../../components/common';
 import { MonitorHeader, MonitorTelemetryBar, MonitorMetricsGrid, MonitorCdcOperations, MonitorSequentialTrack, MonitorInflightPreview } from '../../components/monitor';
 
 export const LiveMonitorPage = () => {
@@ -80,7 +80,7 @@ export const LiveMonitorPage = () => {
   const isCdc = data.pipelineMode === 'CDC' || !!data.isCdc || !!data.cdcCheckpoint || !!data.currentLsn || !!data.currentScn || !!data.insertCount;
 
   return (
-    <ApiGuard error={error} loading={loading} loadingComponent={<div id="monitor-loading-box" className="p-6"><BarLoader /></div>}>
+    <ApiGuard error={error} loading={loading} loadingComponent={<div id="monitor-loading-box" className="p-6"><BarLoader /><div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"><SkeletonLoader variant="card" count={4} /></div></div>}>
       <div id="live-monitor-page" className="flex flex-col min-h-[calc(100vh-64px)] bg-surface-50 font-sans">
         <MonitorHeader pipelineName={data.pipelineName} status={data.status} isCdc={isCdc} isLockedToWorkflow={Boolean(data.workflowId)} workflowId={data.workflowId} workflowName={data.workflowName} onAction={handleAction} onNavigate={(path) => navigate(path.startsWith('/') ? path : `/pipelines/${pipelineId}/${path}`)} canViewErrors={canViewErrors} canEditSettings={canEditSettings} canRun={canRun} canPause={canPause} canStop={canStop} canEdit={canEdit} actionLoading={actionLoading} exportLoading={exportLoading} errorCount={data.errorsSkipped || 0} />
         <main id="monitor-main-content" className="flex-1 p-6 max-w-7xl mx-auto w-full flex flex-col gap-5">

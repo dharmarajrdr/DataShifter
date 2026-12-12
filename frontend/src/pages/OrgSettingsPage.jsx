@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ApiGuard, BarLoader, Button, Loader } from '../components/common';
+import { ApiGuard, BarLoader, Button, SkeletonLoader } from '../components/common';
 import SettingsTabs from '../components/common/SettingsTabs';
 import { OrgPreviewCard, OrgDetailsForm, OrgDangerZoneCard, OrgQuotasUsageCard } from '../components/settings';
 import { useAuth } from '../contexts/AuthContext';
@@ -65,7 +65,7 @@ export const OrgSettingsPage = () => {
   };
 
   return (
-    <ApiGuard error={error} loading={loading} loadingComponent={<div><BarLoader /><div className="max-w-7xl pt-6"><Loader message="Loading settings..." /></div></div>}>
+    <ApiGuard error={error} loading={loading} loadingComponent={<div><BarLoader /><div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"><SkeletonLoader variant="card" count={4} /></div></div>}>
       <div id="org-settings-page" className="ds-org-settings-page max-w-7xl mx-auto pb-12 flex flex-col gap-4">
         <SettingsTabs
           title="Organization Settings"

@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ApiGuard,
+  BarLoader,
   Button,
   MetricCard,
   ProgressBar,
+  SkeletonLoader,
   StatusBadge,
 } from '../components/common';
 import WorkflowCanvas from '../components/workflow/WorkflowCanvas';
@@ -292,9 +294,11 @@ const WorkflowMonitor = () => {
 
   if (loading && !workflow) {
     return (
-      <div style={{ padding: 48, textAlign: 'center', color: COLORS.text.secondary }}>
-        <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: 8 }} />
-        Loading workflow monitor...
+      <div>
+        <BarLoader />
+        <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+          <SkeletonLoader variant="card" count={4} />
+        </div>
       </div>
     );
   }

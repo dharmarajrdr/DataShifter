@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { COLORS, FONT, SPACING, BORDER_RADIUS } from '../constants/design';
 import { FRSC, FRBC } from '../constants/layouts';
-import { PageHeader, Button } from '../components/common';
+import { BarLoader, Button, PageHeader, SkeletonLoader } from '../components/common';
 import { authApi } from '../services/authApi';
 import { useAuth } from '../contexts/AuthContext';
 import AiKeyManagerSection from '../components/ai/AiKeyManagerSection';
@@ -79,7 +79,16 @@ const UserProfile = () => {
     } finally { setPwSaving(false); }
   };
 
-  if (!user) return null;
+  if (!user) {
+    return (
+      <div>
+        <BarLoader />
+        <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+          <SkeletonLoader variant="card" count={4} />
+        </div>
+      </div>
+    );
+  }
 
   // Detect browser timezone for display
   let detectedTz = '';

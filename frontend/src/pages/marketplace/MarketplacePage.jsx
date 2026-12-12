@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Card, SkeletonLoader } from '../../components/common';
+import { BarLoader, Card, SkeletonLoader } from '../../components/common';
 import {
   MarketplaceCard,
   MarketplaceCategories,
@@ -78,8 +78,11 @@ export const MarketplacePage = ({ id = 'marketplace-page', className = '' }) => 
           <MarketplaceCategories selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} counts={counts} />
         </Card>
         {loading ? (
-          <div id="marketplace-loading-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            <SkeletonLoader variant="card" count={8} />
+          <div>
+            <BarLoader />
+            <div id="marketplace-loading-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mt-6">
+              <SkeletonLoader variant="card" count={8} />
+            </div>
           </div>
         ) : filteredAdapters.length === 0 ? (
           <Card id="marketplace-empty-card" variant="outlined" className="p-12 text-center text-slate-500">

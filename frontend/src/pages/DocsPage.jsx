@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ErrorState } from '../components/common';
+import { BarLoader, ErrorState, SkeletonLoader } from '../components/common';
 
 /* ================================================================
    DESIGN TOKENS (self-contained — no sidebar layout dependency)
@@ -410,8 +410,11 @@ const DocsPage = () => {
 
             {/* Content */}
             {loading ? (
-              <div style={{ padding: '60px 0', textAlign: 'center', color: C.textMuted, fontSize: '13px' }}>
-                Loading...
+              <div>
+                <BarLoader />
+                <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                  <SkeletonLoader variant="card" count={4} />
+                </div>
               </div>
             ) : notFound ? (
               <ErrorState
