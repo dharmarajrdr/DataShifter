@@ -13,7 +13,11 @@ export const useWorkflowDashboardData = () => {
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedNamespace, setSelectedNamespace] = useState('ALL');
-  const [viewMode, setViewMode] = useState('grid');
+  const [viewMode, setViewModeState] = useState(() => localStorage.getItem('ds_workflows_view_mode') || 'grid');
+  const setViewMode = useCallback((mode) => {
+    setViewModeState(mode);
+    localStorage.setItem('ds_workflows_view_mode', mode);
+  }, []);
 
   const loadDashboard = useCallback(async () => {
     try {

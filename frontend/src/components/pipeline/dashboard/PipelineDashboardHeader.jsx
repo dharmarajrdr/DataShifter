@@ -5,6 +5,7 @@ export const PipelineDashboardHeader = ({
   id = 'pipeline-dashboard-header',
   className = '',
   canCreatePipeline = false,
+  quotaReached = false,
   onImportClick,
   onNewPipelineClick,
 }) => {
@@ -37,8 +38,14 @@ export const PipelineDashboardHeader = ({
           className="ds-pipeline-import-btn text-xs font-semibold px-3 py-1.5"
           variant="secondary"
           onClick={onImportClick}
-          disabled={!canCreatePipeline}
-          title={!canCreatePipeline ? 'No permission to import pipelines' : undefined}
+          disabled={!canCreatePipeline || quotaReached}
+          title={
+            !canCreatePipeline
+              ? 'No permission to import pipelines'
+              : quotaReached
+                ? 'Pipeline quota reached — upgrade your plan to import more pipelines'
+                : undefined
+          }
         >
           <i
             id={`${id}-import-icon`}
@@ -51,8 +58,14 @@ export const PipelineDashboardHeader = ({
           className="ds-pipeline-create-btn text-xs font-semibold px-3.5 py-1.5"
           variant="primary"
           onClick={onNewPipelineClick}
-          disabled={!canCreatePipeline}
-          title={!canCreatePipeline ? 'No permission to create pipelines' : undefined}
+          disabled={!canCreatePipeline || quotaReached}
+          title={
+            !canCreatePipeline
+              ? 'No permission to create pipelines'
+              : quotaReached
+                ? 'Pipeline quota reached — upgrade your plan to create more pipelines'
+                : undefined
+          }
         >
           <i id={`${id}-create-icon`} className="fa-solid fa-plus mr-1.5" />
           New Pipeline
