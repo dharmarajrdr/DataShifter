@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authApi, isQuotaReached } from '../../services/authApi';
-import { ApiGuard, BarLoader, SkeletonLoader } from '../../components/common';
+import { ApiGuard, BarLoader, Button, SkeletonLoader } from '../../components/common';
 import {
   PipelineDashboardHeader,
   PipelineDashboardModals,
@@ -67,7 +67,14 @@ export const PipelineDashboardPage = ({ id = 'pipeline-dashboard-page' }) => {
         />
 
         <div id={`${id}-content-area`} className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          {d.viewMode === 'grid' ? (
+          {d.filteredPipelines.length === 0 ? (
+            <div className="w-full bg-white border border-dashed border-slate-300 rounded-xl p-12 text-center shadow-xs">
+              <i className="fa-solid fa-diagram-project text-3xl text-slate-300 mb-3 block" />
+              <p className="text-base font-bold text-slate-800 mb-1">No matching pipelines</p>
+              <p className="text-xs text-slate-500 mb-4">Try clearing filters or create a new data pipeline.</p>
+              <Button variant="primary" onClick={() => navigate('/pipelines/new')} disabled={!d.canCreatePipeline || pipelinesQuotaReached}>New Pipeline</Button>
+            </div>
+          ) : d.viewMode === 'grid' ? (
             <div id={`${id}-grid-scroll-wrap`} className="flex-1 min-h-0 overflow-y-auto pr-1">
               <PipelineGridBody
                 id={`${id}-grid-body`}
