@@ -295,7 +295,20 @@ public class ExecutionBatchRunner {
                 }
             } catch (Exception ex) {
                 log.error("Target adapter write error on {}: {}", ttc.getTargetTable(), ex.getMessage(), ex);
-                throw new DatashifterException("Target adapter write failed on " + ttc.getTargetTable() + ": " + ex.getMessage(), ex);
+                if (Boolean.TRUE.equals(ctx.getPipeline().getIgnoreExceptions())) {
+                    result = WriteResult.builder()
+                            .totalRecords(targetRecords.size())
+                            .successCount(0)
+                            .failureCount(targetRecords.size())
+                            .failedRecords(List.of(WriteResult.FailedRecord.builder()
+                                    .record(targetRecords.isEmpty() ? Map.of() : targetRecords.get(0))
+                                    .errorMessage("Target adapter write failed on " + ttc.getTargetTable() + ": " + ex.getMessage())
+                                    .errorType(ex.getClass().getSimpleName())
+                                    .build()))
+                            .build();
+                } else {
+                    throw new DatashifterException("Target adapter write failed on " + ttc.getTargetTable() + ": " + ex.getMessage(), ex);
+                }
             }
             long tw2 = System.currentTimeMillis();
 
