@@ -36,6 +36,13 @@ public class OracleConnector implements DatabaseConnector {
         return System.currentTimeMillis() - start;
     }
 
+    private String resolveSchema(ConnectionConfig config) {
+        if (config.getSchemaName() != null && !config.getSchemaName().isBlank()) {
+            return config.getSchemaName().toUpperCase();
+        }
+        return config.getUsername() != null ? config.getUsername().toUpperCase() : "";
+    }
+
     @Override
     public List<String> listTables(ConnectionConfig config) {
         List<String> tables = new ArrayList<>();
@@ -43,7 +50,7 @@ public class OracleConnector implements DatabaseConnector {
         int maxPoolSize = config.getMaxPoolSize() != null ? config.getMaxPoolSize() : 10;
         try (java.sql.Connection conn = poolManager.getConnection(config, maxPoolSize);
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, config.getSchemaName().toUpperCase());
+            ps.setString(1, resolveSchema(config));
             ResultSet rs = ps.executeQuery();
             while (rs.next()) {
                 tables.add(rs.getString("table_name"));
