@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { aiApi } from '../../services/aiApi';
-import { Button, BarLoader, SkeletonLoader } from '../common';
+import { Button, BarLoader, ConfirmationModal, SkeletonLoader } from '../common';
 import { useNotification } from '../../contexts/NotificationContext';
 import AiKeyCard from './AiKeyCard';
 import AiKeyAddForm from './AiKeyAddForm';
@@ -12,6 +12,22 @@ const AiKeyManagerSection = ({ scope = 'USER', canEdit = true, style = {} }) => 
   const [label, setLabel] = useState(''); const [apiKey, setApiKey] = useState('');
   const [baseUrl, setBaseUrl] = useState(''); const [modelName, setModelName] = useState('openai/gpt-oss-120b');
   const [saving, setSaving] = useState(false); const [testingId, setTestingId] = useState(null);
+  const [keyToDelete, setKeyToDelete] = useState(null); const [deleting, setDeleting] = useState(false);
+
+  const handleConfirmDelete = async () => {
+    if (!keyToDelete) return;
+    setDeleting(true);
+    try {
+      await aiApi.deleteKey(keyToDelete.id);
+      notification.success('Key deleted');
+      setKeyToDelete(null);
+      loadStatus();
+    } catch (e) {
+      notification.error(e?.message || 'Delete failed');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const loadStatus = useCallback(async () => {
     setLoading(true);
@@ -91,10 +107,21 @@ const AiKeyManagerSection = ({ scope = 'USER', canEdit = true, style = {} }) => 
           <p className="text-xs text-slate-400 py-4 text-center">No {scope === 'USER' ? 'personal' : 'organization'} LLM keys configured yet.</p>
         ) : (
           keys.map((k, idx) => (
-            <AiKeyCard key={k.id} keyItem={k} index={idx} canEdit={canEdit} isTesting={testingId === k.id} onTest={handleTestKey} onReset={(id) => aiApi.resetKeyHealth(id).then(() => { notification.success('Key health reset'); loadStatus(); }).catch(e => notification.error(e?.message || 'Reset failed'))} onToggleActive={(kItem) => aiApi.updateKey(kItem.id, { isActive: !kItem.isActive }).then(() => { notification.success(kItem.isActive ? 'Key disabled' : 'Key enabled'); loadStatus(); }).catch(e => notification.error(e?.message || 'Update failed'))} onDelete={(id) => aiApi.deleteKey(id).then(() => { notification.success('Key deleted'); loadStatus(); }).catch(e => notification.error(e?.message || 'Delete failed'))} />
+            <AiKeyCard key={k.id} keyItem={k} index={idx} canEdit={canEdit} isTesting={testingId === k.id} onTest={handleTestKey} onReset={(id) => aiApi.resetKeyHealth(id).then(() => { notification.success('Key health reset'); loadStatus(); }).catch(e => notification.error(e?.message || 'Reset failed'))} onToggleActive={(kItem) => aiApi.updateKey(kItem.id, { isActive: !kItem.isActive }).then(() => { notification.success(kItem.isActive ? 'Key disabled' : 'Key enabled'); loadStatus(); }).catch(e => notification.error(e?.message || 'Update failed'))} onDelete={() => setKeyToDelete(k)} />
           ))
         )}
       </div>
+      <ConfirmationModal
+        isOpen={Boolean(keyToDelete)}
+        title="Delete API Key"
+        message={`Are you sure you want to delete "${keyToDelete?.label || keyToDelete?.provider || 'this API key'}"?`}
+        color="#DC2626"
+        onClose={() => !deleting && setKeyToDelete(null)}
+        actions={[
+          { label: 'Cancel', variant: 'secondary', onClick: () => setKeyToDelete(null), disabled: deleting },
+          { label: 'Yes, delete', variant: 'danger', onClick: handleConfirmDelete, loading: deleting, disabled: deleting },
+        ]}
+      />
     </div>
   );
 };
