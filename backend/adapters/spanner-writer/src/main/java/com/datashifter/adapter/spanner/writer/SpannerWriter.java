@@ -172,6 +172,10 @@ public class SpannerWriter implements DataWriter {
                 }
                 return;
             }
+            if (spannerType.startsWith("JSON")) {
+                mb.set(col).to(com.google.cloud.spanner.Value.json(val.toString()));
+                return;
+            }
             if (spannerType.startsWith("STRING")) {
                 mb.set(col).to(val.toString());
                 return;
