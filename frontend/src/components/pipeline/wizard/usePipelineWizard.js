@@ -18,6 +18,8 @@ export const usePipelineWizard = () => {
   const [namespaces, setNamespaces] = useState([]);
   const [connections, setConnections] = useState([]);
   const [creating, setCreating] = useState(false);
+  const [savingStep, setSavingStep] = useState(false);
+  const [loadingInit, setLoadingInit] = useState(true);
   const [errors, setErrors] = useState({});
   const [showCreateNs, setShowCreateNs] = useState(false);
 
@@ -34,36 +36,38 @@ export const usePipelineWizard = () => {
   const notification = useNotification();
 
   useEffect(() => {
-    namespaceApi.getAll().then((res) => {
-      const list = res.data || [];
-      setNamespaces(list);
-      const def = list.find((n) => n.name === 'Default');
-      if (def) setConfig((p) => (p.namespaceId ? p : { ...p, namespaceId: def.id }));
-    });
-    connectionApi.getAll().then((res) => setConnections(res.data || []));
     const initialDraftId = searchParams.get('draftId');
-    if (initialDraftId) {
-      pipelineApi.getById(initialDraftId).then((res) => {
-        const d = res?.data;
-        if (!d) return;
-        setDraftId(d.id);
-        setConfig((p) => ({
-          ...p,
-          name: d.name || p.name,
-          description: d.description || '',
-          namespaceId: d.namespaceId || p.namespaceId,
-          source: d.sourceConnectionId || '',
-          target: d.targetConnectionId || '',
-          sourceAdapter: d.sourceAdapterId || p.sourceAdapter,
-          targetAdapter: d.targetAdapterId || p.targetAdapter,
-          cdcDirectoryPath: d.cdcDirectoryPath || p.cdcDirectoryPath,
-          cdcFilePattern: d.cdcFilePattern || p.cdcFilePattern,
-          entityPairs: Array.isArray(d.tables) && d.tables.length > 0
-            ? d.tables.map((t) => ({ sourceEntity: t.sourceTable || '', targetEntity: t.targetMappings?.[0]?.targetTable || t.targetTable || '', sourceSchemaSql: t.sourceSchemaSql || '' }))
-            : p.entityPairs,
-        }));
-      }).catch(() => {});
-    }
+    Promise.allSettled([
+      namespaceApi.getAll().then((res) => {
+        const list = res.data || [];
+        setNamespaces(list);
+        const def = list.find((n) => n.name === 'Default');
+        if (def) setConfig((p) => (p.namespaceId ? p : { ...p, namespaceId: def.id }));
+      }),
+      connectionApi.getAll().then((res) => setConnections(res.data || [])),
+      initialDraftId
+        ? pipelineApi.getById(initialDraftId).then((res) => {
+            const d = res?.data;
+            if (!d) return;
+            setDraftId(d.id);
+            setConfig((p) => ({
+              ...p,
+              name: d.name || p.name,
+              description: d.description || '',
+              namespaceId: d.namespaceId || p.namespaceId,
+              source: d.sourceConnectionId || '',
+              target: d.targetConnectionId || '',
+              sourceAdapter: d.sourceAdapterId || p.sourceAdapter,
+              targetAdapter: d.targetAdapterId || p.targetAdapter,
+              cdcDirectoryPath: d.cdcDirectoryPath || p.cdcDirectoryPath,
+              cdcFilePattern: d.cdcFilePattern || p.cdcFilePattern,
+              entityPairs: Array.isArray(d.tables) && d.tables.length > 0
+                ? d.tables.map((t) => ({ sourceEntity: t.sourceTable || '', targetEntity: t.targetMappings?.[0]?.targetTable || t.targetTable || '', sourceSchemaSql: t.sourceSchemaSql || '' }))
+                : p.entityPairs,
+            }));
+          }).catch(() => {})
+        : Promise.resolve(),
+    ]).finally(() => setLoadingInit(false));
   }, []);
 
   const validateCurrentStep = useCallback(() => {
@@ -105,6 +109,7 @@ export const usePipelineWizard = () => {
   const handleNext = async () => {
     if (!validateCurrentStep()) return;
     const nextStep = Math.min(step + 1, 4);
+    setSavingStep(true);
     try {
       const payload = buildPayload('DRAFT');
       let savedId = draftId;
@@ -118,6 +123,8 @@ export const usePipelineWizard = () => {
       if (savedId) setSearchParams({ draftId: savedId, step: String(nextStep) }, { replace: true });
     } catch (err) {
       notification.error(err?.message || 'Failed to auto-save draft');
+    } finally {
+      setSavingStep(false);
     }
     setStep(nextStep);
   };
@@ -150,6 +157,7 @@ export const usePipelineWizard = () => {
     step, setStep, config, setConfig, namespaces, setNamespaces, connections,
     creating, errors, showCreateNs, setShowCreateNs, handleNext, handleBack, handleCreate,
     sourceAdapters, targetAdapters, loadingAdapters,
+    loading: loadingInit || loadingAdapters || savingStep,
   };
 };
 
