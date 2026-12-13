@@ -45,15 +45,21 @@ export const WizardStepSource = ({
         onSelect={handleSelectAdapter}
       />
 
-      <WizardSourceFields
-        id={`${id}-fields`}
-        adapter={selectedAdapter}
-        adapterObj={adapterList.find((a) => a.id === selectedAdapter || a.adapterKey === selectedAdapter || a.alias === selectedAdapter)}
-        config={config}
-        setConfig={setConfig}
-        connections={connections}
-        errors={errors}
-      />
+      {adapterList.length === 0 ? (
+        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+          No source adapters installed. Install a reader adapter from the <strong>Marketplace</strong> first.
+        </div>
+      ) : (
+        <WizardSourceFields
+          id={`${id}-fields`}
+          adapter={selectedAdapter}
+          adapterObj={adapterList.find((a) => a.id === selectedAdapter || a.adapterKey === selectedAdapter || a.alias === selectedAdapter)}
+          config={config}
+          setConfig={setConfig}
+          connections={connections}
+          errors={errors}
+        />
+      )}
     </div>
   );
 };
