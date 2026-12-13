@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import AdapterSelectDropdown from './AdapterSelectDropdown';
 import WizardTargetFields from './WizardTargetFields';
 
@@ -43,7 +44,7 @@ export const WizardStepTarget = ({
 
       {adapterList.length === 0 ? (
         <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
-          No target adapters installed. Install a writer adapter from the <strong>Marketplace</strong> first.
+          No target adapters installed. Install a writer adapter from the <Link to="/marketplace" className="underline font-semibold hover:text-amber-950">Marketplace</Link> first.
         </div>
       ) : (
         <WizardTargetFields

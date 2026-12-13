@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import AdapterSelectDropdown from './AdapterSelectDropdown';
 import WizardSourceFields from './WizardSourceFields';
 
@@ -47,7 +48,7 @@ export const WizardStepSource = ({
 
       {adapterList.length === 0 ? (
         <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
-          No source adapters installed. Install a reader adapter from the <strong>Marketplace</strong> first.
+          No source adapters installed. Install a reader adapter from the <Link to="/marketplace" className="underline font-semibold hover:text-amber-950">Marketplace</Link> first.
         </div>
       ) : (
         <WizardSourceFields
