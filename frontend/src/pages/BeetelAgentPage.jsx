@@ -91,7 +91,7 @@ const BeetelAgentPage = () => {
       <BeetelAgentHeader className="shrink-0" engineLabel={selectedProvider.replace('Anthropic ', '').replace('OpenAI ', '').replace('Google ', '')} onNewSession={handleNewSession} onConfigureKeys={() => navigate('/settings/api-keys')} />
       <div className="w-full flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4">
         <BeetelSessionSidebar sessions={sessions} loading={loadingSessions} selectedSessionId={sessionId} selectedProvider={selectedProvider} onProviderChange={setSelectedProvider} onSelectSession={(id) => navigate(`/beetel/${id}`)} />
-        <BeetelChatCanvas session={activeSession} messages={messages} loading={loading || loadingSessions} sending={sending} hasMore={hasMore} loadingOlder={loadingOlder} onLoadOlder={handleLoadOlder} onShareClick={() => setShowShareModal(true)} onConfirmPlan={(id) => handlePlanDecision(id, true)} onRejectPlan={(id) => handlePlanDecision(id, false)} onSendMessage={handleSendMessage} />
+        <BeetelChatCanvas session={activeSession} messages={messages} loading={loading || loadingSessions} sending={sending} hasMore={hasMore} loadingOlder={loadingOlder} onLoadOlder={handleLoadOlder} onShareClick={() => setShowShareModal(true)} onConfirmPlan={(id) => handlePlanDecision(id, true)} onRejectPlan={(id) => handlePlanDecision(id, false)} onSendMessage={handleSendMessage} onAttachmentError={(msg) => notification.error(msg)} />
       </div>
       <BeetelShareModal isOpen={showShareModal} session={activeSession} currentUser={currentUser} onClose={() => setShowShareModal(false)} onSessionUpdated={(upd) => { setActiveSession(upd); setSessions(p => p.map(s => s.id === upd.id ? upd : s)); }} />
     </div>

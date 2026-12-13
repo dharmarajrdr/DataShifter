@@ -3,14 +3,21 @@ import { BarLoader, SkeletonLoader } from '../common';
 import BeetelPlanCard from './BeetelPlanCard';
 import BeetelCanvasHeader from './BeetelCanvasHeader';
 import BeetelMarkdownRenderer from './BeetelMarkdownRenderer';
+import {
+  ALLOWED_ATTACHMENT_EXTENSIONS,
+  validateAttachment,
+  formatAttachmentsForPrompt,
+} from '../../config/beetelAttachments';
 
 const renderAuditText = (t) => String(t || '').split(/(\*\*.*?\*\*)/g).map((p, i) => (p.startsWith('**') && p.endsWith('**') ? <strong key={i} className="font-semibold text-slate-800">{p.slice(2, -2)}</strong> : p));
 
 export const BeetelChatCanvas = ({
   session, messages = [], loading = false, sending = false, userInitials = 'DR',
-  hasMore = false, loadingOlder = false, onLoadOlder, onShareClick, onConfirmPlan, onRejectPlan, onSendMessage,
+  hasMore = false, loadingOlder = false, onLoadOlder, onShareClick, onConfirmPlan, onRejectPlan, onSendMessage, onAttachmentError,
 }) => {
   const [inputText, setInputText] = useState('');
+  const [attachments, setAttachments] = useState([]);
+  const fileInputRef = useRef(null);
   const endRef = useRef(null), listRef = useRef(null), scrollSnapshotRef = useRef(null), isPrependRef = useRef(false);
 
   useEffect(() => {
@@ -33,10 +40,32 @@ export const BeetelChatCanvas = ({
     }
   };
 
+  const handleFileChange = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+    const next = [...attachments];
+    for (const file of files) {
+      const err = validateAttachment(file, next.length);
+      if (err) {
+        if (onAttachmentError) onAttachmentError(err);
+        continue;
+      }
+      const content = await file.text();
+      next.push({ name: file.name, size: file.size, content });
+    }
+    setAttachments(next);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!inputText.trim() || sending) return;
-    onSendMessage(inputText.trim()); setInputText('');
+    const trimmed = inputText.trim();
+    if ((!trimmed && attachments.length === 0) || sending) return;
+    const attachmentBlock = formatAttachmentsForPrompt(attachments);
+    const fullMessage = [trimmed, attachmentBlock].filter(Boolean).join('\n\n');
+    onSendMessage(fullMessage);
+    setInputText('');
+    setAttachments([]);
   };
 
   return (
@@ -89,9 +118,26 @@ export const BeetelChatCanvas = ({
         )}
         <div ref={endRef} />
       </div>
-      <form onSubmit={handleSubmit} className="p-3.5 border-t border-slate-200 bg-white flex gap-2.5">
+      {attachments.length > 0 && (
+        <div className="px-3.5 pt-2.5 pb-1 border-t border-slate-100 bg-slate-50/70 flex flex-wrap gap-1.5">
+          {attachments.map((att, idx) => (
+            <span key={`${att.name}-${idx}`} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+              <i className="fa-solid fa-file-code text-[10px]" />
+              <span className="max-w-[180px] truncate">{att.name}</span>
+              <button type="button" onClick={() => setAttachments((p) => p.filter((_, i) => i !== idx))} className="text-indigo-400 hover:text-indigo-700 ml-0.5" title="Remove attachment">
+                <i className="fa-solid fa-xmark text-[10px]" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="p-3.5 border-t border-slate-200 bg-white flex gap-2.5 items-center">
+        <input ref={fileInputRef} type="file" multiple accept={ALLOWED_ATTACHMENT_EXTENSIONS.join(',')} onChange={handleFileChange} className="hidden" />
+        <button type="button" onClick={() => fileInputRef.current?.click()} disabled={sending} title={`Attach files (${ALLOWED_ATTACHMENT_EXTENSIONS.join(', ')})`} className="px-2.5 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 hover:text-indigo-600 disabled:opacity-50 text-xs transition-colors shrink-0">
+          <i className="fa-solid fa-paperclip" />
+        </button>
         <input type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="Ask Beetel Agent to synthesize, debug, or validate pipelines..." className="flex-1 text-xs px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-indigo-600" readOnly={sending} />
-        <button type="submit" disabled={sending || !inputText.trim()} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 shrink-0 transition-colors shadow-xs">
+        <button type="submit" disabled={sending || (!inputText.trim() && attachments.length === 0)} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 shrink-0 transition-colors shadow-xs">
           <span>Send</span><i className="fa-solid fa-paper-plane text-[10px]" />
         </button>
       </form>
