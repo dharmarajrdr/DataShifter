@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { aiApi } from '../../services/aiApi';
 import { Button, BarLoader, ConfirmationModal, SkeletonLoader } from '../common';
+import { ModalBackdrop, ModalHeader } from '../common/modal';
 import { useNotification } from '../../contexts/NotificationContext';
 import AiKeyCard from './AiKeyCard';
 import AiKeyAddForm from './AiKeyAddForm';
@@ -84,7 +85,7 @@ const AiKeyManagerSection = ({ scope = 'USER', canEdit = true, style = {} }) => 
           <h2 className="text-base font-bold text-slate-900">Beetel AI — {scope === 'USER' ? 'Personal LLM API Keys' : 'Organization Shared LLM API Keys'}</h2>
           <p className="text-xs text-slate-500 mt-0.5">Organization keys are shared across members. Supports automatic multi-key failover.</p>
         </div>
-        {canEdit && !showAddForm && <Button variant="primary" size="sm" onClick={() => setShowAddForm(true)}>+ Add API Key</Button>}
+        {canEdit && !showAddForm && <Button variant="primary" onClick={() => setShowAddForm(true)}>+ Add API Key</Button>}
       </div>
 
       {poolStatus && (
@@ -95,7 +96,14 @@ const AiKeyManagerSection = ({ scope = 'USER', canEdit = true, style = {} }) => 
       )}
 
       {showAddForm && canEdit && (
-        <AiKeyAddForm provider={provider} onProviderChange={handleProviderChange} label={label} onLabelChange={setLabel} apiKey={apiKey} onApiKeyChange={setApiKey} baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} modelName={modelName} onModelNameChange={setModelName} saving={saving} onSubmit={handleAddKey} onCancel={() => setShowAddForm(false)} />
+        <ModalBackdrop isOpen={showAddForm} onClose={() => !saving && setShowAddForm(false)}>
+          <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-lg flex flex-col overflow-hidden">
+            <ModalHeader title={`Add ${scope === 'USER' ? 'Personal' : 'Organization'} LLM API Key`} onClose={() => !saving && setShowAddForm(false)} />
+            <div className="p-5 overflow-y-auto">
+              <AiKeyAddForm provider={provider} onProviderChange={handleProviderChange} label={label} onLabelChange={setLabel} apiKey={apiKey} onApiKeyChange={setApiKey} baseUrl={baseUrl} onBaseUrlChange={setBaseUrl} modelName={modelName} onModelNameChange={setModelName} saving={saving} onSubmit={handleAddKey} onCancel={() => setShowAddForm(false)} />
+            </div>
+          </div>
+        </ModalBackdrop>
       )}
 
       <div className="space-y-2.5">

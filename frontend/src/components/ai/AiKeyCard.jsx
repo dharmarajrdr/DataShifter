@@ -29,13 +29,19 @@ export const AiKeyCard = ({
         <div>
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-xs font-semibold text-slate-500">#{idx + 1}</span>
-            <span className="text-sm font-bold text-slate-900">{k.label}</span>
+            {!k.isActive ? (
+              <i className="fa-solid fa-ban text-slate-400 text-xs" title="Disabled" />
+            ) : k.status === 'ACTIVE' ? (
+              <i className="fa-solid fa-circle-check text-emerald-500 text-xs" title="Active" />
+            ) : (
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${badge.badgeCls || 'bg-slate-100 text-slate-700 border-slate-200'}`}>
+                {badge.label}
+              </span>
+            )}
             <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${k.provider === 'GROQ' ? 'bg-purple-100 text-purple-700' : 'bg-sky-100 text-sky-700'}`}>
               {k.provider}
             </span>
-            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${badge.badgeCls || 'bg-slate-100 text-slate-700 border-slate-200'}`}>
-              {badge.label}
-            </span>
+            <span className="text-sm font-bold text-slate-900">{k.label}</span>
           </div>
           <div className="text-xs text-slate-500 font-mono mt-1">
             {k.provider === 'GROQ' ? k.maskedKey : k.baseUrl} · Model: {k.modelName}
@@ -44,7 +50,7 @@ export const AiKeyCard = ({
 
         {canEdit && (
           <div className="flex items-center gap-1.5">
-            <Button type="button" size="sm" variant="secondary" disabled={isTesting} onClick={() => onTest(k.id)}>
+            <Button type="button" size="sm" variant="secondary" disabled={!k.isActive || isTesting} onClick={() => onTest(k.id)}>
               {isTesting ? 'Testing...' : 'Test'}
             </Button>
             {k.status !== 'ACTIVE' && (
@@ -52,7 +58,13 @@ export const AiKeyCard = ({
                 Reset
               </Button>
             )}
-            <Button type="button" size="sm" variant="secondary" onClick={() => onToggleActive(k)}>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              className={!k.isActive ? 'hover:!bg-slate-100 hover:!text-black hover:!border-black' : ''}
+              onClick={() => onToggleActive(k)}
+            >
               {k.isActive ? 'Disable' : 'Enable'}
             </Button>
             <Button type="button" size="sm" variant="danger" onClick={() => onDelete(k.id)}>
