@@ -2,10 +2,10 @@
 
   # DataShifter
 
-  *Next-generation distributed data migration platform with pluggable adapters, visual DAG orchestration, and AI-powered diagnostics.*
+  *Visual, low-code data migration platform with pluggable adapters, visual DAG orchestration, and AI-powered diagnostics.*
 
   <p align="center">
-    <a href="https://github.com/dharmarajrdr/DataShifter/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/version-v0.1.0-blue.svg?style=flat-square" alt="Version" /></a>
+    <a href="https://github.com/dharmarajrdr/DataShifter/releases/tag/v1.0"><img src="https://img.shields.io/badge/version-v1.0-blue.svg?style=flat-square" alt="Version" /></a>
     <a href="https://github.com/dharmarajrdr/DataShifter/actions"><img src="https://img.shields.io/badge/build-passing-brightgreen.svg?style=flat-square" alt="Build Status" /></a>
     <a href="https://github.com/dharmarajrdr/DataShifter/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg?style=flat-square" alt="License" /></a>
     <img src="https://img.shields.io/badge/Spring%20Boot-3.2-6DB33F.svg?style=flat-square&logo=springboot" alt="Spring Boot" />
@@ -29,9 +29,8 @@
 
 ### Why DataShifter?
 - **Zero-Downtime Extensibility**: Install, upgrade, or remove data connector JARs on the fly without restarting execution clusters.
-- **Sub-Second Streaming CDC**: Ingest and replicate transactional delta streams directly from database write-ahead logs.
 - **Visual DAG Orchestration**: Design complex multi-stage pipeline sequences with live dependency cycle validation.
-- **AI-Powered Diagnostics**: Built-in intelligent assistant (**Beetel**) provides automated error root-cause analysis, Mermaid architecture diagrams, and session history.
+- **AI-Powered Diagnostics**: Built-in intelligent assistant (**Beetel**) provides automated error root-cause analysis and suggested fixes for pipeline failures.
 
 ---
 
@@ -42,20 +41,14 @@
 - **Pre-Built Enterprise Adapters**: Native high-throughput connectors for PostgreSQL, Oracle, Google Cloud Spanner (with local emulator support), and Apache Kafka.
 - **In-App Marketplace Hub**: Discover, install, and manage adapter artifacts with dependency locking.
 
-#### Real-Time Streaming CDC & Custom UDFs
-- **WAL & Log Scraping**: Transactional change-data replication using PostgreSQL WAL CDC.
-- **Event Segregation & Ordering**: Partitioned message queuing backed by Apache Kafka.
-- **Custom Java UDFs**: Upload, compile, and attach custom Java User-Defined Functions (`udf-service`) to transform records in flight.
-
 #### Visual DAG Workflow Orchestration
 - **Interactive DAG Canvas**: Connect pipelines in series or parallel using a modern drag-and-drop interface.
 - **Topological Cycle Prevention**: Real-time graph inspection catches circular references before execution starts.
 - **Granular Pre-Run Validation**: Node-level schema mapping validation prevents unmapped non-nullable column failures.
 
-#### Live Operations, RBAC & Billing
+#### Live Operations & RBAC
 - **Real-Time Monitoring**: Live throughput, lag, and error logs powered by Server-Sent Events (SSE) and Redis Pub/Sub.
 - **Organization & RBAC**: Multi-tenant organizations with role-based access control, member invitations, and plan quotas for pipelines, workflows, and connections.
-- **Bulk Garbage Collection**: Clean up organization resources safely from Settings when resetting environments.
 
 ---
 
@@ -80,7 +73,7 @@ Ensure the following tools are installed on your host:
    ```
    This pre-flight script will:
    - Verify `docker`, `node`, and `npm` are installed
-   - Configure `datashifter-start`, `datashifter-stop`, `datashifter-status`, and `datashifter-logs` aliases in `~/.zshrc`
+   - Configure `datashifter-start`, `datashifter-stop`, `datashifter-restart`, `datashifter-status`, and `datashifter-logs` aliases in `~/.zshrc`
    - Install frontend dependencies (`npm install`) if needed
    - Copy `backend/.env.example` to `backend/.env`, prompt for your MDR database credentials (`DS_DB_USERNAME`, `DS_DB_PASSWORD`), and generate a random 256-bit `DS_JWT_SECRET`
 
