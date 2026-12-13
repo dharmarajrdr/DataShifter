@@ -208,6 +208,28 @@ public class PipelineServiceImpl implements PipelineService {
         if (req.getCdcLogType() != null) entity.setCdcLogType(req.getCdcLogType());
         if (req.getCdcFlushIntervalMs() != null) entity.setCdcFlushIntervalMs(req.getCdcFlushIntervalMs());
         if (req.getCdcBatchSize() != null) entity.setCdcBatchSize(req.getCdcBatchSize());
+        if (req.getStatus() != null && entity.getStatus() == PipelineStatus.DRAFT) {
+            entity.setStatus(req.getStatus());
+        }
+        if (req.getTables() != null && !req.getTables().isEmpty() && entity.getPipelineTables().isEmpty()) {
+            for (PipelineTableRequest tReq : req.getTables()) {
+                PipelineTable pt = PipelineTable.builder()
+                        .pipeline(entity)
+                        .sourceTable(tReq.getSourceTable())
+                        .sourceSchemaSql(tReq.getSourceSchemaSql())
+                        .executionOrder(tReq.getExecutionOrder())
+                        .build();
+                if (tReq.getTargetTable() != null && !tReq.getTargetTable().isBlank()) {
+                    TargetTableMapping ttm = TargetTableMapping.builder()
+                            .pipelineTable(pt)
+                            .targetTable(tReq.getTargetTable())
+                            .writeMode(entity.getDefaultWriteMode())
+                            .build();
+                    pt.getTargetTableMappings().add(ttm);
+                }
+                entity.getPipelineTables().add(pt);
+            }
+        }
 
         // Per-table write mode overrides
         if (req.getTableWriteModeOverrides() != null && !req.getTableWriteModeOverrides().isEmpty()) {

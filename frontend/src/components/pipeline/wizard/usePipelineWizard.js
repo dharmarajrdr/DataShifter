@@ -134,7 +134,7 @@ export const usePipelineWizard = () => {
   const handleCreate = async () => {
     setCreating(true);
     try {
-      const payload = buildPayload('CREATED');
+      const payload = buildPayload('NOT_VALIDATED');
       const res = draftId
         ? await pipelineApi.update(draftId, payload)
         : await pipelineApi.create(payload);
