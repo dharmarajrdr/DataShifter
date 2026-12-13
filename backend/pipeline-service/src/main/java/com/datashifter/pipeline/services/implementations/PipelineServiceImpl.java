@@ -113,6 +113,7 @@ public class PipelineServiceImpl implements PipelineService {
                 .cdcLogType(req.getCdcLogType() != null ? req.getCdcLogType() : "ORACLE_TRAIL")
                 .cdcFlushIntervalMs(req.getCdcFlushIntervalMs() != null ? req.getCdcFlushIntervalMs() : 200)
                 .cdcBatchSize(req.getCdcBatchSize() != null ? req.getCdcBatchSize() : 500)
+                .status(req.getStatus() == PipelineStatus.DRAFT ? PipelineStatus.DRAFT : PipelineStatus.NOT_VALIDATED)
                 .build();
 
         // Create PipelineTable entries for each source table

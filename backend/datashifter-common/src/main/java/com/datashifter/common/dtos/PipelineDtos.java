@@ -24,6 +24,7 @@ public class PipelineDtos {
         private String targetAdapterId;
         private String sourceConfig;
         private String targetConfig;
+        private PipelineStatus status;
         private Integer chunkSize;
         private WriteMode defaultWriteMode;
         private Boolean ignoreExceptions;
@@ -53,6 +54,7 @@ public class PipelineDtos {
         private String targetAdapterId;
         private String sourceConfig;
         private String targetConfig;
+        private PipelineStatus status;
         private Integer chunkSize;
         private WriteMode defaultWriteMode;
         private Boolean ignoreExceptions;
@@ -297,6 +299,7 @@ public class PipelineDtos {
         private String targetAdapterId;
         private String sourceConfig;
         private String targetConfig;
+        private PipelineStatus status;
         private Integer chunkSize;
         private WriteMode defaultWriteMode;
         private Boolean ignoreExceptions;

@@ -14,7 +14,7 @@ export const PipelineTableRow = ({
   return (
     <tr
       id={rowId}
-      onClick={() => navigate(`/pipelines/${pipeline.id}/monitor`)}
+      onClick={() => navigate(pipeline.status === 'DRAFT' ? `/pipelines/new?draftId=${pipeline.id}` : `/pipelines/${pipeline.id}/monitor`)}
       className="ds-table-row border-b border-slate-100 hover:bg-slate-50/80 transition-colors cursor-pointer select-none"
     >
       <td id={`${rowId}-cell-name`} className="px-4 py-3 text-left">
