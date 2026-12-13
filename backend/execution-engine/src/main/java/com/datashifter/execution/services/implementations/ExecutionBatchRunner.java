@@ -261,6 +261,11 @@ public class ExecutionBatchRunner {
 
             errorHandler.handleMappingErrors(ctx, pt, ttm, mappingResult, chunkNumber);
             List<Map<String, Object>> targetRecords = mappingResult.getTargetRecords();
+            if (!filteredRecords.isEmpty() && targetRecords.isEmpty()) {
+                throw new DatashifterException(
+                        "Column mapping produced 0 target records for " + ttc.getTargetTable()
+                        + " (configured mappings: " + (ttc.getColumnMappings() != null ? ttc.getColumnMappings().size() : 0) + ")");
+            }
             long tw1 = System.currentTimeMillis();
 
             WriteResult result;
@@ -284,6 +289,10 @@ public class ExecutionBatchRunner {
                 com.datashifter.adapter.sdk.WriteResult sdkResult = adapterExecutionBridge.writeBatch(
                         writer, adapterConfig, ttc.getTargetTable(), targetRecords, sdkWriteMode, ttc.getPrimaryKeyColumn());
                 result = adapterExecutionBridge.toConnectorWriteResult(sdkResult);
+                if (!targetRecords.isEmpty() && result.getSuccessCount() == 0 && result.getFailureCount() == 0) {
+                    throw new DatashifterException("Target adapter wrote 0 rows for " + ttc.getTargetTable()
+                            + " (targetRecords=" + targetRecords.size() + ", firstRowCols=" + targetRecords.get(0).size() + ")");
+                }
             } catch (Exception ex) {
                 log.error("Target adapter write error on {}: {}", ttc.getTargetTable(), ex.getMessage(), ex);
                 throw new DatashifterException("Target adapter write failed on " + ttc.getTargetTable() + ": " + ex.getMessage(), ex);
