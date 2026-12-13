@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import AdapterSelectDropdown from './AdapterSelectDropdown';
+import { BarLoader, SkeletonLoader } from '../../common';
 import WizardSourceFields from './WizardSourceFields';
 
 /**
@@ -12,6 +13,7 @@ export const WizardStepSource = ({
   connections = [],
   errors = {},
   adapters,
+  loading = false,
 }) => {
   const adapterList = Array.isArray(adapters) ? adapters : [];
   const selectedAdapter = config.sourceAdapter || adapterList[0]?.id || '';
@@ -46,7 +48,12 @@ export const WizardStepSource = ({
         onSelect={handleSelectAdapter}
       />
 
-      {adapterList.length === 0 ? (
+      {loading ? (
+        <div className="space-y-4">
+          <BarLoader />
+          <SkeletonLoader variant="card" count={2} />
+        </div>
+      ) : adapterList.length === 0 ? (
         <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
           No source adapters installed. Install a reader adapter from the <Link to="/marketplace" className="underline font-semibold hover:text-amber-950">Marketplace</Link> first.
         </div>

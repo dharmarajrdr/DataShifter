@@ -192,6 +192,8 @@ case "$1" in
       printf "${RED}${BOLD}✗ Failed to start Docker services. Run 'docker compose up -d' in backend/ to inspect.${NC}\n"
       exit 1
     fi
+    # TODO: Remove following line later
+    "$SCRIPT_DIR/scripts/init-spanner-emulator.sh"
     start_frontend
     printf "${GREEN}✓ All services started.${NC}\n"
     print_status
@@ -207,6 +209,8 @@ case "$1" in
     printf "${CYAN}Restarting all DataShifter Docker services & frontend...${NC}\n"
     stop_frontend
     docker compose up -d --force-recreate >/dev/null 2>&1
+    # TODO: Remove following line later
+    "$SCRIPT_DIR/scripts/init-spanner-emulator.sh"
     start_frontend
     printf "${GREEN}✓ All services restarted.${NC}\n"
     print_status
@@ -256,6 +260,9 @@ case "$1" in
     if [ -n "$SERVICES_TO_REBUILD" ]; then
       printf "${CYAN}Rebuilding & restarting modified backend services: ${BOLD}$SERVICES_TO_REBUILD${NC}\n"
       docker compose up -d --build $SERVICES_TO_REBUILD
+      if echo "$SERVICES_TO_REBUILD" | grep -q "spanner-emulator"; then
+        "$SCRIPT_DIR/scripts/init-spanner-emulator.sh"
+      fi
     fi
 
     if [ "$RESTART_FRONTEND" = true ]; then

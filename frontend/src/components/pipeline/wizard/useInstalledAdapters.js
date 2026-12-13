@@ -11,6 +11,7 @@ import {
 export const useInstalledAdapters = (config, setConfig) => {
   const [sourceAdapters, setSourceAdapters] = useState([]);
   const [targetAdapters, setTargetAdapters] = useState([]);
+  const [loadingAdapters, setLoadingAdapters] = useState(true);
 
   useEffect(() => {
     let mounted = true;
@@ -66,12 +67,14 @@ export const useInstalledAdapters = (config, setConfig) => {
 
         if (targets.length > 0) {
           setTargetAdapters(targets);
-          if (setConfig && !targets.some((t) => t.id === config?.targetAdapter)) {
+          if (setConfig && !targets.some((t) => t.id === config?.targetAdapter || t.alias === config?.targetAdapter)) {
             setConfig((prev) => ({ ...prev, targetAdapter: targets[0].id }));
           }
         }
       } catch {
         // Retain fallback defaults
+      } finally {
+        if (mounted) setLoadingAdapters(false);
       }
     };
 
@@ -79,7 +82,7 @@ export const useInstalledAdapters = (config, setConfig) => {
     return () => { mounted = false; };
   }, [config?.sourceAdapter, config?.targetAdapter, setConfig]);
 
-  return { sourceAdapters, targetAdapters };
+  return { sourceAdapters, targetAdapters, loadingAdapters };
 };
 
 export default useInstalledAdapters;

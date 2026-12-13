@@ -50,6 +50,9 @@ public class PipelineDtos {
     public static class UpdatePipelineRequest {
         private String name;
         private String description;
+        private String namespaceId;
+        private String sourceConnectionId;
+        private String targetConnectionId;
         private String sourceAdapterId;
         private String targetAdapterId;
         private String sourceConfig;

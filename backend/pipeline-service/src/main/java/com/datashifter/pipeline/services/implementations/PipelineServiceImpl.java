@@ -183,6 +183,11 @@ public class PipelineServiceImpl implements PipelineService {
 
         if (req.getName() != null) entity.setName(req.getName());
         if (req.getDescription() != null) entity.setDescription(req.getDescription());
+        if (req.getNamespaceId() != null) {
+            entity.setNamespace(req.getNamespaceId().isBlank() ? null : namespaceRepository.findById(req.getNamespaceId()).orElse(null));
+        }
+        if (req.getSourceConnectionId() != null) entity.setSourceConnectionId(req.getSourceConnectionId());
+        if (req.getTargetConnectionId() != null) entity.setTargetConnectionId(req.getTargetConnectionId());
         if (req.getSourceAdapterId() != null) entity.setSourceAdapterId(req.getSourceAdapterId());
         if (req.getTargetAdapterId() != null) entity.setTargetAdapterId(req.getTargetAdapterId());
         if (req.getSourceConfig() != null) entity.setSourceConfig(req.getSourceConfig());

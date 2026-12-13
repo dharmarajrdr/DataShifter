@@ -29,7 +29,7 @@ export const usePipelineWizard = () => {
     entityPairs: [{ sourceEntity: '', targetEntity: '' }],
   });
 
-  const { sourceAdapters, targetAdapters } = useInstalledAdapters(config, setConfig);
+  const { sourceAdapters, targetAdapters, loadingAdapters } = useInstalledAdapters(config, setConfig);
   const navigate = useNavigate();
   const notification = useNotification();
 
@@ -38,7 +38,7 @@ export const usePipelineWizard = () => {
       const list = res.data || [];
       setNamespaces(list);
       const def = list.find((n) => n.name === 'Default');
-      if (def) setConfig((p) => ({ ...p, namespaceId: def.id }));
+      if (def) setConfig((p) => (p.namespaceId ? p : { ...p, namespaceId: def.id }));
     });
     connectionApi.getAll().then((res) => setConnections(res.data || []));
     const initialDraftId = searchParams.get('draftId');
@@ -149,7 +149,7 @@ export const usePipelineWizard = () => {
   return {
     step, setStep, config, setConfig, namespaces, setNamespaces, connections,
     creating, errors, showCreateNs, setShowCreateNs, handleNext, handleBack, handleCreate,
-    sourceAdapters, targetAdapters,
+    sourceAdapters, targetAdapters, loadingAdapters,
   };
 };
 
