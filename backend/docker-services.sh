@@ -211,6 +211,62 @@ case "$1" in
     printf "${GREEN}✓ All services restarted.${NC}\n"
     print_status
     ;;
+  restart-modified)
+    require_docker
+    REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+    ALL_BACKEND_SERVICES="ai-service auth-service connector-service execution-engine gateway-service monitor-service notification-service payment-service pipeline-service udf-service"
+    SERVICES_TO_REBUILD=""
+    RESTART_FRONTEND=false
+
+    is_dir_newer_than_container() {
+      local dir="$1"
+      local container="$2"
+      local created_iso
+      created_iso=$(docker inspect -f '{{.Created}}' "$container" 2>/dev/null)
+      if [ -z "$created_iso" ]; then
+        return 0
+      fi
+      local created_epoch
+      created_epoch=$(python3 -c "import datetime,sys; s=sys.argv[1].split('.')[0].rstrip('Z'); print(int(datetime.datetime.fromisoformat(s).replace(tzinfo=datetime.timezone.utc).timestamp()))" "$created_iso" 2>/dev/null || echo 0)
+      local newest_epoch
+      newest_epoch=$(find "$dir" -type f \( -name "*.java" -o -name "*.properties" -o -name "*.yml" -o -name "*.yaml" -o -name "pom.xml" \) -exec stat -f '%m' {} + 2>/dev/null | sort -nr | head -n 1)
+      [ -n "$newest_epoch" ] && [ "$newest_epoch" -gt "$created_epoch" ]
+    }
+
+    for svc in $ALL_BACKEND_SERVICES; do
+      if is_dir_newer_than_container "$REPO_ROOT/backend/$svc" "backend-${svc}-1" || is_dir_newer_than_container "$REPO_ROOT/backend/datashifter-common" "backend-${svc}-1"; then
+        SERVICES_TO_REBUILD="$SERVICES_TO_REBUILD $svc"
+      fi
+    done
+    SERVICES_TO_REBUILD=$(echo "$SERVICES_TO_REBUILD" | xargs)
+
+    if [ -f "$FRONTEND_PID_FILE" ]; then
+      fe_pid=$(cat "$FRONTEND_PID_FILE" 2>/dev/null)
+      if [ -n "$fe_pid" ]; then
+        fe_newest=$(find "$REPO_ROOT/frontend/src" -type f -newer "$FRONTEND_PID_FILE" 2>/dev/null | head -n 1)
+        [ -n "$fe_newest" ] && RESTART_FRONTEND=true
+      fi
+    fi
+
+    if [ -z "$SERVICES_TO_REBUILD" ] && [ "$RESTART_FRONTEND" = false ]; then
+      printf "${YELLOW}No modified backend or frontend services detected.${NC}\n"
+      exit 0
+    fi
+
+    if [ -n "$SERVICES_TO_REBUILD" ]; then
+      printf "${CYAN}Rebuilding & restarting modified backend services: ${BOLD}$SERVICES_TO_REBUILD${NC}\n"
+      docker compose up -d --build $SERVICES_TO_REBUILD
+    fi
+
+    if [ "$RESTART_FRONTEND" = true ]; then
+      printf "${CYAN}Restarting modified frontend...${NC}\n"
+      stop_frontend
+      start_frontend
+    fi
+
+    printf "${GREEN}✓ Modified services restarted.${NC}\n"
+    print_status
+    ;;
   status)
     print_status
     ;;

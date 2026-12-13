@@ -56,6 +56,8 @@ alias datashifter-start='bash "$DOCKER_SCRIPT" start'
 alias datashifter-stop='bash "$DOCKER_SCRIPT" stop'
 alias datashifter-status='bash "$DOCKER_SCRIPT" status'
 alias datashifter-logs='bash "$DOCKER_SCRIPT" logs'
+alias datashifter-restart='bash "$DOCKER_SCRIPT" restart'
+alias datashifter-restart-modified='bash "$DOCKER_SCRIPT" restart-modified'
 $end_marker
 EOF
 )
