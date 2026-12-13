@@ -8,6 +8,8 @@ import com.datashifter.common.models.*;
 import com.datashifter.common.utils.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -176,7 +178,10 @@ public class AuthService {
     // =========================================================================
 
     @Transactional(readOnly = true)
-    public UserResponse getCurrentUser(String userId, String accountId) {
+    @Tool(description = "Get the current authenticated user's profile, role, and effective permissions for an account")
+    public UserResponse getCurrentUser(
+            @ToolParam(description = "User ID") String userId,
+            @ToolParam(description = "Account ID") String accountId) {
         if (userId == null || userId.isBlank()) {
             if (accountId != null && !accountId.isBlank()) {
                 Account account = accountRepository.findById(accountId)
@@ -199,7 +204,9 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrgMembership> getOrgMemberships(String accountId) {
+    @Tool(description = "List all organization memberships for an account")
+    public List<OrgMembership> getOrgMemberships(
+            @ToolParam(description = "Account ID") String accountId) {
         return userRepository.findByAccount_Id(accountId).stream()
                 .filter(AppUser::getIsActive)
                 .map(u -> OrgMembership.builder()

@@ -7,6 +7,8 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
 
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,13 +48,19 @@ public class InvitationService {
     private final org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
 
     @Transactional(readOnly = true)
-    public List<InvitationResponse> getPending(String orgId) {
+    @Tool(description = "Get all pending invitations for an organization")
+    public List<InvitationResponse> getPending(
+            @ToolParam(description = "Organization ID") String orgId) {
         return invitationRepository.findByOrganization_IdAndStatus(orgId, "PENDING").stream()
                 .map(this::toResponse).toList();
     }
 
     @Transactional
-    public InvitationResponse sendInvite(String orgId, String invitedByUserId, InviteRequest request) {
+    @Tool(description = "Send an invitation to join an organization")
+    public InvitationResponse sendInvite(
+            @ToolParam(description = "Organization ID") String orgId,
+            @ToolParam(description = "User ID of the member sending the invite") String invitedByUserId,
+            @ToolParam(description = "Invitation request details") InviteRequest request) {
         // Enforce member limit
         long currentMembers = userRepository.countByOrganization_IdAndIsActiveTrue(orgId);
         limitChecker.assertCanAddMember(orgId, currentMembers);
@@ -99,7 +107,11 @@ public class InvitationService {
     }
 
     @Transactional
-    public InvitationResponse requestAccess(String accountId, String email, RequestAccessRequest request) {
+    @Tool(description = "Request access to join an organization")
+    public InvitationResponse requestAccess(
+            @ToolParam(description = "Account ID") String accountId,
+            @ToolParam(description = "Requester email address") String email,
+            @ToolParam(description = "Access request details") RequestAccessRequest request) {
         Organization org = orgRepository.findBySlug(request.getOrgSlug())
                 .orElseThrow(() -> new DatashifterException("Organization not found: " + request.getOrgSlug()));
 
@@ -130,12 +142,17 @@ public class InvitationService {
     }
 
     @Transactional(readOnly = true)
-    public List<InvitationResponse> getByEmail(String email) {
+    @Tool(description = "Get all invitations associated with an email address")
+    public List<InvitationResponse> getByEmail(
+            @ToolParam(description = "Email address") String email) {
         return invitationRepository.findByEmailAndStatus(email, "PENDING").stream().map(this::toResponse).toList();
     }
 
     @Transactional
-    public void handleInvitation(String invitationId, String action) {
+    @Tool(description = "Accept or decline an organization invitation")
+    public void handleInvitation(
+            @ToolParam(description = "Invitation ID") String invitationId,
+            @ToolParam(description = "Action to perform (e.g., accept or decline)") String action) {
         Invitation invitation = invitationRepository.findById(invitationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invitation", invitationId));
 

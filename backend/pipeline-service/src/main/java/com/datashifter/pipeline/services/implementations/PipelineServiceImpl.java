@@ -113,6 +113,7 @@ public class PipelineServiceImpl implements PipelineService {
                 .cdcLogType(req.getCdcLogType() != null ? req.getCdcLogType() : "ORACLE_TRAIL")
                 .cdcFlushIntervalMs(req.getCdcFlushIntervalMs() != null ? req.getCdcFlushIntervalMs() : 200)
                 .cdcBatchSize(req.getCdcBatchSize() != null ? req.getCdcBatchSize() : 500)
+                .status(req.getStatus() == PipelineStatus.DRAFT ? PipelineStatus.DRAFT : PipelineStatus.NOT_VALIDATED)
                 .build();
 
         // Create PipelineTable entries for each source table
@@ -182,6 +183,11 @@ public class PipelineServiceImpl implements PipelineService {
 
         if (req.getName() != null) entity.setName(req.getName());
         if (req.getDescription() != null) entity.setDescription(req.getDescription());
+        if (req.getNamespaceId() != null) {
+            entity.setNamespace(req.getNamespaceId().isBlank() ? null : namespaceRepository.findById(req.getNamespaceId()).orElse(null));
+        }
+        if (req.getSourceConnectionId() != null) entity.setSourceConnectionId(req.getSourceConnectionId());
+        if (req.getTargetConnectionId() != null) entity.setTargetConnectionId(req.getTargetConnectionId());
         if (req.getSourceAdapterId() != null) entity.setSourceAdapterId(req.getSourceAdapterId());
         if (req.getTargetAdapterId() != null) entity.setTargetAdapterId(req.getTargetAdapterId());
         if (req.getSourceConfig() != null) entity.setSourceConfig(req.getSourceConfig());
@@ -202,6 +208,31 @@ public class PipelineServiceImpl implements PipelineService {
         if (req.getCdcLogType() != null) entity.setCdcLogType(req.getCdcLogType());
         if (req.getCdcFlushIntervalMs() != null) entity.setCdcFlushIntervalMs(req.getCdcFlushIntervalMs());
         if (req.getCdcBatchSize() != null) entity.setCdcBatchSize(req.getCdcBatchSize());
+        if (req.getStatus() != null && entity.getStatus() == PipelineStatus.DRAFT) {
+            entity.setStatus(req.getStatus());
+        }
+        if (req.getTables() != null && !req.getTables().isEmpty() && entity.getStatus() == PipelineStatus.DRAFT) {
+            entity.getPipelineTables().clear();
+            List<String> targetTableNames = req.getTargetTables() != null ? req.getTargetTables() : List.of();
+            for (int i = 0; i < req.getTables().size(); i++) {
+                PipelineTableRequest tReq = req.getTables().get(i);
+                PipelineTable pt = PipelineTable.builder()
+                        .pipeline(entity)
+                        .sourceTable(tReq.getSourceTable())
+                        .sourceSchemaSql(tReq.getSourceSchemaSql())
+                        .executionOrder(tReq.getExecutionOrder())
+                        .build();
+                if (i < targetTableNames.size() && targetTableNames.get(i) != null && !targetTableNames.get(i).isBlank()) {
+                    TargetTableMapping ttm = TargetTableMapping.builder()
+                            .pipelineTable(pt)
+                            .targetTable(targetTableNames.get(i))
+                            .writeMode(entity.getDefaultWriteMode())
+                            .build();
+                    pt.getTargetTableMappings().add(ttm);
+                }
+                entity.getPipelineTables().add(pt);
+            }
+        }
 
         // Per-table write mode overrides
         if (req.getTableWriteModeOverrides() != null && !req.getTableWriteModeOverrides().isEmpty()) {
@@ -403,7 +434,9 @@ public class PipelineServiceImpl implements PipelineService {
 
     @Override
     @Transactional
-    public PipelineRollbackResultDto rollbackImport(PipelineRollbackRequest rollbackRequest) {
+    @Tool(description = "Rollback a previously imported pipeline and any newly created connections using the rollback request.")
+    public PipelineRollbackResultDto rollbackImport(
+            @ToolParam(description = "Rollback request containing pipelineId and created connection IDs to remove") PipelineRollbackRequest rollbackRequest) {
         return pipelineImportExportHelper.rollbackImport(rollbackRequest);
     }
 }

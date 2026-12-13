@@ -187,7 +187,7 @@ export function sanitizeErrorMessage(rawMessage, status = 500) {
       ? 'Something went wrong on our servers. This might be a temporary issue while services restart or are under maintenance.'
       : `Request failed with status ${status}`;
   }
-  if (isTechnicalOrSqlError(rawMessage)) {
+  if (status >= 500 && isTechnicalOrSqlError(rawMessage)) {
     return 'Something went wrong on our servers. This might be a temporary issue while services restart or are under maintenance.';
   }
   if (status >= 500 && /^internal server error\s*:/i.test(rawMessage)) {

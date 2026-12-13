@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import { adapterApi } from '../../../services/adapterApi';
 import { marketplaceApi } from '../../../services/marketplaceApi';
 import {
-  DEFAULT_INSTALLED_SOURCES,
-  DEFAULT_INSTALLED_TARGETS,
   formatAdapterForDropdown,
 } from './adapterConstants';
 
@@ -11,8 +9,9 @@ import {
  * Hook to dynamically load installed source and target adapters (<= 100 lines).
  */
 export const useInstalledAdapters = (config, setConfig) => {
-  const [sourceAdapters, setSourceAdapters] = useState(DEFAULT_INSTALLED_SOURCES);
-  const [targetAdapters, setTargetAdapters] = useState(DEFAULT_INSTALLED_TARGETS);
+  const [sourceAdapters, setSourceAdapters] = useState([]);
+  const [targetAdapters, setTargetAdapters] = useState([]);
+  const [loadingAdapters, setLoadingAdapters] = useState(true);
 
   useEffect(() => {
     let mounted = true;
@@ -38,7 +37,12 @@ export const useInstalledAdapters = (config, setConfig) => {
           if (k && !map.has(k)) map.set(k, m);
         });
 
-        if (!mounted || map.size === 0) return;
+        if (!mounted) return;
+        if (map.size === 0) {
+          setSourceAdapters([]);
+          setTargetAdapters([]);
+          return;
+        }
 
         const all = Array.from(map.values()).map(formatAdapterForDropdown);
         const sources = all.filter(
@@ -63,12 +67,14 @@ export const useInstalledAdapters = (config, setConfig) => {
 
         if (targets.length > 0) {
           setTargetAdapters(targets);
-          if (setConfig && !targets.some((t) => t.id === config?.targetAdapter)) {
+          if (setConfig && !targets.some((t) => t.id === config?.targetAdapter || t.alias === config?.targetAdapter)) {
             setConfig((prev) => ({ ...prev, targetAdapter: targets[0].id }));
           }
         }
       } catch {
         // Retain fallback defaults
+      } finally {
+        if (mounted) setLoadingAdapters(false);
       }
     };
 
@@ -76,7 +82,7 @@ export const useInstalledAdapters = (config, setConfig) => {
     return () => { mounted = false; };
   }, [config?.sourceAdapter, config?.targetAdapter, setConfig]);
 
-  return { sourceAdapters, targetAdapters };
+  return { sourceAdapters, targetAdapters, loadingAdapters };
 };
 
 export default useInstalledAdapters;

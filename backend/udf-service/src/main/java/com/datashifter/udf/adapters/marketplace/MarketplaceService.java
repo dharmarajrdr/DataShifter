@@ -13,6 +13,8 @@ import com.datashifter.common.repositories.OrgPurchasedAdapterRepository;
 import com.datashifter.common.security.UserContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,8 +39,13 @@ public class MarketplaceService {
     private final MarketplaceInstallService installService;
 
     @Transactional(readOnly = true)
+    @Tool(description = "Browse and search the adapter marketplace catalog, optionally filtered by search query, category, adapter type, mode, or free status.")
     public List<MarketplaceItemResponse> getCatalog(
-            String search, String category, AdapterType type, AdapterMode mode, Boolean isFree) {
+            @ToolParam(description = "Optional search keyword", required = false) String search,
+            @ToolParam(description = "Optional category filter", required = false) String category,
+            @ToolParam(description = "Optional adapter type filter (e.g., SOURCE, SINK)", required = false) AdapterType type,
+            @ToolParam(description = "Optional adapter mode filter (e.g., BATCH, STREAMING, BOTH)", required = false) AdapterMode mode,
+            @ToolParam(description = "Optional filter for free adapters only", required = false) Boolean isFree) {
 
         String orgId = UserContext.getCurrentOrgId();
         Set<String> purchasedKeys = new HashSet<>();
@@ -64,7 +71,9 @@ public class MarketplaceService {
     }
 
     @Transactional(readOnly = true)
-    public MarketplaceItemResponse getItemById(String id) {
+    @Tool(description = "Get details of a marketplace adapter catalog item by its unique ID.")
+    public MarketplaceItemResponse getItemById(
+            @ToolParam(description = "The unique ID of the marketplace catalog item") String id) {
         MarketplaceCatalogItem item = catalogRepo.findById(id)
                 .orElseThrow(() -> new DatashifterException("Marketplace catalog item not found with id: " + id));
 
@@ -73,7 +82,9 @@ public class MarketplaceService {
     }
 
     @Transactional(readOnly = true)
-    public MarketplaceItemResponse getItemByKey(String adapterKey) {
+    @Tool(description = "Get details of a marketplace adapter catalog item by its unique adapter key.")
+    public MarketplaceItemResponse getItemByKey(
+            @ToolParam(description = "The unique adapter key") String adapterKey) {
         MarketplaceCatalogItem item = catalogRepo.findByAdapterKey(adapterKey)
                 .orElseThrow(() -> new DatashifterException("Marketplace catalog item not found with key: " + adapterKey));
 
@@ -119,11 +130,15 @@ public class MarketplaceService {
         return toPurchaseResponse(saved, item);
     }
 
-    public PurchaseAdapterResponse installAdapter(String marketplaceItemId) {
+    @Tool(description = "Install a marketplace adapter for the current organization.")
+    public PurchaseAdapterResponse installAdapter(
+            @ToolParam(description = "The unique ID of the marketplace catalog item to install") String marketplaceItemId) {
         return installService.installAdapter(marketplaceItemId);
     }
 
-    public void uninstallAdapter(String marketplaceItemId) {
+    @Tool(description = "Uninstall a marketplace adapter from the current organization.")
+    public void uninstallAdapter(
+            @ToolParam(description = "The unique ID of the marketplace catalog item to uninstall") String marketplaceItemId) {
         installService.uninstallAdapter(marketplaceItemId);
     }
 
@@ -157,6 +172,7 @@ public class MarketplaceService {
     }
 
     @Transactional(readOnly = true)
+    @Tool(description = "List all marketplace adapters currently purchased or installed by the current organization.")
     public List<PurchaseAdapterResponse> getPurchasedAdapters() {
         String orgId = requireContext(UserContext.getCurrentOrgId(), "organization");
         List<OrgPurchasedAdapter> purchases = purchasedRepo.findByOrganizationIdAndStatus(orgId, "ACTIVE");

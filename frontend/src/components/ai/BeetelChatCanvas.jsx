@@ -3,14 +3,23 @@ import { BarLoader, SkeletonLoader } from '../common';
 import BeetelPlanCard from './BeetelPlanCard';
 import BeetelCanvasHeader from './BeetelCanvasHeader';
 import BeetelMarkdownRenderer from './BeetelMarkdownRenderer';
+import { formatAiError } from '../../utils/aiErrorFormatter';
+import {
+  ALLOWED_ATTACHMENT_EXTENSIONS,
+  validateAttachment,
+  formatAttachmentsForPrompt,
+  parseUserMessageAttachments,
+} from '../../config/beetelAttachments';
 
 const renderAuditText = (t) => String(t || '').split(/(\*\*.*?\*\*)/g).map((p, i) => (p.startsWith('**') && p.endsWith('**') ? <strong key={i} className="font-semibold text-slate-800">{p.slice(2, -2)}</strong> : p));
 
 export const BeetelChatCanvas = ({
   session, messages = [], loading = false, sending = false, userInitials = 'DR',
-  hasMore = false, loadingOlder = false, onLoadOlder, onShareClick, onConfirmPlan, onRejectPlan, onSendMessage,
+  hasMore = false, loadingOlder = false, onLoadOlder, onShareClick, onConfirmPlan, onRejectPlan, onSendMessage, onAttachmentError, aiError = null, onDismissError,
 }) => {
   const [inputText, setInputText] = useState('');
+  const [attachments, setAttachments] = useState([]);
+  const fileInputRef = useRef(null);
   const endRef = useRef(null), listRef = useRef(null), scrollSnapshotRef = useRef(null), isPrependRef = useRef(false);
 
   useEffect(() => {
@@ -33,10 +42,32 @@ export const BeetelChatCanvas = ({
     }
   };
 
+  const handleFileChange = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+    const next = [...attachments];
+    for (const file of files) {
+      const err = validateAttachment(file, next.length);
+      if (err) {
+        if (onAttachmentError) onAttachmentError(err);
+        continue;
+      }
+      const content = await file.text();
+      next.push({ name: file.name, size: file.size, content });
+    }
+    setAttachments(next);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!inputText.trim() || sending) return;
-    onSendMessage(inputText.trim()); setInputText('');
+    const trimmed = inputText.trim();
+    if ((!trimmed && attachments.length === 0) || sending) return;
+    const attachmentBlock = formatAttachmentsForPrompt(attachments);
+    const fullMessage = [trimmed, attachmentBlock].filter(Boolean).join('\n\n');
+    onSendMessage(fullMessage);
+    setInputText('');
+    setAttachments([]);
   };
 
   return (
@@ -69,12 +100,37 @@ export const BeetelChatCanvas = ({
                 </div>
               );
             }
+            if (m.role === 'ERROR') {
+              const err = formatAiError(m.content);
+              return (
+                <div key={m.id || idx} className="w-full max-w-[85%] mr-auto px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 flex items-start gap-2.5 text-xs shadow-2xs">
+                  <i className="fa-solid fa-circle-exclamation text-rose-500 mt-0.5 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-semibold text-rose-800">{err.title}</div>
+                    <div className="text-rose-700 mt-0.5 leading-relaxed break-words">{err.message}</div>
+                  </div>
+                </div>
+              );
+            }
             const isUser = m.role === 'USER';
+            const parsedUserMsg = isUser ? parseUserMessageAttachments(m.content) : null;
+            const displayContent = isUser ? parsedUserMsg.text : m.content;
+            const attachedFiles = isUser ? parsedUserMsg.attachedFiles : [];
             return (
-              <div key={m.id || idx} className={`flex items-start gap-2.5 max-w-[85%] ${isUser ? 'ml-auto flex-row-reverse text-right' : 'mr-auto flex-row text-left'}`}>
+              <div key={m.id || idx} className={`flex items-start gap-2.5 max-w-[85%] min-w-0 ${isUser ? 'ml-auto flex-row-reverse text-right' : 'mr-auto flex-row text-left'}`}>
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 select-none ${isUser ? 'bg-slate-300 text-slate-800' : 'bg-indigo-600 text-white'}`}>{isUser ? (m.senderInitials || userInitials) : <i className="fa-solid fa-robot text-xs" />}</div>
-                <div className={`rounded-2xl p-3.5 text-xs leading-relaxed text-left ${isUser ? 'bg-indigo-50/80 border border-indigo-200 text-indigo-950 rounded-tr-xs' : 'bg-white border border-slate-200 text-slate-800 rounded-tl-xs shadow-xs'}`}>
-                  <BeetelMarkdownRenderer content={m.content} isUser={isUser} />
+                <div className={`min-w-0 max-w-full rounded-2xl p-3.5 text-xs leading-relaxed text-left ${isUser ? 'bg-indigo-50/80 border border-indigo-200 text-indigo-950 rounded-tr-xs' : 'bg-white border border-slate-200 text-slate-800 rounded-tl-xs shadow-xs'}`}>
+                  {displayContent && <BeetelMarkdownRenderer content={displayContent} isUser={isUser} />}
+                  {attachedFiles.length > 0 && (
+                    <div className={`flex flex-wrap gap-1.5 ${displayContent ? 'mt-2 pt-2 border-t border-indigo-200/70' : ''}`}>
+                      {attachedFiles.map((fileName, fIdx) => (
+                        <span key={`${fileName}-${fIdx}`} className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-white/90 text-indigo-700 border border-indigo-200">
+                          <i className="fa-solid fa-file-code text-[10px]" />
+                          <span>{fileName}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   {m.plan && <BeetelPlanCard plan={m.plan} onConfirm={onConfirmPlan} onReject={onRejectPlan} />}
                 </div>
               </div>
@@ -89,9 +145,40 @@ export const BeetelChatCanvas = ({
         )}
         <div ref={endRef} />
       </div>
-      <form onSubmit={handleSubmit} className="p-3.5 border-t border-slate-200 bg-white flex gap-2.5">
+      {aiError && (
+        <div className="mx-3.5 mt-2 mb-1 px-3.5 py-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 flex items-start gap-2.5 text-xs shrink-0">
+          <i className="fa-solid fa-circle-exclamation text-rose-500 mt-0.5 shrink-0" />
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold text-rose-800">{aiError.title}</div>
+            <div className="text-rose-700 mt-0.5 leading-relaxed break-words">{aiError.message}</div>
+          </div>
+          {onDismissError && (
+            <button type="button" onClick={onDismissError} className="text-rose-400 hover:text-rose-700 shrink-0" title="Dismiss">
+              <i className="fa-solid fa-xmark" />
+            </button>
+          )}
+        </div>
+      )}
+      {attachments.length > 0 && (
+        <div className="px-3.5 pt-2.5 pb-1 border-t border-slate-100 bg-slate-50/70 flex flex-wrap gap-1.5">
+          {attachments.map((att, idx) => (
+            <span key={`${att.name}-${idx}`} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+              <i className="fa-solid fa-file-code text-[10px]" />
+              <span className="max-w-[180px] truncate">{att.name}</span>
+              <button type="button" onClick={() => setAttachments((p) => p.filter((_, i) => i !== idx))} className="text-indigo-400 hover:text-indigo-700 ml-0.5" title="Remove attachment">
+                <i className="fa-solid fa-xmark text-[10px]" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="p-3.5 border-t border-slate-200 bg-white flex gap-2.5 items-center">
+        <input ref={fileInputRef} type="file" multiple accept={ALLOWED_ATTACHMENT_EXTENSIONS.join(',')} onChange={handleFileChange} className="hidden" />
+        <button type="button" onClick={() => fileInputRef.current?.click()} disabled={sending} title={`Attach files (${ALLOWED_ATTACHMENT_EXTENSIONS.join(', ')})`} className="px-2.5 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 hover:text-indigo-600 disabled:opacity-50 text-xs transition-colors shrink-0">
+          <i className="fa-solid fa-paperclip" />
+        </button>
         <input type="text" value={inputText} onChange={(e) => setInputText(e.target.value)} placeholder="Ask Beetel Agent to synthesize, debug, or validate pipelines..." className="flex-1 text-xs px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-indigo-600" readOnly={sending} />
-        <button type="submit" disabled={sending || !inputText.trim()} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 shrink-0 transition-colors shadow-xs">
+        <button type="submit" disabled={sending || (!inputText.trim() && attachments.length === 0)} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5 shrink-0 transition-colors shadow-xs">
           <span>Send</span><i className="fa-solid fa-paper-plane text-[10px]" />
         </button>
       </form>

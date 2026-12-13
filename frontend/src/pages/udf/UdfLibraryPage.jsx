@@ -5,7 +5,7 @@ import { useNotification } from '../../contexts/NotificationContext';
 import { udfApi } from '../../services/api';
 import { adapterApi } from '../../services/adapterApi';
 import { ForbiddenPage } from '../ErrorPage';
-import { ApiGuard, BarLoader, SkeletonLoader } from '../../components/common';
+import { ApiGuard, BarLoader, Button, SkeletonLoader } from '../../components/common';
 import { AdapterDetailPane, AdapterMasterList, AdapterUploadModal, LibraryHeader } from '../../components/library';
 import { UdfDependencies, UdfDetailHeader, UdfMasterList, UdfMethodsTable, UdfUploadModal } from '../../components/udf';
 
@@ -60,30 +60,52 @@ export const UdfLibraryPage = () => {
         <LibraryHeader activeTab={mainTab} onTabChange={(t) => navigate(`/library/${t}`)} adapterCount={canViewAdapters ? adapters.length : 0} udfCount={canViewUdfs ? udfs.length : 0} onUploadClick={() => setShowUpload(true)} canUpload={canUpload} />
         {mainTab === 'adapters' ? (
           canViewAdapters ? (
-            <div id="library-adapters-split" className="flex flex-1 overflow-hidden flex-col md:flex-row">
-              <AdapterMasterList adapters={filteredAdapters} selectedId={selectedAdapter?.id} onSelectAdapter={setSelectedAdapterId} searchQuery={adapterQuery} onSearchChange={setAdapterQuery} typeFilter={adapterFilter} onTypeFilterChange={setAdapterFilter} />
-              <AdapterDetailPane adapter={selectedAdapter} />
-            </div>
+            adapters.length === 0 ? (
+              <div className="p-6">
+                <div id="library-adapters-empty" className="w-full bg-white border border-dashed border-slate-300 rounded-xl p-12 text-center shadow-xs">
+                  <i className="fa-solid fa-plug text-3xl text-slate-300 mb-3 block" />
+                  <p className="text-base font-bold text-slate-800 mb-1">No adapters installed</p>
+                  <p className="text-xs text-slate-500 mb-4">Install a connector adapter JAR or browse the marketplace to get started.</p>
+                  {canCreateAdapters && <Button variant="primary" onClick={() => setShowUpload(true)}>Upload Adapter</Button>}
+                </div>
+              </div>
+            ) : (
+              <div id="library-adapters-split" className="flex flex-1 overflow-hidden flex-col md:flex-row">
+                <AdapterMasterList adapters={filteredAdapters} selectedId={selectedAdapter?.id} onSelectAdapter={setSelectedAdapterId} searchQuery={adapterQuery} onSearchChange={setAdapterQuery} typeFilter={adapterFilter} onTypeFilterChange={setAdapterFilter} />
+                <AdapterDetailPane adapter={selectedAdapter} />
+              </div>
+            )
           ) : (
             <div id="section-forbidden-adapters" className="flex-1 flex items-center justify-center p-6 bg-surface-50"><ForbiddenPage compact missingPermission="adapter:view" title="Access Restricted" message="You don't have permission to view Connector Adapters." showHome={false} showBack={false} /></div>
           )
         ) : (
           canViewUdfs ? (
-            <div id="library-udfs-split" className="flex flex-1 overflow-hidden flex-col md:flex-row">
-              <UdfMasterList jars={filteredUdfs} selectedId={selectedJar?.id} onSelectJar={setSelectedUdfId} searchQuery={udfQuery} onSearchChange={setUdfQuery} statusFilter={udfFilter} onStatusFilterChange={setUdfFilter} />
-              <main id="udf-detail-pane" className="flex-1 overflow-y-auto p-4 lg:p-6 flex flex-col gap-4 bg-surface-50">
-                {selectedJar ? (
-                  <>
-                    <UdfDetailHeader jar={selectedJar} canDelete={canDeleteUdfs} isDeleting={false} onDelete={() => {}} onDownload={() => handleDownload(selectedJar)} />
-                    <div id="udf-detail-tabs-bar" className="flex items-center gap-6 border-b border-surface-200">
-                      <button id="udf-tab-methods" type="button" onClick={() => setUdfTab('methods')} className={`pb-2.5 text-xs font-medium border-b-2 transition-colors ${udfTab === 'methods' ? 'border-brand-600 text-brand-600 font-semibold' : 'border-transparent text-content-secondary hover:text-content-primary'}`}>Discovered Java Functions ({(selectedJar.functions || []).length})</button>
-                      <button id="udf-tab-deps" type="button" onClick={() => setUdfTab('deps')} className={`pb-2.5 text-xs font-medium border-b-2 transition-colors ${udfTab === 'deps' ? 'border-brand-600 text-brand-600 font-semibold' : 'border-transparent text-content-secondary hover:text-content-primary'}`}>Pipeline Dependencies ({selectedJar.pipelineCount ?? 0})</button>
-                    </div>
-                    {udfTab === 'methods' ? <UdfMethodsTable functions={selectedJar.functions} /> : <UdfDependencies jar={selectedJar} activeTab={udfTab} />}
-                  </>
-                ) : <div id="udf-no-selection" className="p-8 text-center text-xs text-content-tertiary">Select a JAR artifact from the list to inspect functions.</div>}
-              </main>
-            </div>
+            udfs.length === 0 ? (
+              <div className="p-6">
+                <div id="library-udfs-empty" className="w-full bg-white border border-dashed border-slate-300 rounded-xl p-12 text-center shadow-xs">
+                  <i className="fa-solid fa-code text-3xl text-slate-300 mb-3 block" />
+                  <p className="text-base font-bold text-slate-800 mb-1">No UDFs uploaded</p>
+                  <p className="text-xs text-slate-500 mb-4">Upload a custom Java UDF JAR to transform records in your pipelines.</p>
+                  {canCreateUdfs && <Button variant="primary" onClick={() => setShowUpload(true)}>Upload UDF</Button>}
+                </div>
+              </div>
+            ) : (
+              <div id="library-udfs-split" className="flex flex-1 overflow-hidden flex-col md:flex-row">
+                <UdfMasterList jars={filteredUdfs} selectedId={selectedJar?.id} onSelectJar={setSelectedUdfId} searchQuery={udfQuery} onSearchChange={setUdfQuery} statusFilter={udfFilter} onStatusFilterChange={setUdfFilter} />
+                <main id="udf-detail-pane" className="flex-1 overflow-y-auto p-4 lg:p-6 flex flex-col gap-4 bg-surface-50">
+                  {selectedJar ? (
+                    <>
+                      <UdfDetailHeader jar={selectedJar} canDelete={canDeleteUdfs} isDeleting={false} onDelete={() => {}} onDownload={() => handleDownload(selectedJar)} />
+                      <div id="udf-detail-tabs-bar" className="flex items-center gap-6 border-b border-surface-200">
+                        <button id="udf-tab-methods" type="button" onClick={() => setUdfTab('methods')} className={`pb-2.5 text-xs font-medium border-b-2 transition-colors ${udfTab === 'methods' ? 'border-brand-600 text-brand-600 font-semibold' : 'border-transparent text-content-secondary hover:text-content-primary'}`}>Discovered Java Functions ({(selectedJar.functions || []).length})</button>
+                        <button id="udf-tab-deps" type="button" onClick={() => setUdfTab('deps')} className={`pb-2.5 text-xs font-medium border-b-2 transition-colors ${udfTab === 'deps' ? 'border-brand-600 text-brand-600 font-semibold' : 'border-transparent text-content-secondary hover:text-content-primary'}`}>Pipeline Dependencies ({selectedJar.pipelineCount ?? 0})</button>
+                      </div>
+                      {udfTab === 'methods' ? <UdfMethodsTable functions={selectedJar.functions} /> : <UdfDependencies jar={selectedJar} activeTab={udfTab} />}
+                    </>
+                  ) : <div id="udf-no-selection" className="p-8 text-center text-xs text-content-tertiary">Select a JAR artifact from the list to inspect functions.</div>}
+                </main>
+              </div>
+            )
           ) : (
             <div id="section-forbidden-udfs" className="flex-1 flex items-center justify-center p-6 bg-surface-50"><ForbiddenPage compact missingPermission="udf:view" title="Access Restricted" message="You don't have permission to view User Defined Functions." showHome={false} showBack={false} /></div>
           )

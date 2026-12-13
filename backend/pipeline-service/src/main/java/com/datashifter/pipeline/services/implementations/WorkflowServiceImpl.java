@@ -283,7 +283,10 @@ public class WorkflowServiceImpl implements WorkflowService {
 
     @Override
     @Transactional
-    public void delete(String id, boolean deletePipelines) {
+    @Tool(name = "deleteWorkflowWithPipelines", description = "Delete a workflow by ID and optionally delete its associated pipelines if it is not currently running or paused.")
+    public void delete(
+            @ToolParam(description = "The unique ID of the workflow to delete") String id,
+            @ToolParam(description = "Whether to also delete the pipelines belonging to this workflow") boolean deletePipelines) {
         Workflow workflow = findEntity(id);
         assertNotRunningOrPaused(workflow, "Cannot delete a running or paused workflow. Stop it first.");
         List<String> pipelineIds = deletePipelines
@@ -351,13 +354,19 @@ public class WorkflowServiceImpl implements WorkflowService {
 
     @Override
     @Transactional
-    public WorkflowResponse cloneWorkflow(String id) {
+    @Tool(description = "Clone an existing workflow by ID, creating a new copy with cloned nodes and edges.")
+    public WorkflowResponse cloneWorkflow(
+            @ToolParam(description = "The unique ID of the workflow to clone") String id) {
         return cloneHelper.cloneWorkflow(findEntity(id));
     }
 
     @Override
     @Transactional
-    public WorkflowResponse resolveEdgeDataValidation(String workflowId, String edgeId, boolean approve) {
+    @Tool(description = "Approve or reject a pending data validation gate on a workflow edge to continue or halt downstream execution.")
+    public WorkflowResponse resolveEdgeDataValidation(
+            @ToolParam(description = "The unique ID of the workflow") String workflowId,
+            @ToolParam(description = "The unique ID of the workflow edge awaiting data validation") String edgeId,
+            @ToolParam(description = "True to approve and continue execution, false to reject") boolean approve) {
         return executionHelper.resolveEdgeDataValidation(findEntity(workflowId), edgeId, approve);
     }
 

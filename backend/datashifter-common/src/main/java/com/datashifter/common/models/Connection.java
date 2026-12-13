@@ -63,6 +63,9 @@ public class Connection extends BaseEntity {
     @Column(name = "last_tested_at")
     private Instant lastTestedAt;
 
+    @Column(name = "last_latency_ms")
+    private Long lastLatencyMs;
+
     @Lob
     @Column(name = "last_error")
     private String lastError;

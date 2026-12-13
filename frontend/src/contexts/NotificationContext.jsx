@@ -14,7 +14,7 @@ export const NotificationProvider = ({ children }) => {
   const notify = useCallback(
     ({ type = 'info', title, message, duration = 4000, position = 'bottom-right' }) => {
       const id = Date.now() + Math.random().toString(36).substring(2, 9);
-      const safeMessage = typeof message === 'string' ? sanitizeErrorMessage(message, 500) : message;
+      const safeMessage = message;
       setNotifications((prev) => {
         const isDuplicate = prev.some((n) => n.message === safeMessage && n.type === type);
         if (isDuplicate) return prev;

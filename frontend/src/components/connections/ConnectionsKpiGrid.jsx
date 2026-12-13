@@ -4,6 +4,10 @@ export const ConnectionsKpiGrid = ({ connections = [], id = 'conn-kpi' }) => {
   const total = connections.length;
   const connected = connections.filter((c) => c.status === 'CONNECTED').length;
   const failed = connections.filter((c) => c.status === 'FAILED').length;
+  const testedWithLatency = connections.filter((c) => typeof c.lastLatencyMs === 'number');
+  const avgLatency = testedWithLatency.length > 0
+    ? `${Math.round(testedWithLatency.reduce((sum, c) => sum + c.lastLatencyMs, 0) / testedWithLatency.length)}ms`
+    : '—';
 
   const kpis = [
     {
@@ -37,7 +41,7 @@ export const ConnectionsKpiGrid = ({ connections = [], id = 'conn-kpi' }) => {
     {
       id: `${id}-latency`,
       label: 'Avg Query Latency',
-      value: '12ms',
+      value: avgLatency,
       color: 'text-sky-600',
       bg: 'bg-sky-50 text-sky-600 border-sky-100',
       icon: (

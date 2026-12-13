@@ -249,6 +249,17 @@ const PlanConfirmationCard = ({ plan, onConfirm, onReject, busyPlanId }) => {
 
 const parseLlmErrorDetails = (rawText) => {
   const raw = String(rawText || 'Unknown error');
+  if (
+    raw.includes('No LLM API keys are configured') ||
+    raw.includes('No LLM API keys or Ollama instances are configured')
+  ) {
+    return {
+      noKeysConfigured: true,
+      title: 'No LLM API keys configured',
+      attempts: [],
+      raw,
+    };
+  }
   const attemptsPrefix = 'All configured LLM keys/providers failed. Attempts:';
   const hasAttempts = raw.includes(attemptsPrefix);
 
@@ -317,6 +328,14 @@ const parseLlmErrorDetails = (rawText) => {
   if (hasAttempts) {
     const afterPrefix = raw.slice(raw.indexOf(attemptsPrefix) + attemptsPrefix.length).trim();
     const segments = afterPrefix.split(/\s+\|\s+/).filter(Boolean);
+    if (segments.length === 0 || segments.every((s) => s.trim().startsWith('Local Ollama'))) {
+      return {
+        noKeysConfigured: true,
+        title: 'No LLM API keys configured',
+        attempts: [],
+        raw,
+      };
+    }
     return {
       title: 'All configured LLM providers failed to respond',
       attempts: segments.map(parseSingleAttempt),
@@ -334,6 +353,57 @@ const parseLlmErrorDetails = (rawText) => {
 const BeetelErrorCard = ({ content, onRetry, sending }) => {
   const [showRaw, setShowRaw] = useState(false);
   const parsed = parseLlmErrorDetails(content);
+
+  if (parsed.noKeysConfigured) {
+    return (
+      <div style={{
+        border: '1px solid #FDE68A',
+        borderRadius: BORDER_RADIUS.lg,
+        background: '#FFFBEB',
+        padding: SPACING.md,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: SPACING.sm,
+        boxShadow: '0 2px 8px rgba(180, 83, 9, 0.06)',
+      }}>
+        <div style={{ ...FRSC, gap: '8px' }}>
+          <i className="fa-solid fa-key" style={{ color: '#B45309', fontSize: '14px' }} />
+          <span style={{ fontSize: FONT.size.xs, fontWeight: FONT.weight.semibold, color: '#92400E' }}>
+            {parsed.title}
+          </span>
+        </div>
+        <p style={{ margin: 0, fontSize: FONT.size.xs, color: '#78350F', lineHeight: 1.5 }}>
+          No LLM API keys are configured. Please configure your BYOK API key in{' '}
+          <a
+            href="/settings/api-keys"
+            style={{ color: '#B45309', fontWeight: FONT.weight.semibold, textDecoration: 'underline' }}
+          >
+            Settings &rarr; API Keys
+          </a>.
+        </p>
+        <div>
+          <a
+            href="/settings/api-keys"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 12px',
+              borderRadius: BORDER_RADIUS.md,
+              background: '#D97706',
+              color: '#fff',
+              fontSize: '12px',
+              fontWeight: FONT.weight.semibold,
+              textDecoration: 'none',
+            }}
+          >
+            <span>Configure API Keys</span>
+            <i className="fa-solid fa-arrow-right" style={{ fontSize: '10px' }} />
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{
@@ -717,7 +787,9 @@ const ShareConversationModal = ({
         {/* Member List */}
         <div style={{
           flex: 1,
+          minWidth: 0,
           overflowY: 'auto',
+          overflowX: 'hidden',
           padding: `${SPACING.xs} ${SPACING.lg}`,
           display: 'flex',
           flexDirection: 'column',
@@ -1535,7 +1607,9 @@ const BeetelChatWorkspace = ({
         onScroll={handleMessagesScroll}
         style={{
           flex: 1,
+          minWidth: 0,
           overflowY: 'auto',
+          overflowX: 'hidden',
           padding: SPACING.md,
           display: 'flex',
           flexDirection: 'column',

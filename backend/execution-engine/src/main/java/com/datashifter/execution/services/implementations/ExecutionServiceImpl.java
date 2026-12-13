@@ -19,6 +19,8 @@ import com.datashifter.execution.services.interfaces.ExecutionService;
 import com.datashifter.execution.strategies.transformers.UdfExecutionManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,9 +44,12 @@ public class ExecutionServiceImpl implements ExecutionService {
     private final ExecutionCheckpointHelper checkpointHelper;
     private final ExecutionBatchRunner batchRunner;
 
+    @Tool(description = "Execute a data migration or CDC pipeline by pipeline ID and execution log ID")
     @Override
     @Transactional
-    public void execute(String pipelineId, String executionLogId) {
+    public void execute(
+            @ToolParam(description = "The ID of the pipeline to execute") String pipelineId,
+            @ToolParam(description = "The ID of the execution log entry") String executionLogId) {
         log.info("=== Starting pipeline execution: {} ===", pipelineId);
         udfExecutionManager.clearCache();
 

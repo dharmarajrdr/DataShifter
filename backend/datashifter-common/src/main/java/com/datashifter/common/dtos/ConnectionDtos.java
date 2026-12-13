@@ -55,6 +55,7 @@ public class ConnectionDtos {
         private ConnectionStatus status;
         private Integer tableCount;
         private Instant lastTestedAt;
+        private Long lastLatencyMs;
         private String lastError;
         private Instant createdAt;
         @Builder.Default

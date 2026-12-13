@@ -18,7 +18,7 @@ export const PipelineCard = ({
     <div
       id={cardId}
       draggable
-      onClick={() => navigate(`/pipelines/${pipeline.id}/monitor`)}
+      onClick={() => navigate(pipeline.status === 'DRAFT' ? `/pipelines/new?draftId=${pipeline.id}` : `/pipelines/${pipeline.id}/monitor`)}
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = 'move';
         e.dataTransfer.setData('text/plain', pipeline.id);

@@ -3,6 +3,7 @@ import React from 'react';
 export const BeetelSessionSidebar = ({
   id = 'beetel-session-sidebar',
   sessions = [],
+  loading = false,
   selectedSessionId,
   selectedProvider = 'Anthropic Claude 3.5 Sonnet',
   onProviderChange = () => {},
@@ -19,7 +20,14 @@ export const BeetelSessionSidebar = ({
         </div>
 
         <div className="mt-3 flex flex-col gap-2 overflow-y-auto pr-0.5 flex-1 min-h-0">
-          {sessions.length === 0 ? (
+          {loading ? (
+            Array.from({ length: 5 }).map((_, idx) => (
+              <div key={idx} className="p-2.5 rounded-lg border border-slate-100 bg-slate-50/70 animate-pulse">
+                <div className="h-3.5 w-3/4 bg-slate-200 rounded mb-1.5" />
+                <div className="h-2.5 w-1/2 bg-slate-200/80 rounded" />
+              </div>
+            ))
+          ) : sessions.length === 0 ? (
             <div className="py-10 text-center text-xs text-slate-400">
               <i className="fa-regular fa-comments text-base mb-1 block text-slate-300" />
               <span>No conversations yet</span>

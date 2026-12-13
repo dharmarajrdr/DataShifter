@@ -1,5 +1,5 @@
 import React from 'react';
-import { PageHeader } from '../../components/common';
+import { BarLoader, PageHeader, SkeletonLoader } from '../../components/common';
 import CreateNamespaceModal from '../../components/pipeline/CreateNamespaceModal';
 import {
   WizardFooter, WizardStepBasics, WizardStepEntities,
@@ -25,8 +25,8 @@ export const PipelineWizardPage = () => {
 
   const stepContents = [
     <WizardStepBasics config={wiz.config} setConfig={wiz.setConfig} namespaces={wiz.namespaces} onCreateNamespace={() => wiz.setShowCreateNs(true)} errors={wiz.errors} />,
-    <WizardStepSource config={wiz.config} setConfig={wiz.setConfig} connections={wiz.connections} errors={wiz.errors} adapters={wiz.sourceAdapters} />,
-    <WizardStepTarget config={wiz.config} setConfig={wiz.setConfig} connections={wiz.connections} errors={wiz.errors} adapters={wiz.targetAdapters} />,
+    <WizardStepSource config={wiz.config} setConfig={wiz.setConfig} connections={wiz.connections} errors={wiz.errors} adapters={wiz.sourceAdapters} loading={wiz.loadingAdapters} />,
+    <WizardStepTarget config={wiz.config} setConfig={wiz.setConfig} connections={wiz.connections} errors={wiz.errors} adapters={wiz.targetAdapters} loading={wiz.loadingAdapters} />,
     <WizardStepEntities config={wiz.config} setConfig={wiz.setConfig} errors={wiz.errors} />,
     <WizardStepReview config={wiz.config} namespaces={wiz.namespaces} />,
   ];
@@ -38,11 +38,18 @@ export const PipelineWizardPage = () => {
         id="pipeline-wizard-container"
         className="wizard-container max-w-7xl w-full mx-auto bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col flex-1 my-2"
       >
+        {wiz.loading && <BarLoader />}
         <div className="w-3/4 mx-auto mb-3">
           <WizardStepIndicator id="pipeline-step-indicator" steps={WIZARD.steps} currentStep={wiz.step} />
         </div>
         <div id="pipeline-step-content" className="step-content-area flex-1 py-2 w-3/4 mr-auto text-left">
-          {stepContents[wiz.step]}
+          {wiz.loading ? (
+            <div className="space-y-4 py-2">
+              <SkeletonLoader variant="card" count={3} />
+            </div>
+          ) : (
+            stepContents[wiz.step]
+          )}
         </div>
         <WizardFooter
           id="pipeline-wizard-footer"

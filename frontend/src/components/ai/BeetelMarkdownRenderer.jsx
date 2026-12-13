@@ -7,7 +7,7 @@ import { parseBlocks } from './markdownBlockParser';
 export const splitCodeBlocks = (content) => {
   const normalized = String(content || '').replace(/\r\n/g, '\n');
   const segments = [];
-  const codeBlockRegex = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
+  const codeBlockRegex = /(`{3,})([a-zA-Z0-9_-]*)[ \t]*\n([\s\S]*?)\n?\1[ \t]*(?=\n|$)/g;
   let lastIndex = 0;
   let match;
 
@@ -17,8 +17,8 @@ export const splitCodeBlocks = (content) => {
     }
     segments.push({
       type: 'codeblock',
-      lang: match[1] || '',
-      code: match[2].replace(/\n$/, ''),
+      lang: match[2] || '',
+      code: match[3].replace(/\n$/, ''),
     });
     lastIndex = match.index + match[0].length;
   }
@@ -37,7 +37,7 @@ const BeetelMarkdownRenderer = ({ content, isUser = false }) => {
   const segments = splitCodeBlocks(content);
 
   return (
-    <div style={{ fontSize: FONT.size.sm, lineHeight: 1.55, wordBreak: 'break-word' }}>
+    <div style={{ fontSize: FONT.size.sm, lineHeight: 1.55, wordBreak: 'break-word', minWidth: 0, maxWidth: '100%', overflowX: 'hidden' }}>
       {segments.map((seg, idx) =>
         seg.type === 'codeblock' ? (
           seg.lang?.toLowerCase() === 'mermaid' ? (

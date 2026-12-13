@@ -188,7 +188,8 @@ public class ExecutionBatchRunner {
             }
         }
         try {
-            com.datashifter.adapter.sdk.AdapterConfig srcConfig = adapterExecutionManager.parseConfig(ctx.getPipeline().getSourceConfig());
+            com.datashifter.adapter.sdk.AdapterConfig srcConfig = enrichSourceAdapterConfig(
+                    adapterExecutionManager.parseConfig(ctx.getPipeline().getSourceConfig()), ctx);
             com.datashifter.adapter.sdk.DataReader srcReader = adapterExecutionManager.getReader(ctx.getPipeline().getSourceAdapterId(), srcConfig);
             List<com.datashifter.adapter.sdk.DataRecord> records = srcReader.readChunk(srcConfig, pt.getSourceTable(), pkColumn, lastPkValue, chunkSize);
             return adapterExecutionBridge.fromDataRecords(records);
@@ -203,7 +204,8 @@ public class ExecutionBatchRunner {
         final String srcAdapterCfg = ctx.getPipeline().getSourceConfig();
         return CompletableFuture.supplyAsync(() -> {
             try {
-                com.datashifter.adapter.sdk.AdapterConfig cfg = adapterExecutionManager.parseConfig(srcAdapterCfg);
+                com.datashifter.adapter.sdk.AdapterConfig cfg = enrichSourceAdapterConfig(
+                        adapterExecutionManager.parseConfig(srcAdapterCfg), ctx);
                 com.datashifter.adapter.sdk.DataReader r = adapterExecutionManager.getReader(srcAdapterId, cfg);
                 List<com.datashifter.adapter.sdk.DataRecord> recs = r.readChunk(cfg, pt.getSourceTable(), pkColumn, readAheadPk, nextChunkSize);
                 return adapterExecutionBridge.fromDataRecords(recs);
@@ -211,6 +213,24 @@ public class ExecutionBatchRunner {
                 throw new RuntimeException("Adapter read-ahead failed on " + pt.getSourceTable() + ": " + e.getMessage(), e);
             }
         });
+    }
+
+    private com.datashifter.adapter.sdk.AdapterConfig enrichSourceAdapterConfig(
+            com.datashifter.adapter.sdk.AdapterConfig cfg, ExecutionContext ctx) {
+        Object existingSchema = cfg.get("schemaName");
+        if ((existingSchema == null || existingSchema.toString().isBlank()) && ctx.getSourceConfig() != null) {
+            String fallbackSchema = ctx.getSourceConfig().getSchemaName();
+            if (fallbackSchema == null || fallbackSchema.isBlank()) {
+                fallbackSchema = ctx.getSourceConfig().getUsername();
+            }
+            if (fallbackSchema != null && !fallbackSchema.isBlank()) {
+                Map<String, Object> mutableProps = new java.util.HashMap<>(cfg.getProperties());
+                mutableProps.put("schemaName", fallbackSchema.toUpperCase());
+                mutableProps.put("schema", fallbackSchema.toUpperCase());
+                return new com.datashifter.adapter.sdk.AdapterConfig(mutableProps);
+            }
+        }
+        return cfg;
     }
 
     private List<Map<String, Object>> mapAndWriteTargets(ExecutionContext ctx, PipelineTable pt,
@@ -241,6 +261,11 @@ public class ExecutionBatchRunner {
 
             errorHandler.handleMappingErrors(ctx, pt, ttm, mappingResult, chunkNumber);
             List<Map<String, Object>> targetRecords = mappingResult.getTargetRecords();
+            if (!filteredRecords.isEmpty() && targetRecords.isEmpty()) {
+                throw new DatashifterException(
+                        "Column mapping produced 0 target records for " + ttc.getTargetTable()
+                        + " (configured mappings: " + (ttc.getColumnMappings() != null ? ttc.getColumnMappings().size() : 0) + ")");
+            }
             long tw1 = System.currentTimeMillis();
 
             WriteResult result;
@@ -251,6 +276,12 @@ public class ExecutionBatchRunner {
                     if (ctx.getTargetConfig().getHost() != null) enriched.put("host", ctx.getTargetConfig().getHost());
                     if (ctx.getTargetConfig().getDatabaseName() != null) enriched.put("databaseName", ctx.getTargetConfig().getDatabaseName());
                     if (ctx.getTargetConfig().getPassword() != null) enriched.put("password", ctx.getTargetConfig().getPassword());
+                    if (!enriched.containsKey("spannerMode") && System.getenv("DATASHIFTER_SPANNER_MODE") != null) {
+                        enriched.put("spannerMode", System.getenv("DATASHIFTER_SPANNER_MODE"));
+                    }
+                    if (!enriched.containsKey("emulatorHost") && System.getenv("SPANNER_EMULATOR_HOST") != null) {
+                        enriched.put("emulatorHost", System.getenv("SPANNER_EMULATOR_HOST"));
+                    }
                     adapterConfig = new com.datashifter.adapter.sdk.AdapterConfig(enriched);
                 }
                 com.datashifter.adapter.sdk.DataWriter writer = adapterExecutionManager.getWriter(ctx.getPipeline().getTargetAdapterId(), adapterConfig);
@@ -258,9 +289,26 @@ public class ExecutionBatchRunner {
                 com.datashifter.adapter.sdk.WriteResult sdkResult = adapterExecutionBridge.writeBatch(
                         writer, adapterConfig, ttc.getTargetTable(), targetRecords, sdkWriteMode, ttc.getPrimaryKeyColumn());
                 result = adapterExecutionBridge.toConnectorWriteResult(sdkResult);
+                if (!targetRecords.isEmpty() && result.getSuccessCount() == 0 && result.getFailureCount() == 0) {
+                    throw new DatashifterException("Target adapter wrote 0 rows for " + ttc.getTargetTable()
+                            + " (targetRecords=" + targetRecords.size() + ", firstRowCols=" + targetRecords.get(0).size() + ")");
+                }
             } catch (Exception ex) {
                 log.error("Target adapter write error on {}: {}", ttc.getTargetTable(), ex.getMessage(), ex);
-                throw new DatashifterException("Target adapter write failed on " + ttc.getTargetTable() + ": " + ex.getMessage(), ex);
+                if (Boolean.TRUE.equals(ctx.getPipeline().getIgnoreExceptions())) {
+                    result = WriteResult.builder()
+                            .totalRecords(targetRecords.size())
+                            .successCount(0)
+                            .failureCount(targetRecords.size())
+                            .failedRecords(List.of(WriteResult.FailedRecord.builder()
+                                    .record(targetRecords.isEmpty() ? Map.of() : targetRecords.get(0))
+                                    .errorMessage("Target adapter write failed on " + ttc.getTargetTable() + ": " + ex.getMessage())
+                                    .errorType(ex.getClass().getSimpleName())
+                                    .build()))
+                            .build();
+                } else {
+                    throw new DatashifterException("Target adapter write failed on " + ttc.getTargetTable() + ": " + ex.getMessage(), ex);
+                }
             }
             long tw2 = System.currentTimeMillis();
 

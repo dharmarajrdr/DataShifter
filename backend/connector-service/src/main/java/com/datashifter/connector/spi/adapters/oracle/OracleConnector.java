@@ -36,6 +36,13 @@ public class OracleConnector implements DatabaseConnector {
         return System.currentTimeMillis() - start;
     }
 
+    private String resolveSchema(ConnectionConfig config) {
+        if (config.getSchemaName() != null && !config.getSchemaName().isBlank()) {
+            return config.getSchemaName().toUpperCase();
+        }
+        return config.getUsername() != null ? config.getUsername().toUpperCase() : "";
+    }
+
     @Override
     public List<String> listTables(ConnectionConfig config) {
         List<String> tables = new ArrayList<>();
@@ -43,7 +50,7 @@ public class OracleConnector implements DatabaseConnector {
         int maxPoolSize = config.getMaxPoolSize() != null ? config.getMaxPoolSize() : 10;
         try (java.sql.Connection conn = poolManager.getConnection(config, maxPoolSize);
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, config.getSchemaName().toUpperCase());
+            ps.setString(1, resolveSchema(config));
             ResultSet rs = ps.executeQuery();
             while (rs.next()) {
                 tables.add(rs.getString("table_name"));
@@ -209,11 +216,13 @@ public class OracleConnector implements DatabaseConnector {
     public List<Map<String, Object>> readChunk(ConnectionConfig config, String tableName,
                                                 String pkColumn, String lastPkValue, int chunkSize) {
         List<Map<String, Object>> records = new ArrayList<>(chunkSize);
+        String schema = resolveSchema(config);
+        String qualifiedTable = schema.isEmpty() ? tableName : schema + "." + tableName;
         String sql = lastPkValue == null
-                ? String.format("SELECT * FROM %s.%s ORDER BY %s FETCH FIRST %d ROWS ONLY",
-                    config.getSchemaName(), tableName, pkColumn, chunkSize)
-                : String.format("SELECT * FROM %s.%s WHERE %s > ? ORDER BY %s FETCH FIRST %d ROWS ONLY",
-                    config.getSchemaName(), tableName, pkColumn, pkColumn, chunkSize);
+                ? String.format("SELECT * FROM %s ORDER BY %s FETCH FIRST %d ROWS ONLY",
+                    qualifiedTable, pkColumn, chunkSize)
+                : String.format("SELECT * FROM %s WHERE %s > ? ORDER BY %s FETCH FIRST %d ROWS ONLY",
+                    qualifiedTable, pkColumn, pkColumn, chunkSize);
         int maxPoolSize = config.getMaxPoolSize() != null ? config.getMaxPoolSize() : 10;
         try (java.sql.Connection conn = poolManager.getConnection(config, maxPoolSize);
              PreparedStatement ps = conn.prepareStatement(sql)) {

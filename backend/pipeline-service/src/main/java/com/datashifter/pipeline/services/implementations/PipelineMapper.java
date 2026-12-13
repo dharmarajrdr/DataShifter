@@ -108,6 +108,8 @@ public class PipelineMapper {
 
         return PipelineResponse.builder()
                 .id(e.getId()).name(e.getName()).description(e.getDescription())
+                .namespaceId(e.getNamespace() != null ? e.getNamespace().getId() : null)
+                .namespaceName(e.getNamespace() != null ? e.getNamespace().getName() : null)
                 .sourceConnectionId(e.getSourceConnectionId()).targetConnectionId(e.getTargetConnectionId())
                 .sourceAdapterId(e.getSourceAdapterId()).targetAdapterId(e.getTargetAdapterId())
                 .sourceConfig(e.getSourceConfig()).targetConfig(e.getTargetConfig())

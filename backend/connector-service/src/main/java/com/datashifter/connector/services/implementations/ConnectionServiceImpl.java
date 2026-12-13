@@ -184,6 +184,7 @@ public class ConnectionServiceImpl implements ConnectionService {
             entity.setStatus(ConnectionStatus.CONNECTED);
             entity.setTableCount(result.getTableCount());
             entity.setLastTestedAt(Instant.now());
+            entity.setLastLatencyMs(result.getLatencyMs());
             entity.setLastError(null);
             repository.save(entity);
             return result;
@@ -274,7 +275,7 @@ public class ConnectionServiceImpl implements ConnectionService {
                 .id(e.getId()).name(e.getName()).dbType(e.getDbType()).dbVersion(e.getDbVersion())
                 .host(e.getHost()).port(e.getPort()).databaseName(e.getDatabaseName())
                 .schemaName(e.getSchemaName()).status(e.getStatus()).tableCount(e.getTableCount())
-                .lastTestedAt(e.getLastTestedAt()).lastError(e.getLastError()).createdAt(e.getCreatedAt())
+                .lastTestedAt(e.getLastTestedAt()).lastLatencyMs(e.getLastLatencyMs()).lastError(e.getLastError()).createdAt(e.getCreatedAt())
                 .pipelineCount(pipelineCount)
                 .referencedPipelines(referencedPipelines)
                 .build();

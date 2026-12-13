@@ -160,6 +160,22 @@ public class SpannerWriter implements DataWriter {
                 }
                 return;
             }
+            if (spannerType.startsWith("NUMERIC")) {
+                mb.set(col).to(new java.math.BigDecimal(val.toString().trim()));
+                return;
+            }
+            if (spannerType.startsWith("BYTES")) {
+                if (val instanceof byte[] bytes) {
+                    mb.set(col).to(com.google.cloud.ByteArray.copyFrom(bytes));
+                } else {
+                    mb.set(col).to(com.google.cloud.ByteArray.copyFrom(val.toString()));
+                }
+                return;
+            }
+            if (spannerType.startsWith("JSON")) {
+                mb.set(col).to(com.google.cloud.spanner.Value.json(val.toString()));
+                return;
+            }
             if (spannerType.startsWith("STRING")) {
                 mb.set(col).to(val.toString());
                 return;

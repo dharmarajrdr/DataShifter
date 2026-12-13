@@ -24,6 +24,7 @@ public class PipelineDtos {
         private String targetAdapterId;
         private String sourceConfig;
         private String targetConfig;
+        private PipelineStatus status;
         private Integer chunkSize;
         private WriteMode defaultWriteMode;
         private Boolean ignoreExceptions;
@@ -49,10 +50,16 @@ public class PipelineDtos {
     public static class UpdatePipelineRequest {
         private String name;
         private String description;
+        private String namespaceId;
+        private String sourceConnectionId;
+        private String targetConnectionId;
         private String sourceAdapterId;
         private String targetAdapterId;
         private String sourceConfig;
         private String targetConfig;
+        private PipelineStatus status;
+        private List<PipelineTableRequest> tables;
+        private List<String> targetTables;
         private Integer chunkSize;
         private WriteMode defaultWriteMode;
         private Boolean ignoreExceptions;
@@ -90,6 +97,8 @@ public class PipelineDtos {
         private String id;
         private String name;
         private String description;
+        private String namespaceId;
+        private String namespaceName;
         private String sourceConnectionId;
         private String targetConnectionId;
         private String sourceAdapterId;
@@ -297,6 +306,7 @@ public class PipelineDtos {
         private String targetAdapterId;
         private String sourceConfig;
         private String targetConfig;
+        private PipelineStatus status;
         private Integer chunkSize;
         private WriteMode defaultWriteMode;
         private Boolean ignoreExceptions;

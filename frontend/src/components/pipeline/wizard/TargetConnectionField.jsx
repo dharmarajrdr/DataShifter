@@ -1,4 +1,5 @@
 import React from 'react';
+import SearchableSelect from '../../common/forms/SearchableSelect';
 
 /**
  * Filtered Connection selector for Relational & GCP targets (<= 100 lines).
@@ -26,18 +27,17 @@ export const TargetConnectionField = ({ id, adapter, config, setConfig, connecti
           {filtered.length} {labelText} connection{filtered.length === 1 ? '' : 's'} available
         </span>
       </div>
-      <select
-        id={`${id}-conn-select`}
-        className="w-full max-w-[320px] px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
-        style={{ borderColor: errors.target ? '#EF4444' : undefined }}
-        value={config.target || ''}
-        onChange={(e) => setConfig({ ...config, target: e.target.value })}
-      >
-        <option value="">{`Select ${labelText} target connection...`}</option>
-        {filtered.map((c) => (
-          <option key={c.id} value={c.id}>{c.name} ({c.dbType})</option>
-        ))}
-      </select>
+      <div className="max-w-[320px]">
+        <SearchableSelect
+          id={`${id}-conn-select`}
+          options={filtered.map((c) => ({ value: c.id, label: `${c.name} (${c.dbType})` }))}
+          value={config.target || ''}
+          onChange={(val) => setConfig({ ...config, target: val })}
+          placeholder={`Select ${labelText} target connection...`}
+          searchPlaceholder="Search connections..."
+          hasError={Boolean(errors.target)}
+        />
+      </div>
       {filtered.length === 0 && (
         <p className="text-[11px] text-amber-600">
           No {labelText} connections configured. Create one in Connections.
