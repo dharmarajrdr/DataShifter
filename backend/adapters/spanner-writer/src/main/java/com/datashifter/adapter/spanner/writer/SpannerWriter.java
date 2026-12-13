@@ -160,6 +160,10 @@ public class SpannerWriter implements DataWriter {
                 }
                 return;
             }
+            if (spannerType.startsWith("NUMERIC")) {
+                mb.set(col).to(new java.math.BigDecimal(val.toString().trim()));
+                return;
+            }
             if (spannerType.startsWith("BYTES")) {
                 if (val instanceof byte[] bytes) {
                     mb.set(col).to(com.google.cloud.ByteArray.copyFrom(bytes));
