@@ -29,3 +29,15 @@ export function formatAttachmentsForPrompt(attachments = []) {
     .map((att) => `Attached file: ${att.name}\n\`\`\`\n${att.content}\n\`\`\``)
     .join('\n\n');
 }
+
+export function parseUserMessageAttachments(content = '') {
+  const attachedFiles = [];
+  const stripped = String(content).replace(
+    /(?:^|\n\n)Attached file:\s*([^\n]+)\n```[\s\S]*?```/g,
+    (_, fileName) => {
+      attachedFiles.push(fileName.trim());
+      return '';
+    }
+  );
+  return { text: stripped.trim(), attachedFiles };
+}

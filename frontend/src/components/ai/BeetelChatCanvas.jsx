@@ -7,6 +7,7 @@ import {
   ALLOWED_ATTACHMENT_EXTENSIONS,
   validateAttachment,
   formatAttachmentsForPrompt,
+  parseUserMessageAttachments,
 } from '../../config/beetelAttachments';
 
 const renderAuditText = (t) => String(t || '').split(/(\*\*.*?\*\*)/g).map((p, i) => (p.startsWith('**') && p.endsWith('**') ? <strong key={i} className="font-semibold text-slate-800">{p.slice(2, -2)}</strong> : p));
@@ -99,11 +100,24 @@ export const BeetelChatCanvas = ({
               );
             }
             const isUser = m.role === 'USER';
+            const parsedUserMsg = isUser ? parseUserMessageAttachments(m.content) : null;
+            const displayContent = isUser ? parsedUserMsg.text : m.content;
+            const attachedFiles = isUser ? parsedUserMsg.attachedFiles : [];
             return (
               <div key={m.id || idx} className={`flex items-start gap-2.5 max-w-[85%] min-w-0 ${isUser ? 'ml-auto flex-row-reverse text-right' : 'mr-auto flex-row text-left'}`}>
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 select-none ${isUser ? 'bg-slate-300 text-slate-800' : 'bg-indigo-600 text-white'}`}>{isUser ? (m.senderInitials || userInitials) : <i className="fa-solid fa-robot text-xs" />}</div>
                 <div className={`min-w-0 max-w-full rounded-2xl p-3.5 text-xs leading-relaxed text-left ${isUser ? 'bg-indigo-50/80 border border-indigo-200 text-indigo-950 rounded-tr-xs' : 'bg-white border border-slate-200 text-slate-800 rounded-tl-xs shadow-xs'}`}>
-                  <BeetelMarkdownRenderer content={m.content} isUser={isUser} />
+                  {displayContent && <BeetelMarkdownRenderer content={displayContent} isUser={isUser} />}
+                  {attachedFiles.length > 0 && (
+                    <div className={`flex flex-wrap gap-1.5 ${displayContent ? 'mt-2 pt-2 border-t border-indigo-200/70' : ''}`}>
+                      {attachedFiles.map((fileName, fIdx) => (
+                        <span key={`${fileName}-${fIdx}`} className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-white/90 text-indigo-700 border border-indigo-200">
+                          <i className="fa-solid fa-file-code text-[10px]" />
+                          <span>{fileName}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   {m.plan && <BeetelPlanCard plan={m.plan} onConfirm={onConfirmPlan} onReject={onRejectPlan} />}
                 </div>
               </div>
