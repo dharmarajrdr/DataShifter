@@ -4,6 +4,7 @@ import { BeetelAgentHeader, BeetelChatCanvas, BeetelSessionSidebar, BeetelShareM
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { aiApi } from '../services/aiApi';
+import { formatAiError } from '../utils/aiErrorFormatter';
 
 const BeetelAgentPage = () => {
   const { sessionId } = useParams(), navigate = useNavigate(), notification = useNotification();
@@ -14,6 +15,7 @@ const BeetelAgentPage = () => {
   const [sending, setSending] = useState(false), [hasMore, setHasMore] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false), [showShareModal, setShowShareModal] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState('Anthropic Claude 3.5 Sonnet');
+  const [aiError, setAiError] = useState(null);
 
   const loadSessions = useCallback(async () => {
     setLoadingSessions(true);
@@ -69,12 +71,13 @@ const BeetelAgentPage = () => {
       } catch { notification.error('Could not initiate session'); return; }
     }
     setMessages(p => [...p, { id: 'u-' + Date.now(), role: 'USER', content: msg }]);
+    setAiError(null);
     setSending(true);
     try {
       const ast = (await aiApi.sendMessage({ sessionId: sid, message: msg }))?.data;
       if (ast) setMessages(p => [...p, ast]);
       setSessions(p => p.map(s => s.id === sid ? { ...s, preview: msg } : s));
-    } catch (e) { notification.error(e?.message || 'AI synthesis failed'); }
+    } catch (e) { setAiError(formatAiError(e?.message || 'AI synthesis failed')); }
     finally { setSending(false); }
   };
 
@@ -91,7 +94,7 @@ const BeetelAgentPage = () => {
       <BeetelAgentHeader className="shrink-0" engineLabel={selectedProvider.replace('Anthropic ', '').replace('OpenAI ', '').replace('Google ', '')} onNewSession={handleNewSession} onConfigureKeys={() => navigate('/settings/api-keys')} />
       <div className="w-full flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4">
         <BeetelSessionSidebar sessions={sessions} loading={loadingSessions} selectedSessionId={sessionId} selectedProvider={selectedProvider} onProviderChange={setSelectedProvider} onSelectSession={(id) => navigate(`/beetel/${id}`)} />
-        <BeetelChatCanvas session={activeSession} messages={messages} loading={loading || loadingSessions} sending={sending} hasMore={hasMore} loadingOlder={loadingOlder} onLoadOlder={handleLoadOlder} onShareClick={() => setShowShareModal(true)} onConfirmPlan={(id) => handlePlanDecision(id, true)} onRejectPlan={(id) => handlePlanDecision(id, false)} onSendMessage={handleSendMessage} onAttachmentError={(msg) => notification.error(msg)} />
+        <BeetelChatCanvas session={activeSession} messages={messages} loading={loading || loadingSessions} sending={sending} hasMore={hasMore} loadingOlder={loadingOlder} onLoadOlder={handleLoadOlder} onShareClick={() => setShowShareModal(true)} onConfirmPlan={(id) => handlePlanDecision(id, true)} onRejectPlan={(id) => handlePlanDecision(id, false)} onSendMessage={handleSendMessage} onAttachmentError={(msg) => notification.error(msg)} aiError={aiError} onDismissError={() => setAiError(null)} />
       </div>
       <BeetelShareModal isOpen={showShareModal} session={activeSession} currentUser={currentUser} onClose={() => setShowShareModal(false)} onSessionUpdated={(upd) => { setActiveSession(upd); setSessions(p => p.map(s => s.id === upd.id ? upd : s)); }} />
     </div>

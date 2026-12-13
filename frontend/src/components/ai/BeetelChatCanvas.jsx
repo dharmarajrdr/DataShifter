@@ -3,6 +3,7 @@ import { BarLoader, SkeletonLoader } from '../common';
 import BeetelPlanCard from './BeetelPlanCard';
 import BeetelCanvasHeader from './BeetelCanvasHeader';
 import BeetelMarkdownRenderer from './BeetelMarkdownRenderer';
+import { formatAiError } from '../../utils/aiErrorFormatter';
 import {
   ALLOWED_ATTACHMENT_EXTENSIONS,
   validateAttachment,
@@ -14,7 +15,7 @@ const renderAuditText = (t) => String(t || '').split(/(\*\*.*?\*\*)/g).map((p, i
 
 export const BeetelChatCanvas = ({
   session, messages = [], loading = false, sending = false, userInitials = 'DR',
-  hasMore = false, loadingOlder = false, onLoadOlder, onShareClick, onConfirmPlan, onRejectPlan, onSendMessage, onAttachmentError,
+  hasMore = false, loadingOlder = false, onLoadOlder, onShareClick, onConfirmPlan, onRejectPlan, onSendMessage, onAttachmentError, aiError = null, onDismissError,
 }) => {
   const [inputText, setInputText] = useState('');
   const [attachments, setAttachments] = useState([]);
@@ -99,6 +100,18 @@ export const BeetelChatCanvas = ({
                 </div>
               );
             }
+            if (m.role === 'ERROR') {
+              const err = formatAiError(m.content);
+              return (
+                <div key={m.id || idx} className="w-full max-w-[85%] mr-auto px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 flex items-start gap-2.5 text-xs shadow-2xs">
+                  <i className="fa-solid fa-circle-exclamation text-rose-500 mt-0.5 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-semibold text-rose-800">{err.title}</div>
+                    <div className="text-rose-700 mt-0.5 leading-relaxed break-words">{err.message}</div>
+                  </div>
+                </div>
+              );
+            }
             const isUser = m.role === 'USER';
             const parsedUserMsg = isUser ? parseUserMessageAttachments(m.content) : null;
             const displayContent = isUser ? parsedUserMsg.text : m.content;
@@ -132,6 +145,20 @@ export const BeetelChatCanvas = ({
         )}
         <div ref={endRef} />
       </div>
+      {aiError && (
+        <div className="mx-3.5 mt-2 mb-1 px-3.5 py-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 flex items-start gap-2.5 text-xs shrink-0">
+          <i className="fa-solid fa-circle-exclamation text-rose-500 mt-0.5 shrink-0" />
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold text-rose-800">{aiError.title}</div>
+            <div className="text-rose-700 mt-0.5 leading-relaxed break-words">{aiError.message}</div>
+          </div>
+          {onDismissError && (
+            <button type="button" onClick={onDismissError} className="text-rose-400 hover:text-rose-700 shrink-0" title="Dismiss">
+              <i className="fa-solid fa-xmark" />
+            </button>
+          )}
+        </div>
+      )}
       {attachments.length > 0 && (
         <div className="px-3.5 pt-2.5 pb-1 border-t border-slate-100 bg-slate-50/70 flex flex-wrap gap-1.5">
           {attachments.map((att, idx) => (
