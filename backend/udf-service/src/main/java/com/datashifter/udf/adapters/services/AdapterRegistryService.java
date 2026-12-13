@@ -14,6 +14,8 @@ import com.datashifter.udf.adapters.storage.AdapterArtifactStorage;
 import com.datashifter.udf.adapters.validation.AdapterArtifactValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
@@ -111,7 +113,11 @@ public class AdapterRegistryService {
     }
 
     @Transactional(readOnly = true)
-    public List<AdapterResponse> getAllAvailable(AdapterType type, AdapterMode mode, String category) {
+    @Tool(description = "List all available adapters (built-in, custom, and purchased) in the current organization, optionally filtered by type, mode, or category.")
+    public List<AdapterResponse> getAllAvailable(
+            @ToolParam(description = "Optional adapter type filter (e.g., SOURCE, SINK)", required = false) AdapterType type,
+            @ToolParam(description = "Optional adapter mode filter (e.g., BATCH, STREAMING, BOTH)", required = false) AdapterMode mode,
+            @ToolParam(description = "Optional category filter", required = false) String category) {
         String orgId = UserContext.getCurrentOrgId();
         if (orgId == null || orgId.isBlank()) {
             return List.of();
@@ -147,7 +153,9 @@ public class AdapterRegistryService {
     }
 
     @Transactional(readOnly = true)
-    public AdapterResponse getById(String id) {
+    @Tool(description = "Get details of an adapter by its unique ID.")
+    public AdapterResponse getById(
+            @ToolParam(description = "The unique ID of the adapter") String id) {
         AdapterDefinition entity = repository.findById(id)
                 .orElseThrow(() -> new DatashifterException("Adapter not found with id: " + id));
 
@@ -157,7 +165,9 @@ public class AdapterRegistryService {
     }
 
     @Transactional(readOnly = true)
-    public AdapterResponse getByKey(String adapterKey) {
+    @Tool(description = "Get details of an adapter by its unique adapter key.")
+    public AdapterResponse getByKey(
+            @ToolParam(description = "The unique key of the adapter") String adapterKey) {
         String orgId = UserContext.getCurrentOrgId();
         AdapterDefinition entity = null;
         if (orgId != null && !orgId.isBlank()) {
@@ -174,7 +184,9 @@ public class AdapterRegistryService {
     }
 
     @Transactional
-    public void deleteAdapter(String id) {
+    @Tool(description = "Delete a custom adapter by its unique ID if it is not a built-in official adapter and not referenced by any pipeline.")
+    public void deleteAdapter(
+            @ToolParam(description = "The unique ID of the adapter to delete") String id) {
         String orgId = requireContext(UserContext.getCurrentOrgId(), "organization");
         AdapterDefinition entity = repository.findById(id)
                 .orElseThrow(() -> new DatashifterException("Adapter not found with id: " + id));

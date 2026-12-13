@@ -126,7 +126,9 @@ public class UdfRegistryService {
     }
 
     @Transactional(readOnly = true)
-    public UdfResponse getById(String id) {
+    @Tool(description = "Get details of a registered User-Defined Function (UDF) by its unique ID.")
+    public UdfResponse getById(
+            @ToolParam(description = "The unique ID of the UDF") String id) {
         UdfDefinition entity = findEntity(id);
         return toResponse(entity, fetchReferenceCounts().get(entity.getName()));
     }

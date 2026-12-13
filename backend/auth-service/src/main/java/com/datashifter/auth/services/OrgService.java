@@ -7,6 +7,8 @@ import com.datashifter.common.exceptions.ResourceNotFoundException;
 import com.datashifter.common.models.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -72,7 +74,9 @@ public class OrgService {
     }
 
     @Transactional(readOnly = true)
-    public OrgResponse getOrg(String orgId) {
+    @Tool(description = "Get organization details by ID")
+    public OrgResponse getOrg(
+            @ToolParam(description = "Organization ID") String orgId) {
         Organization org = orgRepository.findById(orgId)
                 .orElseThrow(() -> new ResourceNotFoundException("Organization", orgId));
         long memberCount = userRepository.countByOrganization_IdAndIsActiveTrue(orgId);
@@ -84,7 +88,9 @@ public class OrgService {
     }
 
     @Transactional(readOnly = true)
-    public OrgQuotasResponse getOrgQuotas(String orgId) {
+    @Tool(description = "Get resource quotas and usage for an organization")
+    public OrgQuotasResponse getOrgQuotas(
+            @ToolParam(description = "Organization ID") String orgId) {
         var limits = limitChecker != null ? limitChecker.getLimits(orgId) : com.datashifter.common.services.SubscriptionLimitChecker.PlanLimits.FREE_TIER;
         boolean hasOrg = orgId != null && !orgId.isBlank();
         long pipelinesCount = (hasOrg && commonPipelineRepository != null) ? commonPipelineRepository.countByOrgId(orgId) : 0L;
@@ -183,7 +189,10 @@ public class OrgService {
     }
 
     @Transactional
-    public OrgResponse updateOrg(String orgId, UpdateOrgRequest request) {
+    @Tool(description = "Update organization settings")
+    public OrgResponse updateOrg(
+            @ToolParam(description = "Organization ID") String orgId,
+            @ToolParam(description = "Updated organization details") UpdateOrgRequest request) {
         Organization org = orgRepository.findById(orgId)
                 .orElseThrow(() -> new ResourceNotFoundException("Organization", orgId));
         if (request.getName() != null && !request.getName().trim().isEmpty()) {
@@ -197,7 +206,9 @@ public class OrgService {
     }
 
     @Transactional(readOnly = true)
-    public List<UserResponse> getMembers(String orgId) {
+    @Tool(description = "List all members of an organization")
+    public List<UserResponse> getMembers(
+            @ToolParam(description = "Organization ID") String orgId) {
         return userRepository.findByOrganization_IdAndIsActiveTrue(orgId).stream()
                 .map(this::toUserResponse)
                 .toList();
@@ -208,7 +219,13 @@ public class OrgService {
      * plus the current user if not already in the result set.
      */
     @Transactional(readOnly = true)
-    public MembersPageResponse searchMembers(String orgId, String currentUserId, String search, int page, int size) {
+    @Tool(description = "Search organization members with pagination")
+    public MembersPageResponse searchMembers(
+            @ToolParam(description = "Organization ID") String orgId,
+            @ToolParam(description = "Current user ID") String currentUserId,
+            @ToolParam(description = "Search query string") String search,
+            @ToolParam(description = "Zero-based page number") int page,
+            @ToolParam(description = "Page size") int size) {
         String searchTerm = (search == null || search.isBlank()) ? "" : search.trim();
 
         var pageable = org.springframework.data.domain.PageRequest.of(page, size);
@@ -239,7 +256,10 @@ public class OrgService {
     }
 
     @Transactional
-    public void updateMember(String userId, SetUserPermissionsRequest request) {
+    @Tool(description = "Update a member's role or permissions")
+    public void updateMember(
+            @ToolParam(description = "Member user ID") String userId,
+            @ToolParam(description = "Updated role and permissions") SetUserPermissionsRequest request) {
         AppUser user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", userId));
 
@@ -269,7 +289,11 @@ public class OrgService {
     }
 
     @Transactional
-    public void removeMember(String orgId, String callerUserId, String userId) {
+    @Tool(description = "Remove a member from an organization")
+    public void removeMember(
+            @ToolParam(description = "Organization ID") String orgId,
+            @ToolParam(description = "User ID of the caller performing the removal") String callerUserId,
+            @ToolParam(description = "User ID of the member to remove") String userId) {
         if (userId.equals(callerUserId)) {
             throw new IllegalArgumentException("You cannot remove yourself from the organization");
         }
@@ -293,7 +317,9 @@ public class OrgService {
     }
 
     @Transactional
-    public void deactivateMember(String userId) {
+    @Tool(description = "Deactivate an organization member")
+    public void deactivateMember(
+            @ToolParam(description = "Member user ID") String userId) {
         AppUser user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", userId));
         user.setIsActive(false);

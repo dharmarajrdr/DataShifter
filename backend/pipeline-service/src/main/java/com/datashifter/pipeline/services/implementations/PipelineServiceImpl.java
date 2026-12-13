@@ -403,7 +403,9 @@ public class PipelineServiceImpl implements PipelineService {
 
     @Override
     @Transactional
-    public PipelineRollbackResultDto rollbackImport(PipelineRollbackRequest rollbackRequest) {
+    @Tool(description = "Rollback a previously imported pipeline and any newly created connections using the rollback request.")
+    public PipelineRollbackResultDto rollbackImport(
+            @ToolParam(description = "Rollback request containing pipelineId and created connection IDs to remove") PipelineRollbackRequest rollbackRequest) {
         return pipelineImportExportHelper.rollbackImport(rollbackRequest);
     }
 }

@@ -9,6 +9,8 @@ import com.datashifter.common.models.*;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,19 +26,26 @@ public class RoleService {
     private final EntityManager entityManager;
 
     @Transactional(readOnly = true)
-    public List<RoleResponse> getAllByOrg(String orgId) {
+    @Tool(description = "List all roles in an organization")
+    public List<RoleResponse> getAllByOrg(
+            @ToolParam(description = "Organization ID") String orgId) {
         return roleRepository.findByOrgId(orgId).stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
-    public RoleResponse getById(String id) {
+    @Tool(description = "Get a role by ID")
+    public RoleResponse getById(
+            @ToolParam(description = "Role ID") String id) {
         Role role = roleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Role", id));
         return toResponse(role);
     }
 
     @Transactional
-    public RoleResponse create(String orgId, CreateRoleRequest request) {
+    @Tool(description = "Create a new role in an organization")
+    public RoleResponse create(
+            @ToolParam(description = "Organization ID") String orgId,
+            @ToolParam(description = "Role creation details") CreateRoleRequest request) {
         if (request.getName() != null && Permissions.AGENT_ROLE_NAME.equalsIgnoreCase(request.getName().trim())) {
             throw new DatashifterException("Role name 'Agent' is reserved for the system AI Agent");
         }
@@ -64,7 +73,10 @@ public class RoleService {
     }
 
     @Transactional
-    public RoleResponse update(String id, UpdateRoleRequest request) {
+    @Tool(description = "Update an existing role's name, description, or permissions")
+    public RoleResponse update(
+            @ToolParam(description = "Role ID") String id,
+            @ToolParam(description = "Updated role details") UpdateRoleRequest request) {
         Role role = roleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Role", id));
 
@@ -99,7 +111,9 @@ public class RoleService {
     }
 
     @Transactional
-    public void delete(String id) {
+    @Tool(description = "Delete a role by ID")
+    public void delete(
+            @ToolParam(description = "Role ID") String id) {
         Role role = roleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Role", id));
         if (role.getIsSystem()) throw new DatashifterException("Cannot delete system role: " + role.getName());

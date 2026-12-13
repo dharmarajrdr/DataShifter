@@ -9,6 +9,8 @@ import com.datashifter.pipeline.repositories.PipelineRepository;
 import com.datashifter.pipeline.services.interfaces.CdcCheckpointService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +28,9 @@ public class CdcCheckpointServiceImpl implements CdcCheckpointService {
 
     @Override
     @Transactional(readOnly = true)
-    public CdcCheckpointResponse getCheckpoint(String pipelineId) {
+    @Tool(description = "Get the current CDC (Change Data Capture) checkpoint position (SCN, LSN, binlog file, offset) for a pipeline.")
+    public CdcCheckpointResponse getCheckpoint(
+            @ToolParam(description = "The unique ID of the pipeline") String pipelineId) {
         assertPipelineExists(pipelineId);
         return checkpointRepository.findByPipelineId(pipelineId)
                 .map(this::toResponse)
@@ -35,7 +39,10 @@ public class CdcCheckpointServiceImpl implements CdcCheckpointService {
 
     @Override
     @Transactional
-    public CdcCheckpointResponse resetCheckpoint(String pipelineId, ResetCdcCheckpointRequest request) {
+    @Tool(description = "Reset the CDC checkpoint for a pipeline to a specific SCN, LSN, or binlog file/offset, or clear it if no target is provided.")
+    public CdcCheckpointResponse resetCheckpoint(
+            @ToolParam(description = "The unique ID of the pipeline") String pipelineId,
+            @ToolParam(description = "Target CDC checkpoint coordinates (targetScn, targetLsn, targetSourceFile, targetFileOffset)") ResetCdcCheckpointRequest request) {
         assertPipelineExists(pipelineId);
 
         boolean hasTarget = request != null && (
@@ -96,7 +103,9 @@ public class CdcCheckpointServiceImpl implements CdcCheckpointService {
 
     @Override
     @Transactional
-    public void clearCheckpoint(String pipelineId) {
+    @Tool(description = "Clear the CDC checkpoint and invalidate cached CDC state for a pipeline.")
+    public void clearCheckpoint(
+            @ToolParam(description = "The unique ID of the pipeline") String pipelineId) {
         assertPipelineExists(pipelineId);
         checkpointRepository.deleteByPipelineId(pipelineId);
         redisTemplate.delete("cdc:checkpoint:" + pipelineId);
