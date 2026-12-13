@@ -193,7 +193,7 @@ case "$1" in
       exit 1
     fi
     # TODO: Remove following line later
-    "$SCRIPT_DIR/scripts/init-spanner-emulator.sh"
+    "$BACKEND_DIR/scripts/init-spanner-emulator.sh"
     start_frontend
     printf "${GREEN}✓ All services started.${NC}\n"
     print_status
@@ -210,14 +210,14 @@ case "$1" in
     stop_frontend
     docker compose up -d --force-recreate >/dev/null 2>&1
     # TODO: Remove following line later
-    "$SCRIPT_DIR/scripts/init-spanner-emulator.sh"
+    "$BACKEND_DIR/scripts/init-spanner-emulator.sh"
     start_frontend
     printf "${GREEN}✓ All services restarted.${NC}\n"
     print_status
     ;;
   restart-modified)
     require_docker
-    REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+    REPO_ROOT="$(cd "$BACKEND_DIR/.." && pwd)"
     ALL_BACKEND_SERVICES="ai-service auth-service connector-service execution-engine gateway-service monitor-service notification-service payment-service pipeline-service udf-service"
     SERVICES_TO_REBUILD=""
     RESTART_FRONTEND=false
@@ -261,7 +261,7 @@ case "$1" in
       printf "${CYAN}Rebuilding & restarting modified backend services: ${BOLD}$SERVICES_TO_REBUILD${NC}\n"
       docker compose up -d --build $SERVICES_TO_REBUILD
       if echo "$SERVICES_TO_REBUILD" | grep -q "spanner-emulator"; then
-        "$SCRIPT_DIR/scripts/init-spanner-emulator.sh"
+        "$BACKEND_DIR/scripts/init-spanner-emulator.sh"
       fi
     fi
 

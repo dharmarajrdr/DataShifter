@@ -9,11 +9,12 @@ export const WizardStepReview = ({
   namespaces = [],
 }) => {
   const ns = namespaces.find((n) => n.id === config.namespaceId)?.name || 'Default';
-  const pairs = config.entityPairs?.length ? config.entityPairs : [];
+  const pairs = config.entityPairs?.filter((p) => p.sourceEntity || p.targetEntity) || [];
+  const isCdc = ['oracle-trail', 'oracle-gg-reader', 'postgres-wal', 'postgres-wal-reader'].includes(config.sourceAdapter);
 
   return (
-    <div id={id} className="wizard-step-review-panel w-full py-2">
-      <div id={`${id}-header`} className="mb-4">
+    <div id={id} className="wizard-step-review-panel w-full py-2 space-y-4">
+      <div id={`${id}-header`}>
         <h3 id={`${id}-title`} className="text-base font-semibold text-slate-900">
           Review Pipeline Architecture
         </h3>
@@ -22,53 +23,70 @@ export const WizardStepReview = ({
         </p>
       </div>
 
-      <div id={`${id}-grid`} className="grid grid-cols-2 gap-3 mb-3">
-        {/* Box 1: Basics */}
-        <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-1.5 text-xs">
-          <div className="font-semibold text-slate-800 flex items-center gap-1.5 text-[11px] uppercase tracking-wider mb-2">
-            <i className="fa-solid fa-circle-info text-indigo-600" /> Pipeline Basics
+      {/* Summary Banner */}
+      <div className="p-4 bg-white border border-slate-200 rounded-xl space-y-3">
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <div className="text-sm font-bold text-slate-900">{config.name || 'Untitled Pipeline'}</div>
+            {config.description && <p className="text-xs text-slate-500 mt-0.5">{config.description}</p>}
           </div>
-          <div className="flex justify-between"><span className="text-slate-500">Name:</span> <span className="font-medium text-slate-900">{config.name || 'Untitled'}</span></div>
-          <div className="flex justify-between"><span className="text-slate-500">Namespace:</span> <span className="font-medium text-indigo-600">{ns}</span></div>
-          <div className="flex justify-between"><span className="text-slate-500">Description:</span> <span className="text-slate-600 truncate max-w-[140px]">{config.description || 'None'}</span></div>
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              {ns}
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+              {isCdc ? 'CDC' : 'BATCH'}
+            </span>
+          </div>
         </div>
 
-        {/* Box 2: Source Adapter */}
-        <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-1.5 text-xs">
-          <div className="font-semibold text-slate-800 flex items-center gap-1.5 text-[11px] uppercase tracking-wider mb-2">
-            <i className="fa-solid fa-server text-rose-600" /> Source Adapter
+        {/* Source -> Target Flow */}
+        <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-2.5 items-center pt-2 border-t border-slate-100 text-xs">
+          <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Source Adapter</div>
+            <div className="font-semibold text-slate-800 mt-0.5">{config.sourceAdapter || '—'}</div>
           </div>
-          <div className="flex justify-between"><span className="text-slate-500">Type:</span> <span className="font-medium text-slate-900">{config.sourceAdapter || 'oracle-trail'}</span></div>
-          <div className="flex justify-between"><span className="text-slate-500">Path:</span> <span className="font-mono text-[11px] text-slate-700">{config.cdcDirectoryPath || 'Standard'}</span></div>
-          <div className="flex justify-between"><span className="text-slate-500">Pattern:</span> <span className="font-mono text-[11px] text-slate-700">{config.cdcFilePattern || 'aa.*'}</span></div>
+          <div className="hidden sm:flex items-center justify-center text-indigo-500 px-1">
+            <i className="fa-solid fa-arrow-right" />
+          </div>
+          <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Target Adapter</div>
+            <div className="font-semibold text-slate-800 mt-0.5">{config.targetAdapter || '—'}</div>
+          </div>
         </div>
+      </div>
 
-        {/* Box 3: Target Destination */}
-        <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-1.5 text-xs">
-          <div className="font-semibold text-slate-800 flex items-center gap-1.5 text-[11px] uppercase tracking-wider mb-2">
-            <i className="fa-solid fa-cloud text-amber-600" /> Target Destination
-          </div>
-          <div className="flex justify-between"><span className="text-slate-500">Type:</span> <span className="font-medium text-slate-900">{config.targetAdapter || 's3-writer'}</span></div>
-          <div className="flex justify-between"><span className="text-slate-500">Location:</span> <span className="font-mono text-[11px] text-slate-700">{config.s3Bucket || config.kafkaTopic || 'Standard'}</span></div>
-          <div className="flex justify-between"><span className="text-slate-500">Region:</span> <span className="text-slate-700">{config.s3Region || 'us-east-1'}</span></div>
+      {/* Table Mappings */}
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            Table Mappings ({pairs.length})
+          </span>
         </div>
-
-        {/* Box 4: Execution Plan */}
-        <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-1.5 text-xs">
-          <div className="font-semibold text-slate-800 flex items-center gap-1.5 text-[11px] uppercase tracking-wider mb-2">
-            <i className="fa-solid fa-list-ol text-emerald-600" /> Execution Plan
-          </div>
-          {pairs.length === 0 ? (
-            <div className="text-slate-400 italic text-[11px]">No entity pairs configured</div>
-          ) : (
-            pairs.map((p, i) => (
-              <div key={i} className="flex justify-between font-mono text-[11px]">
-                <span className="text-slate-500">#{i + 1} {p.sourceEntity || '(Pending)'}</span>
-                <span className="text-indigo-600">&rarr; {p.targetEntity || '(Pending)'}</span>
-              </div>
-            ))
-          )}
-        </div>
+        {pairs.length === 0 ? (
+          <div className="p-4 text-xs text-slate-400 italic text-center">No table mappings configured</div>
+        ) : (
+          <table className="w-full text-xs text-left">
+            <thead className="bg-slate-50/60 text-[11px] text-slate-500 border-b border-slate-200">
+              <tr>
+                <th className="px-4 py-2 font-semibold w-12">#</th>
+                <th className="px-4 py-2 font-semibold">Source Table</th>
+                <th className="px-4 py-2 font-semibold w-8"></th>
+                <th className="px-4 py-2 font-semibold">Target Table</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+              {pairs.map((p, i) => (
+                <tr key={i} className="hover:bg-slate-50/70">
+                  <td className="px-4 py-2 text-slate-400">{i + 1}</td>
+                  <td className="px-4 py-2 text-slate-800 font-medium">{p.sourceEntity || '—'}</td>
+                  <td className="px-4 py-2 text-indigo-500 text-center">&rarr;</td>
+                  <td className="px-4 py-2 text-indigo-700 font-medium">{p.targetEntity || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );
