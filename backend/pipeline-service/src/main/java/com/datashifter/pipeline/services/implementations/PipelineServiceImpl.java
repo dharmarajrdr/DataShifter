@@ -211,18 +211,21 @@ public class PipelineServiceImpl implements PipelineService {
         if (req.getStatus() != null && entity.getStatus() == PipelineStatus.DRAFT) {
             entity.setStatus(req.getStatus());
         }
-        if (req.getTables() != null && !req.getTables().isEmpty() && entity.getPipelineTables().isEmpty()) {
-            for (PipelineTableRequest tReq : req.getTables()) {
+        if (req.getTables() != null && !req.getTables().isEmpty() && entity.getStatus() == PipelineStatus.DRAFT) {
+            entity.getPipelineTables().clear();
+            List<String> targetTableNames = req.getTargetTables() != null ? req.getTargetTables() : List.of();
+            for (int i = 0; i < req.getTables().size(); i++) {
+                PipelineTableRequest tReq = req.getTables().get(i);
                 PipelineTable pt = PipelineTable.builder()
                         .pipeline(entity)
                         .sourceTable(tReq.getSourceTable())
                         .sourceSchemaSql(tReq.getSourceSchemaSql())
                         .executionOrder(tReq.getExecutionOrder())
                         .build();
-                if (tReq.getTargetTable() != null && !tReq.getTargetTable().isBlank()) {
+                if (i < targetTableNames.size() && targetTableNames.get(i) != null && !targetTableNames.get(i).isBlank()) {
                     TargetTableMapping ttm = TargetTableMapping.builder()
                             .pipelineTable(pt)
-                            .targetTable(tReq.getTargetTable())
+                            .targetTable(targetTableNames.get(i))
                             .writeMode(entity.getDefaultWriteMode())
                             .build();
                     pt.getTargetTableMappings().add(ttm);

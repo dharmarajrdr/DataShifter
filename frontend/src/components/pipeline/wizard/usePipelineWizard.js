@@ -59,7 +59,7 @@ export const usePipelineWizard = () => {
           cdcDirectoryPath: d.cdcDirectoryPath || p.cdcDirectoryPath,
           cdcFilePattern: d.cdcFilePattern || p.cdcFilePattern,
           entityPairs: Array.isArray(d.tables) && d.tables.length > 0
-            ? d.tables.map((t) => ({ sourceEntity: t.sourceTable || '', targetEntity: t.targetTable || '', sourceSchemaSql: t.sourceSchemaSql || '' }))
+            ? d.tables.map((t) => ({ sourceEntity: t.sourceTable || '', targetEntity: t.targetMappings?.[0]?.targetTable || t.targetTable || '', sourceSchemaSql: t.sourceSchemaSql || '' }))
             : p.entityPairs,
         }));
       }).catch(() => {});
