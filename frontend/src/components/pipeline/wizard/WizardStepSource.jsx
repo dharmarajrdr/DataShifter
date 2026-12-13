@@ -1,6 +1,4 @@
-import React from 'react';
 import AdapterSelectDropdown from './AdapterSelectDropdown';
-import { SOURCE_ADAPTER_LIST } from './adapterConstants';
 import WizardSourceFields from './WizardSourceFields';
 
 /**
@@ -14,8 +12,8 @@ export const WizardStepSource = ({
   errors = {},
   adapters,
 }) => {
-  const adapterList = adapters && adapters.length > 0 ? adapters : SOURCE_ADAPTER_LIST;
-  const selectedAdapter = config.sourceAdapter || adapterList[0]?.id || 'postgres-reader';
+  const adapterList = Array.isArray(adapters) ? adapters : [];
+  const selectedAdapter = config.sourceAdapter || adapterList[0]?.id || '';
 
   const handleSelectAdapter = (adapterId) => {
     const isCdc = adapterId === 'oracle-trail' || adapterId === 'oracle-gg-reader' || adapterId === 'postgres-wal' || adapterId === 'postgres-wal-reader';

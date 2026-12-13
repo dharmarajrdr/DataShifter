@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import { adapterApi } from '../../../services/adapterApi';
 import { marketplaceApi } from '../../../services/marketplaceApi';
 import {
-  DEFAULT_INSTALLED_SOURCES,
-  DEFAULT_INSTALLED_TARGETS,
   formatAdapterForDropdown,
 } from './adapterConstants';
 
@@ -11,8 +9,8 @@ import {
  * Hook to dynamically load installed source and target adapters (<= 100 lines).
  */
 export const useInstalledAdapters = (config, setConfig) => {
-  const [sourceAdapters, setSourceAdapters] = useState(DEFAULT_INSTALLED_SOURCES);
-  const [targetAdapters, setTargetAdapters] = useState(DEFAULT_INSTALLED_TARGETS);
+  const [sourceAdapters, setSourceAdapters] = useState([]);
+  const [targetAdapters, setTargetAdapters] = useState([]);
 
   useEffect(() => {
     let mounted = true;
@@ -38,7 +36,12 @@ export const useInstalledAdapters = (config, setConfig) => {
           if (k && !map.has(k)) map.set(k, m);
         });
 
-        if (!mounted || map.size === 0) return;
+        if (!mounted) return;
+        if (map.size === 0) {
+          setSourceAdapters([]);
+          setTargetAdapters([]);
+          return;
+        }
 
         const all = Array.from(map.values()).map(formatAdapterForDropdown);
         const sources = all.filter(

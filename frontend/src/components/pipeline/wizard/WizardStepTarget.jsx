@@ -1,6 +1,4 @@
-import React from 'react';
 import AdapterSelectDropdown from './AdapterSelectDropdown';
-import { TARGET_ADAPTER_LIST } from './adapterConstants';
 import WizardTargetFields from './WizardTargetFields';
 
 /**
@@ -14,8 +12,8 @@ export const WizardStepTarget = ({
   errors = {},
   adapters,
 }) => {
-  const adapterList = adapters && adapters.length > 0 ? adapters : TARGET_ADAPTER_LIST;
-  const selectedAdapter = config.targetAdapter || adapterList[0]?.id || 'oracle-writer';
+  const adapterList = Array.isArray(adapters) ? adapters : [];
+  const selectedAdapter = config.targetAdapter || adapterList[0]?.id || '';
 
   const handleSelectAdapter = (adapterId) => {
     setConfig({
