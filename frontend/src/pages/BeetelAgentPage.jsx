@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { aiApi } from '../services/aiApi';
 import { formatAiError } from '../utils/aiErrorFormatter';
+import ErrorPage from './ErrorPage';
 
 const BeetelAgentPage = () => {
   const { sessionId } = useParams(), navigate = useNavigate(), notification = useNotification();
@@ -16,6 +17,7 @@ const BeetelAgentPage = () => {
   const [loadingOlder, setLoadingOlder] = useState(false), [showShareModal, setShowShareModal] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState('Anthropic Claude 3.5 Sonnet');
   const [aiError, setAiError] = useState(null);
+  const [sessionError, setSessionError] = useState(null);
 
   const loadSessions = useCallback(async () => {
     setLoadingSessions(true);
@@ -30,6 +32,7 @@ const BeetelAgentPage = () => {
   useEffect(() => { loadSessions(); }, [loadSessions]);
 
   useEffect(() => {
+    setSessionError(null);
     if (!sessionId) {
       if (sessions.length > 0) navigate(`/beetel/${sessions[0].id}`, { replace: true });
       else { setActiveSession(null); setMessages([]); }
@@ -40,7 +43,16 @@ const BeetelAgentPage = () => {
       const s = res?.data || res;
       setActiveSession(s); setMessages(s?.messages || []);
       setHasMore(Boolean(s?.hasMoreMessages ?? (s?.messages?.length >= 15)));
-    }).catch((e) => notification.error(e?.message || 'Failed to load conversation')).finally(() => setLoading(false));
+    }).catch((e) => {
+      const status = e?.status || e?.response?.status;
+      if (status === 403) {
+        setActiveSession(null);
+        setMessages([]);
+        setSessionError({ status: 403, message: e?.message });
+      } else {
+        notification.error(e?.message || 'Failed to load conversation');
+      }
+    }).finally(() => setLoading(false));
   }, [sessionId]);
 
   const handleLoadOlder = useCallback(async () => {
@@ -63,6 +75,7 @@ const BeetelAgentPage = () => {
   };
 
   const handleSendMessage = async (msg) => {
+    if (sessionError?.status === 403) return;
     let sid = sessionId;
     if (!sid) {
       try {
@@ -94,7 +107,13 @@ const BeetelAgentPage = () => {
       <BeetelAgentHeader className="shrink-0" engineLabel={selectedProvider.replace('Anthropic ', '').replace('OpenAI ', '').replace('Google ', '')} onNewSession={handleNewSession} onConfigureKeys={() => navigate('/settings/api-keys')} />
       <div className="w-full flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4">
         <BeetelSessionSidebar sessions={sessions} loading={loadingSessions} selectedSessionId={sessionId} selectedProvider={selectedProvider} onProviderChange={setSelectedProvider} onSelectSession={(id) => navigate(`/beetel/${id}`)} />
-        <BeetelChatCanvas session={activeSession} messages={messages} loading={loading || loadingSessions} sending={sending} hasMore={hasMore} loadingOlder={loadingOlder} onLoadOlder={handleLoadOlder} onShareClick={() => setShowShareModal(true)} onConfirmPlan={(id) => handlePlanDecision(id, true)} onRejectPlan={(id) => handlePlanDecision(id, false)} onSendMessage={handleSendMessage} onAttachmentError={(msg) => notification.error(msg)} aiError={aiError} onDismissError={() => setAiError(null)} />
+        {sessionError?.status === 403 ? (
+          <div className="card bg-white border border-slate-200 rounded-xl overflow-y-auto h-full shadow-xs">
+            <ErrorPage status={403} message={sessionError.message} />
+          </div>
+        ) : (
+          <BeetelChatCanvas session={activeSession} messages={messages} loading={loading || loadingSessions} sending={sending} hasMore={hasMore} loadingOlder={loadingOlder} onLoadOlder={handleLoadOlder} onShareClick={() => setShowShareModal(true)} onConfirmPlan={(id) => handlePlanDecision(id, true)} onRejectPlan={(id) => handlePlanDecision(id, false)} onSendMessage={handleSendMessage} onAttachmentError={(msg) => notification.error(msg)} aiError={aiError} onDismissError={() => setAiError(null)} />
+        )}
       </div>
       <BeetelShareModal isOpen={showShareModal} session={activeSession} currentUser={currentUser} onClose={() => setShowShareModal(false)} onSessionUpdated={(upd) => { setActiveSession(upd); setSessions(p => p.map(s => s.id === upd.id ? upd : s)); }} />
     </div>
