@@ -27,6 +27,8 @@
 
 **DataShifter** is an enterprise-grade distributed data migration and streaming platform designed for data engineers, DevOps teams, and database administrators. It eliminates pipeline downtime and brittle batch ETL scripts by pairing dynamic, isolated adapter plugins with real-time Change Data Capture (CDC), custom Java UDF transformations, and an intuitive drag-and-drop DAG workflow orchestrator.
 
+![](./frontend/public/images/banner.png)
+
 ### Why DataShifter?
 - **Zero-Downtime Extensibility**: Install, upgrade, or remove data connector JARs on the fly without restarting execution clusters.
 - **Visual DAG Orchestration**: Design complex multi-stage pipeline sequences with live dependency cycle validation.
