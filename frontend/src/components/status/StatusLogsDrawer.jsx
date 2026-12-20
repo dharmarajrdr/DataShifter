@@ -37,14 +37,37 @@ export const StatusLogsDrawer = ({ service, isOpen, onClose, onRestart }) => {
   const terminalRef = useRef(null);
 
   useEffect(() => {
+    if (!isOpen) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
     if (!isOpen || !service?.name) return undefined;
-
     let active = true;
-    let eventSource = null;
-
     setLogs([]);
     setLoading(true);
     setPaused(false);
+    getLogs(service.name, 200)
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res) ? res : res?.logs || res?.data || [];
+        setLogs(list.map(normalizeLogEntry));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [isOpen, service?.name]);
+
+  useEffect(() => {
+    if (!isOpen || !service?.name) return undefined;
+    let active = true;
+    let eventSource = null;
 
     getLogs(service.name, 200)
       .then((data) => {
@@ -92,7 +115,7 @@ export const StatusLogsDrawer = ({ service, isOpen, onClose, onRestart }) => {
       active = false;
       if (eventSource) eventSource.close();
     };
-  }, [isOpen, service?.name]);
+  }, [isOpen, service?.name, service?.status]);
 
   const filteredLogs = useMemo(() => {
     const q = search.trim().toLowerCase();

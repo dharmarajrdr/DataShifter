@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { StatusKpiGrid } from '../components/status/StatusKpiGrid';
 import { StatusServiceCard } from '../components/status/StatusServiceCard';
 import { StatusLogsDrawer } from '../components/status/StatusLogsDrawer';
@@ -19,7 +20,16 @@ export const StatusPage = () => {
   const [error, setError] = useState(null);
   const [activeFilter, setActiveFilter] = useState('all');
   const [search, setSearch] = useState('');
-  const [selectedService, setSelectedService] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedServiceName = searchParams.get('service');
+  const selectedService = useMemo(
+    () => (selectedServiceName ? services.find((s) => s.name === selectedServiceName) || { name: selectedServiceName, status: 'running' } : null),
+    [services, selectedServiceName]
+  );
+  const setSelectedService = useCallback(
+    (svc) => setSearchParams(svc ? { service: svc.name } : {}, { replace: true }),
+    [setSearchParams]
+  );
 
   const fetchServices = useCallback(async () => {
     try {

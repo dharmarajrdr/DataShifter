@@ -1,5 +1,6 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
 import StatusPage from './StatusPage';
 import * as statusApi from '../services/statusApi';
 
@@ -44,7 +45,7 @@ describe('StatusPage', () => {
 
   const renderPage = async () => {
     await act(async () => {
-      root.render(<StatusPage />);
+      root.render(<MemoryRouter><StatusPage /></MemoryRouter>);
     });
   };
 
