@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
 import { Cpu, HardDrive, Layers, Pencil, Plus, Server, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { ConnectNodeModal } from '../components/deployment-groups/ConnectNodeModal';
 import { DeploymentGroupModal } from '../components/deployment-groups/DeploymentGroupModal';
 import { useNotification } from '../contexts/NotificationContext';
@@ -14,9 +14,9 @@ import {
 } from '../services/deploymentGroupApi';
 
 const STATUS_BADGE_STYLES = {
-  ONLINE: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
-  OFFLINE: 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300',
-  DEGRADED: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+  ONLINE: 'bg-emerald-100 text-emerald-700',
+  OFFLINE: 'bg-red-100 text-red-700',
+  DEGRADED: 'bg-amber-100 text-amber-700',
 };
 
 const isDefaultGroup = (group) => Boolean(group?.isDefault) || group?.name === 'Default';
@@ -26,7 +26,6 @@ export const DeploymentGroupsPage = () => {
   const [groups, setGroups] = useState([]);
   const [nodes, setNodes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
 
   const [groupModalOpen, setGroupModalOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState(null);
@@ -36,7 +35,6 @@ export const DeploymentGroupsPage = () => {
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      setError(null);
       const [groupsRes, nodesRes] = await Promise.all([
         getDeploymentGroups(),
         getWorkerNodes(),
@@ -44,7 +42,7 @@ export const DeploymentGroupsPage = () => {
       setGroups(Array.isArray(groupsRes) ? groupsRes : groupsRes?.groups || []);
       setNodes(Array.isArray(nodesRes) ? nodesRes : nodesRes?.nodes || []);
     } catch (err) {
-      setError(err?.message || 'Failed to load deployment groups and worker nodes');
+      notification?.error?.(err?.message || 'Failed to load deployment groups and worker nodes');
     } finally {
       setLoading(false);
     }
@@ -110,12 +108,12 @@ export const DeploymentGroupsPage = () => {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 p-6" data-testid="deployment-groups-page">
+    <div className="w-full max-w-7xl mx-auto space-y-6" data-testid="deployment-groups-page">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Deployment Groups</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <h1 className="text-2xl font-bold text-slate-900">Deployment Groups</h1>
+          <p className="mt-1 text-sm text-slate-500">
             Manage execution-engine worker nodes and group them for pipeline routing.
           </p>
         </div>
@@ -123,7 +121,7 @@ export const DeploymentGroupsPage = () => {
           <button
             type="button"
             onClick={() => setConnectModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             <Server className="h-4 w-4" />
             Connect Node
@@ -134,7 +132,7 @@ export const DeploymentGroupsPage = () => {
               setEditingGroup(null);
               setGroupModalOpen(true);
             }}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            className="btn-create"
           >
             <Plus className="h-4 w-4" />
             New Deployment Group
@@ -142,14 +140,8 @@ export const DeploymentGroupsPage = () => {
         </div>
       </div>
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
-          {error}
-        </div>
-      )}
-
       {loading ? (
-        <div className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+        <div className="py-12 text-center text-sm text-slate-500">
           Loading deployment groups and worker nodes...
         </div>
       ) : (
@@ -157,14 +149,14 @@ export const DeploymentGroupsPage = () => {
           {/* Deployment Groups Section */}
           <section className="space-y-4" aria-labelledby="groups-heading">
             <div className="flex items-center gap-2">
-              <Layers className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-              <h2 id="groups-heading" className="text-lg font-semibold text-slate-900 dark:text-white">
+              <Layers className="h-5 w-5 text-blue-600" />
+              <h2 id="groups-heading" className="text-lg font-semibold text-slate-900">
                 Deployment Groups ({groups.length})
               </h2>
             </div>
 
             {groups.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+              <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
                 No deployment groups configured.
               </div>
             ) : (
@@ -179,33 +171,33 @@ export const DeploymentGroupsPage = () => {
                     <div
                       key={group.id}
                       data-testid={`deployment-group-card-${group.name}`}
-                      className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                      className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+                            <h3 className="text-base font-semibold text-slate-900">
                               {group.name}
                             </h3>
                             {isDefault && (
-                              <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                              <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-700">
                                 Default
                               </span>
                             )}
                           </div>
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
                             {group.communicationMode || 'PULL'}
                           </span>
                         </div>
                         {group.description && (
-                          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                          <p className="mt-2 text-sm text-slate-500">
                             {group.description}
                           </p>
                         )}
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
-                        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                        <span className="text-xs font-medium text-slate-500">
                           {nodeCount} {nodeCount === 1 ? 'node' : 'nodes'}
                         </span>
                         <div className="flex items-center gap-1">
@@ -218,7 +210,7 @@ export const DeploymentGroupsPage = () => {
                                   setGroupModalOpen(true);
                                 }}
                                 aria-label={`Edit ${group.name}`}
-                                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
+                                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
                               >
                                 <Pencil className="h-4 w-4" />
                               </button>
@@ -226,7 +218,7 @@ export const DeploymentGroupsPage = () => {
                                 type="button"
                                 onClick={() => handleDeleteGroup(group)}
                                 aria-label={`Delete ${group.name}`}
-                                className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/40"
+                                className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 hover:text-red-700"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </button>
@@ -244,20 +236,20 @@ export const DeploymentGroupsPage = () => {
           {/* Worker Nodes Section */}
           <section className="space-y-4" aria-labelledby="nodes-heading">
             <div className="flex items-center gap-2">
-              <Server className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-              <h2 id="nodes-heading" className="text-lg font-semibold text-slate-900 dark:text-white">
+              <Server className="h-5 w-5 text-emerald-600" />
+              <h2 id="nodes-heading" className="text-lg font-semibold text-slate-900">
                 Worker Nodes ({nodes.length})
               </h2>
             </div>
 
             {nodes.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+              <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
                 No execution-engine worker nodes registered. Click &ldquo;Connect Node&rdquo; to add one.
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
                     <tr>
                       <th className="px-4 py-3 font-medium">Node</th>
                       <th className="px-4 py-3 font-medium">Host : Port</th>
@@ -268,7 +260,7 @@ export const DeploymentGroupsPage = () => {
                       <th className="px-4 py-3 text-right font-medium">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-slate-100">
                     {nodes.map((node) => {
                       const statusKey = (node.status || 'OFFLINE').toUpperCase();
                       const badgeClass =
@@ -278,12 +270,12 @@ export const DeploymentGroupsPage = () => {
                         <tr
                           key={node.id}
                           data-testid={`worker-node-row-${node.name}`}
-                          className="hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                          className="hover:bg-slate-50"
                         >
-                          <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                          <td className="px-4 py-3 font-medium text-slate-900">
                             {node.name}
                           </td>
-                          <td className="px-4 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">
+                          <td className="px-4 py-3 font-mono text-xs text-slate-600">
                             {node.host}:{node.port}
                           </td>
                           <td className="px-4 py-3">
@@ -291,19 +283,19 @@ export const DeploymentGroupsPage = () => {
                               {statusKey}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
+                          <td className="px-4 py-3 text-slate-700">
                             <span className="inline-flex items-center gap-1">
                               <Cpu className="h-3.5 w-3.5 text-slate-400" />
                               {node.cpuUsagePercent ?? 0}%
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
+                          <td className="px-4 py-3 text-slate-700">
                             <span className="inline-flex items-center gap-1">
                               <HardDrive className="h-3.5 w-3.5 text-slate-400" />
                               {node.freeMemoryMb != null ? `${node.freeMemoryMb} MB` : '—'}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
+                          <td className="px-4 py-3 text-slate-700">
                             {node.activePipelines ?? 0}
                           </td>
                           <td className="px-4 py-3 text-right">
@@ -311,7 +303,7 @@ export const DeploymentGroupsPage = () => {
                               type="button"
                               onClick={() => handleDeleteNode(node)}
                               aria-label={`Remove ${node.name}`}
-                              className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/40"
+                              className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 hover:text-red-700"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
