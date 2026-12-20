@@ -8,6 +8,7 @@ const STATUS_MAP = {
   DRAFT: { bg: COLORS.background.tertiary, color: COLORS.text.secondary, label: 'Draft' },
   NOT_VALIDATED: { bg: COLORS.background.tertiary, color: COLORS.text.secondary, label: 'Not Validated' },
   VALIDATED: { bg: COLORS.status.infoLight, color: COLORS.status.infoText, label: 'Validated' },
+  DEPLOYED: { bg: COLORS.status.infoLight, color: COLORS.status.infoText, label: 'Deployed' },
   INVALID: { bg: COLORS.status.errorLight, color: COLORS.status.errorText, label: 'Invalid' },
   CREATED: { bg: COLORS.background.tertiary, color: COLORS.text.secondary, label: 'Created' },
   CONNECTED: { bg: COLORS.status.successLight, color: COLORS.status.successText },

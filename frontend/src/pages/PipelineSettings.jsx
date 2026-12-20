@@ -1,17 +1,17 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BarLoader, Button, PageHeader, SkeletonLoader } from '../components/common';
+import PipelineSettingsCdcCard from '../components/pipeline/settings/PipelineSettingsCdcCard';
+import PipelineSettingsDangerCard from '../components/pipeline/settings/PipelineSettingsDangerCard';
+import PipelineSettingsErrorCard from '../components/pipeline/settings/PipelineSettingsErrorCard';
+import PipelineSettingsGeneralCard from '../components/pipeline/settings/PipelineSettingsGeneralCard';
+import PipelineSettingsProcessingCard from '../components/pipeline/settings/PipelineSettingsProcessingCard';
+import PipelineSettingsTablePairsCard from '../components/pipeline/settings/PipelineSettingsTablePairsCard';
+import { usePipelineSettings } from '../components/pipeline/settings/usePipelineSettings';
 import { COLORS, FONT, SPACING } from '../constants/design';
 import { FRSC } from '../constants/layouts';
 import { SETTINGS } from '../constants/literals';
+import { LifecycleStateFactory } from '../state/lifecycle';
 import { ForbiddenPage, ServerErrorPage } from './ErrorPage';
-import { usePipelineSettings } from '../components/pipeline/settings/usePipelineSettings';
-import PipelineSettingsGeneralCard from '../components/pipeline/settings/PipelineSettingsGeneralCard';
-import PipelineSettingsCdcCard from '../components/pipeline/settings/PipelineSettingsCdcCard';
-import PipelineSettingsTablePairsCard from '../components/pipeline/settings/PipelineSettingsTablePairsCard';
-import PipelineSettingsProcessingCard from '../components/pipeline/settings/PipelineSettingsProcessingCard';
-import PipelineSettingsErrorCard from '../components/pipeline/settings/PipelineSettingsErrorCard';
-import PipelineSettingsDangerCard from '../components/pipeline/settings/PipelineSettingsDangerCard';
 
 export const PipelineSettings = () => {
   const navigate = useNavigate();
@@ -57,11 +57,19 @@ export const PipelineSettings = () => {
         breadcrumbs={[{ label: settings.name, onClick: () => navigate(`/pipelines/${pipelineId}/monitor`) }, { label: SETTINGS.title }]}
         actions={
           <div style={{ ...FRSC, gap: SPACING.xs }}>
-            {hasChanges && !isRunning && <span style={{ fontSize: FONT.size.xs, color: COLORS.text.tertiary }}>Unsaved changes</span>}
-            {isRunning && <span style={{ fontSize: FONT.size.xs, color: COLORS.status.warning }}>Pipeline is running</span>}
-            <Button onClick={handleSave} disabled={saving || !hasChanges || isRunning}>
-              {saving ? 'Saving...' : SETTINGS.save}
-            </Button>
+            {settings?.status && !LifecycleStateFactory.getState(settings.status).canEdit() ? (
+              <span style={{ fontSize: FONT.size.xs, color: COLORS.text.tertiary }}>
+                Can&apos;t edit pipeline while it&apos;s {settings.status.toLowerCase()}
+              </span>
+            ) : (
+              <>
+                {hasChanges && !isRunning && <span style={{ fontSize: FONT.size.xs, color: COLORS.text.tertiary }}>Unsaved changes</span>}
+                {isRunning && <span style={{ fontSize: FONT.size.xs, color: COLORS.status.warning }}>Pipeline is running</span>}
+                <Button onClick={handleSave} disabled={saving || !hasChanges || isRunning || (settings?.status && !LifecycleStateFactory.getState(settings.status).canEdit())}>
+                  {saving ? 'Saving...' : SETTINGS.save}
+                </Button>
+              </>
+            )}
           </div>
         }
         headerStyles={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: SPACING.sm }}
@@ -80,7 +88,7 @@ export const PipelineSettings = () => {
           />
           <PipelineSettingsProcessingCard settings={settings} update={update} />
           <PipelineSettingsErrorCard settings={settings} update={update} />
-          <PipelineSettingsDangerCard pipelineId={pipelineId} settings={settings} />
+          {settings?.status && LifecycleStateFactory.getState(settings.status).canEdit() && <PipelineSettingsDangerCard pipelineId={pipelineId} settings={settings} />}
         </div>
       </div>
     </div>
