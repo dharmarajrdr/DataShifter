@@ -35,5 +35,9 @@ public interface WorkflowService {
     WorkflowResponse resolveEdgeDataValidation(String workflowId, String edgeId, boolean approve);
 
     void syncWorkflowStatusForPipeline(String pipelineId);
+
+    WorkflowResponse deploy(String id, String deploymentGroupId);
+
+    WorkflowResponse undeploy(String id);
 }
 

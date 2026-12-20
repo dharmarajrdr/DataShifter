@@ -15,7 +15,10 @@ import com.datashifter.common.security.UserContext;
 import com.datashifter.common.services.SubscriptionLimitChecker;
 import com.datashifter.pipeline.repositories.NamespaceRepository;
 import com.datashifter.pipeline.repositories.PipelineRepository;
+import com.datashifter.pipeline.services.interfaces.CdcCheckpointService;
 import com.datashifter.pipeline.services.interfaces.WorkflowService;
+import com.datashifter.pipeline.state.LifecycleState;
+import com.datashifter.pipeline.state.LifecycleStateFactory;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -96,6 +99,10 @@ public class WorkflowServiceImpl implements WorkflowService {
             @ToolParam(description = "Updated workflow fields including name, description, namespaceId, nodes, and edges") UpdateWorkflowRequest req) {
         Workflow workflow = findEntity(id);
         workflowMapper.assertWorkflowPermission(workflow, workflow.getEditorUserIds(), "edit this workflow");
+        LifecycleState state = LifecycleStateFactory.fromWorkflowStatus(workflow.getStatus());
+        if (!state.canEdit()) {
+            throw new IllegalStateException("Cannot edit workflow while in state: " + state.getName());
+        }
         assertNotRunningOrPaused(workflow, "Cannot update workflow while it is running or paused.");
 
         if (req.getName() != null && !req.getName().isBlank()) {
@@ -368,6 +375,34 @@ public class WorkflowServiceImpl implements WorkflowService {
             @ToolParam(description = "The unique ID of the workflow edge awaiting data validation") String edgeId,
             @ToolParam(description = "True to approve and continue execution, false to reject") boolean approve) {
         return executionHelper.resolveEdgeDataValidation(findEntity(workflowId), edgeId, approve);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CdcCheckpointService cdcCheckpointService;
+
+    @Override
+    @Transactional
+    public WorkflowResponse deploy(String id, String deploymentGroupId) {
+        Workflow workflow = findEntity(id);
+        LifecycleState nextState = LifecycleStateFactory.fromWorkflowStatus(workflow.getStatus()).deploy();
+        workflow.setStatus(LifecycleStateFactory.toWorkflowStatus(nextState));
+        workflow.setDeploymentGroupId(deploymentGroupId);
+        workflow.setLastDeploymentGroupId(deploymentGroupId);
+        return workflowMapper.toFullResponse(workflowRepository.save(workflow));
+    }
+
+    @Override
+    @Transactional
+    public WorkflowResponse undeploy(String id) {
+        Workflow workflow = findEntity(id);
+        LifecycleState nextState = LifecycleStateFactory.fromWorkflowStatus(workflow.getStatus()).undeploy();
+        if (cdcCheckpointService != null) {
+            nodeRepository.findByWorkflow_Id(id)
+                    .forEach(node -> cdcCheckpointService.clearCheckpoint(node.getPipelineId()));
+        }
+        workflow.setStatus(LifecycleStateFactory.toWorkflowStatus(nextState));
+        workflow.setDeploymentGroupId(null);
+        return workflowMapper.toFullResponse(workflowRepository.save(workflow));
     }
 
     private Workflow findEntity(String id) {

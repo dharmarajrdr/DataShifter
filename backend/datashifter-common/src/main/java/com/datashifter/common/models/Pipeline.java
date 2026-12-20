@@ -99,6 +99,12 @@ public class Pipeline extends BaseEntity {
     @Builder.Default
     private Boolean previewInflightRecords = true;
 
+    @Column(name = "deployment_group_id", length = 36)
+    private String deploymentGroupId;
+
+    @Column(name = "last_deployment_group_id", length = 36)
+    private String lastDeploymentGroupId;
+
     @Column(name = "clear_logs_on_start")
     @Builder.Default
     private Boolean clearLogsOnStart = true;

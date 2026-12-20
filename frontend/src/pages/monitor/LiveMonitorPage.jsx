@@ -7,6 +7,7 @@ import { monitorApi, pipelineApi, cdcApi } from '../../services/api';
 import { ForbiddenPage } from '../ErrorPage';
 import { ApiGuard, BarLoader, SkeletonLoader } from '../../components/common';
 import { MonitorHeader, MonitorTelemetryBar, MonitorMetricsGrid, MonitorCdcOperations, MonitorSequentialTrack, MonitorInflightPreview } from '../../components/monitor';
+import { DeployModal, UndeployConfirmModal } from '../../components/lifecycle';
 
 export const LiveMonitorPage = () => {
   const { pipelineId } = useParams();
@@ -21,6 +22,8 @@ export const LiveMonitorPage = () => {
   const canEditSettings = hasPermission('pipeline:settings'), canViewErrors = hasPermission('monitor:view_errors') || hasPermission('error:view');
   const canRun = hasPermission('pipeline:run'), canPause = hasPermission('pipeline:pause');
   const canStop = hasPermission('pipeline:stop'), canEdit = hasPermission('pipeline:edit') || hasPermission('pipeline:column-mapping');
+  const [deployModalOpen, setDeployModalOpen] = useState(false);
+  const [undeployModalOpen, setUndeployModalOpen] = useState(false);
 
   const fetchData = useCallback(async (showLoading = true) => {
     if (!canViewPipeline || !canViewMonitor) return setLoading(false);
@@ -47,15 +50,29 @@ export const LiveMonitorPage = () => {
     onStatusChange: (ev) => { setData((p) => (p ? { ...p, status: ev.payload?.newStatus ?? p.status } : p)); },
   });
 
-  const handleAction = async (action) => {
+  const handleAction = async (action, payload) => {
     if (action === 'EXPORT') return handleExport();
+    if (action === 'DEPLOY' && !payload) {
+      setDeployModalOpen(true);
+      return;
+    }
+    if (action === 'UNDEPLOY' && !payload?.confirmed) {
+      setUndeployModalOpen(true);
+      return;
+    }
     setActionLoading(action);
     try {
-      const res = await pipelineApi.performAction(pipelineId, action);
+      const res = await pipelineApi.performAction(pipelineId, action, payload);
       if (action === 'VALIDATE') {
         const errs = res?.data?.validationErrors || [];
         if (res?.data?.status === 'VALIDATED' && errs.length === 0) notification.success('Pipeline validated successfully');
         else notification.warning(`Pipeline validation failed with ${errs.length} issue(s)`);
+      } else if (action === 'DEPLOY') {
+        notification.success('Pipeline deployed successfully');
+        setDeployModalOpen(false);
+      } else if (action === 'UNDEPLOY') {
+        notification.info('Pipeline undeployed and checkpoints cleared');
+        setUndeployModalOpen(false);
       } else if (action === 'START' || action === 'RESUME') notification.success('Pipeline started successfully');
       else if (action === 'PAUSE') notification.info('Pipeline paused');
       else if (action === 'STOP') notification.warning('Pipeline stopped');
@@ -89,6 +106,21 @@ export const LiveMonitorPage = () => {
           {isCdc ? <MonitorCdcOperations insertCount={data.insertCount} updateCount={data.updateCount} deleteCount={data.deleteCount} filteredCount={data.filteredCount} /> : <MonitorSequentialTrack overallProgress={data.overallProgress} tables={data.tables || []} rowsProcessed={data.rowsProcessed || 0} totalRows={data.totalRows || 0} />}
           <MonitorInflightPreview records={data.status === 'RUNNING' ? (data.inflightRecords || []) : []} isCdc={isCdc} activeTable={data.currentTable || (data.tables?.[0]?.name)} targetTable={data.targetTable} previewDisabled={data.previewInflightRecords === false} status={data.status} />
         </main>
+        <DeployModal
+          isOpen={deployModalOpen}
+          onClose={() => setDeployModalOpen(false)}
+          onConfirm={(deploymentGroupId) => handleAction('DEPLOY', { deploymentGroupId })}
+          lastDeploymentGroupId={data.lastDeploymentGroupId || ''}
+          entityName={data.pipelineName}
+          loading={actionLoading === 'DEPLOY'}
+        />
+        <UndeployConfirmModal
+          isOpen={undeployModalOpen}
+          onClose={() => setUndeployModalOpen(false)}
+          onConfirm={() => handleAction('UNDEPLOY', { confirmed: true })}
+          entityName={data.pipelineName}
+          loading={actionLoading === 'UNDEPLOY'}
+        />
       </div>
     </ApiGuard>
   );

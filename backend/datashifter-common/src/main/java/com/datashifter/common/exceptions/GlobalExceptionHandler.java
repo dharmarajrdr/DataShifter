@@ -59,6 +59,17 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Illegal state transition or lifecycle lock violation — 400 Bad Request.
+     */
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ApiResponse<?>> handleIllegalState(IllegalStateException ex) {
+        log.warn("Illegal state: {}", ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(ex.getMessage(), 400));
+    }
+
+    /**
      * Connection errors — 502 Bad Gateway.
      * Triggered by: ConnectionException("Oracle connection refused")
      */

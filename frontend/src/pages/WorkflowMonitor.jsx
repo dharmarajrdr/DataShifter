@@ -17,6 +17,8 @@ import { useNotify } from '../contexts/NotificationContext';
 import { useEventSource } from '../hooks/useEventSource';
 import { workflowApi } from '../services/api';
 import { computeClientTopology } from './WorkflowBuilderPage';
+import { LifecycleStateFactory } from '../state/lifecycle';
+import { DeployModal, UndeployConfirmModal } from '../components/lifecycle';
 
 const WorkflowMonitor = () => {
   const { workflowId } = useParams();
@@ -48,6 +50,8 @@ const WorkflowMonitor = () => {
   const [errorSearch, setErrorSearch] = useState('');
   const [expandedErrorId, setExpandedErrorId] = useState(null);
   const [reRunModalOpen, setReRunModalOpen] = useState(false);
+  const [deployModalOpen, setDeployModalOpen] = useState(false);
+  const [undeployModalOpen, setUndeployModalOpen] = useState(false);
   const [selectedReRunMode, setSelectedReRunMode] = useState('RERUN_FAILED_STAGE');
 
   const fetchWorkflow = useCallback(async () => {
@@ -222,16 +226,26 @@ const WorkflowMonitor = () => {
     },
   });
 
-  const handleAction = async (action) => {
+  const handleAction = async (action, payload) => {
+    if (action === 'DEPLOY' && !payload) {
+      setDeployModalOpen(true);
+      return;
+    }
+    if (action === 'UNDEPLOY' && !payload?.confirmed) {
+      setUndeployModalOpen(true);
+      return;
+    }
     setActionBusy(true);
     try {
-      const res = await workflowApi.performAction(workflowId, action);
+      const res = await workflowApi.performAction(workflowId, action, payload);
       if (res.data) {
         setWorkflow(res.data);
         if (res.data.currentPipelineId) {
           setSelectedPipelineId(res.data.currentPipelineId);
         }
       }
+      if (action === 'DEPLOY') setDeployModalOpen(false);
+      if (action === 'UNDEPLOY') setUndeployModalOpen(false);
       notify.success(`Workflow ${action.toLowerCase()} command sent`);
     } catch (err) {
       notify.error(err.message || `Failed to ${action.toLowerCase()} workflow`);
@@ -332,7 +346,8 @@ const WorkflowMonitor = () => {
         : workflow.status === 'DRAFT'
           ? 'READY'
           : workflow.status;
-  const canStart = isSingleChainReady && effectiveStatus !== 'RUNNING';
+  const lifecycleState = LifecycleStateFactory.getState(effectiveStatus);
+  const canStart = isSingleChainReady && lifecycleState.canStart();
   const isTriggerSelected = !selectedPipelineId || selectedPipelineId === '__TRIGGER__';
   const selectedNode = isTriggerSelected
     ? null
@@ -521,26 +536,52 @@ const WorkflowMonitor = () => {
                 ) ||
                 (workflow.totalRowsProcessed || 0) > 0;
               return (
-                <Button
-                  variant="primary"
-                  disabled={!canStart || actionBusy}
-                  onClick={() => {
-                    if (isReRun) {
-                      const hasFailedOrIncomplete = nodes.some(
-                        (n) => n.pipelineStatus !== 'COMPLETED'
-                      );
-                      setSelectedReRunMode(
-                        hasFailedOrIncomplete ? 'RERUN_FAILED_STAGE' : 'START'
-                      );
-                      setReRunModalOpen(true);
-                    } else {
-                      handleAction('START');
-                    }
-                  }}
-                >
-                  <i className="fa-solid fa-play" style={{ marginRight: 6 }} />
-                  {isReRun ? 'Re-Run Workflow' : 'Start Workflow'}
-                </Button>
+                <>
+                  {lifecycleState.canDeploy() && (
+                    <Button
+                      id="btn-deploy-workflow"
+                      variant="primary"
+                      disabled={actionBusy}
+                      onClick={() => handleAction('DEPLOY')}
+                    >
+                      <i className="fa-solid fa-rocket" style={{ marginRight: 6 }} />
+                      Deploy
+                    </Button>
+                  )}
+                  {lifecycleState.canStart() && (
+                    <Button
+                      variant="primary"
+                      disabled={!canStart || actionBusy}
+                      onClick={() => {
+                        if (isReRun) {
+                          const hasFailedOrIncomplete = nodes.some(
+                            (n) => n.pipelineStatus !== 'COMPLETED'
+                          );
+                          setSelectedReRunMode(
+                            hasFailedOrIncomplete ? 'RERUN_FAILED_STAGE' : 'START'
+                          );
+                          setReRunModalOpen(true);
+                        } else {
+                          handleAction('START');
+                        }
+                      }}
+                    >
+                      <i className="fa-solid fa-play" style={{ marginRight: 6 }} />
+                      {isReRun ? 'Re-Run Workflow' : 'Start Workflow'}
+                    </Button>
+                  )}
+                  {lifecycleState.canUndeploy() && (
+                    <Button
+                      id="btn-undeploy-workflow"
+                      variant="secondary"
+                      disabled={actionBusy}
+                      onClick={() => handleAction('UNDEPLOY')}
+                    >
+                      <i className="fa-solid fa-power-off" style={{ marginRight: 6 }} />
+                      Undeploy
+                    </Button>
+                  )}
+                </>
               );
             })()
           )}
@@ -548,7 +589,7 @@ const WorkflowMonitor = () => {
           {hasPermission('workflow:edit') && (
             <Button
               variant="secondary"
-              disabled={effectiveStatus === 'RUNNING' || effectiveStatus === 'PAUSED'}
+              disabled={!lifecycleState.canEdit() || effectiveStatus === 'PAUSED'}
               onClick={() => navigate(`/workflows/${workflowId}/edit`)}
             >
               <i className="fa-solid fa-diagram-project" style={{ marginRight: 6 }} />
@@ -1355,6 +1396,21 @@ const WorkflowMonitor = () => {
       )}
 
       {/* Re-Run Workflow Options Modal */}
+      <DeployModal
+        isOpen={deployModalOpen}
+        onClose={() => setDeployModalOpen(false)}
+        onConfirm={(deploymentGroupId) => handleAction('DEPLOY', { deploymentGroupId })}
+        lastDeploymentGroupId={workflow?.lastDeploymentGroupId || ''}
+        entityName={workflow?.name}
+        loading={actionBusy}
+      />
+      <UndeployConfirmModal
+        isOpen={undeployModalOpen}
+        onClose={() => setUndeployModalOpen(false)}
+        onConfirm={() => handleAction('UNDEPLOY', { confirmed: true })}
+        entityName={workflow?.name}
+        loading={actionBusy}
+      />
       {reRunModalOpen && (() => {
         const erroredNodes = nodes.filter((n) => n.pipelineStatus === 'ERRORED');
         const incompleteNodes = nodes.filter((n) => n.pipelineStatus !== 'COMPLETED');

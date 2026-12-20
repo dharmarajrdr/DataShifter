@@ -21,12 +21,23 @@ describe('MonitorHeader Actions & Workflow Disassociation', () => {
     expect(handleAction).toHaveBeenCalledWith('VALIDATE');
   });
 
-  test('renders Start button when status is VALIDATED and unlocked', () => {
+  test('renders Deploy button when status is VALIDATED and unlocked', () => {
     const handleAction = jest.fn();
     act(() => { root.render(<MonitorHeader status="VALIDATED" isLockedToWorkflow={false} onAction={handleAction} onNavigate={jest.fn()} />); });
+    const deployBtn = container.querySelector('#btn-action-deploy');
+    expect(deployBtn).not.toBeNull();
+    expect(deployBtn.textContent).toContain('Deploy');
+    act(() => { deployBtn.click(); });
+    expect(handleAction).toHaveBeenCalledWith('DEPLOY');
+  });
+
+  test('renders Start and Undeploy buttons when status is DEPLOYED and unlocked', () => {
+    const handleAction = jest.fn();
+    act(() => { root.render(<MonitorHeader status="DEPLOYED" isLockedToWorkflow={false} onAction={handleAction} onNavigate={jest.fn()} />); });
     const startBtn = container.querySelector('#btn-action-start');
+    const undeployBtn = container.querySelector('#btn-action-undeploy');
     expect(startBtn).not.toBeNull();
-    expect(startBtn.textContent).toContain('Start');
+    expect(undeployBtn).not.toBeNull();
     act(() => { startBtn.click(); });
     expect(handleAction).toHaveBeenCalledWith('START');
   });
@@ -63,6 +74,6 @@ describe('MonitorHeader Actions & Workflow Disassociation', () => {
   test('disassociated pipeline shows execution actions instead of workflow lock', () => {
     act(() => { root.render(<MonitorHeader status="VALIDATED" isLockedToWorkflow={false} workflowId={null} onAction={jest.fn()} onNavigate={jest.fn()} />); });
     expect(container.querySelector('#badge-workflow-lock')).toBeNull();
-    expect(container.querySelector('#btn-action-start')).not.toBeNull();
+    expect(container.querySelector('#btn-action-deploy')).not.toBeNull();
   });
 });
