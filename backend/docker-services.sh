@@ -70,6 +70,7 @@ print_status() {
     "payment-service:8087"
     "udf-service:8088"
     "ai-service:8089"
+    "status-service:8091"
     "postgres:5432"
     "redis:6379"
     "kafka:9092"
@@ -107,6 +108,7 @@ select_service_for_logs() {
     "payment-service"
     "udf-service"
     "ai-service"
+    "status-service"
     "postgres"
     "redis"
     "kafka"
@@ -188,6 +190,7 @@ case "$1" in
   start)
     require_docker
     printf "${CYAN}Starting all DataShifter Docker services & frontend...${NC}\n"
+    docker compose up -d status-service >/dev/null 2>&1 || true
     if ! docker compose up -d >/dev/null 2>&1; then
       printf "${RED}${BOLD}✗ Failed to start Docker services. Run 'docker compose up -d' in backend/ to inspect.${NC}\n"
       exit 1
@@ -208,6 +211,7 @@ case "$1" in
   restart)
     printf "${CYAN}Restarting all DataShifter Docker services & frontend...${NC}\n"
     stop_frontend
+    docker compose up -d --force-recreate status-service >/dev/null 2>&1 || true
     docker compose up -d --force-recreate >/dev/null 2>&1
     # TODO: Remove following line later
     "$BACKEND_DIR/scripts/init-spanner-emulator.sh"
@@ -218,7 +222,7 @@ case "$1" in
   restart-modified)
     require_docker
     REPO_ROOT="$(cd "$BACKEND_DIR/.." && pwd)"
-    ALL_BACKEND_SERVICES="ai-service auth-service connector-service execution-engine gateway-service monitor-service notification-service payment-service pipeline-service udf-service"
+    ALL_BACKEND_SERVICES="ai-service auth-service connector-service execution-engine gateway-service monitor-service notification-service payment-service pipeline-service status-service udf-service"
     SERVICES_TO_REBUILD=""
     RESTART_FRONTEND=false
 

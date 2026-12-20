@@ -22,6 +22,7 @@ import {
 import MarketplacePage from '../pages/marketplace/MarketplacePage';
 import LandingPage from '../pages/LandingPage';
 import RoadmapPage from '../pages/roadmap/RoadmapPage';
+import StatusPage from '../pages/StatusPage';
 import { PipelineRedirect, WorkflowRedirect } from './RouteRedirects';
 const LibraryRedirect = () => {
   const { hasPermission } = useAuth();
@@ -37,6 +38,7 @@ export const AppRoutes = () => (
       {/* Public landing & standalone pages */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/roadmap" element={<RoadmapPage />} />
+      <Route path="/status" element={<StatusPage />} />
 
       {/* Standalone pages */}
       <Route element={<AuthLayout />}>

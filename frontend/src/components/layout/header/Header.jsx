@@ -1,4 +1,5 @@
 import React from 'react';
+import { Activity } from 'lucide-react';
 import { useLocation, Link } from 'react-router-dom';
 
 /**
@@ -66,11 +67,17 @@ export const Header = ({
         </nav>
       </div>
 
-      {actions && (
-        <div id={id ? `${id}-actions` : undefined} className="flex items-center gap-2.5">
-          {actions}
-        </div>
-      )}
+      <div id={id ? `${id}-actions` : undefined} className="flex items-center gap-2.5">
+        {actions}
+        <Link
+          to="/status"
+          title="System Status"
+          aria-label="System Status"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-content-secondary hover:text-content-primary hover:bg-surface-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          <Activity className="h-4 w-4" />
+        </Link>
+      </div>
     </header>
   );
 };
