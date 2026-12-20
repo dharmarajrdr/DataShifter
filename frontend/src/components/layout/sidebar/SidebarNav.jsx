@@ -1,4 +1,4 @@
-import { Library, ShoppingBag } from 'lucide-react';
+import { Library, Server, ShoppingBag } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { BeetelIcon, ConnectionIcon, NotifyHubIcon, PipelineIcon, SettingsIcon, WorkflowIcon } from '../Icons';
 import SidebarNavItem from './SidebarNavItem';
@@ -11,6 +11,7 @@ export const NAV_ITEMS = [
   { label: 'Alerts', path: '/notifyhub/channels', icon: NotifyHubIcon },
   { label: 'Beetel AI', path: '/beetel', icon: BeetelIcon },
   { label: 'Marketplace', path: '/marketplace', icon: ShoppingBag },
+  { label: 'Deployment Groups', path: '/deployment-groups', icon: Server },
   { label: 'Settings', path: '/settings/org', icon: SettingsIcon },
 ];
 
