@@ -6,9 +6,13 @@ import com.datashifter.pipeline.models.WorkerNode;
 import com.datashifter.pipeline.models.WorkerNodeStatus;
 import com.datashifter.pipeline.repositories.WorkerNodeRepository;
 import com.datashifter.pipeline.services.interfaces.WorkerNodeService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +34,12 @@ public class WorkerNodeServiceImpl implements WorkerNodeService {
 
     private final WorkerNodeRepository workerNodeRepository;
     private final DeploymentMapper deploymentMapper;
+
+    @Autowired(required = false)
+    private StringRedisTemplate stringRedisTemplate;
+
+    @Autowired(required = false)
+    private ObjectMapper objectMapper;
 
     @Override
     @Transactional
@@ -60,7 +70,41 @@ public class WorkerNodeServiceImpl implements WorkerNodeService {
     public List<WorkerNodeResponse> listNodes() {
         return workerNodeRepository.findAll().stream()
                 .map(deploymentMapper::toWorkerNodeResponse)
+                .map(this::enrichFromRedisHeartbeat)
                 .toList();
+    }
+
+    private WorkerNodeResponse enrichFromRedisHeartbeat(WorkerNodeResponse res) {
+        if (stringRedisTemplate == null || objectMapper == null || res.getName() == null) {
+            return res;
+        }
+        try {
+            String raw = stringRedisTemplate.opsForValue().get("worker:heartbeat:" + res.getName());
+            if (raw == null) {
+                var keys = stringRedisTemplate.keys("worker:heartbeat:*");
+                if (keys != null && !keys.isEmpty()) {
+                    for (String k : keys) {
+                        String candidate = stringRedisTemplate.opsForValue().get(k);
+                        if (candidate != null) {
+                            raw = candidate;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (raw != null) {
+                JsonNode json = objectMapper.readTree(raw);
+                if (json.hasNonNull("cpuUsage")) res.setCpuUsage(json.get("cpuUsage").asDouble());
+                if (json.hasNonNull("freeMemoryMb")) res.setFreeMemoryMb(json.get("freeMemoryMb").asLong());
+                if (json.hasNonNull("totalMemoryMb")) res.setTotalMemoryMb(json.get("totalMemoryMb").asLong());
+                if (json.hasNonNull("activePipelines")) res.setActivePipelines(json.get("activePipelines").asInt());
+                if (json.hasNonNull("timestamp")) res.setLastHeartbeat(Instant.parse(json.get("timestamp").asText()));
+                res.setStatus(WorkerNodeStatus.ONLINE);
+            }
+        } catch (Exception e) {
+            log.debug("Failed to read Redis heartbeat for {}: {}", res.getName(), e.getMessage());
+        }
+        return res;
     }
 
     @Override

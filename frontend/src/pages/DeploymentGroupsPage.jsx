@@ -30,6 +30,7 @@ export const DeploymentGroupsPage = () => {
   const [groupModalOpen, setGroupModalOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState(null);
   const [connectModalOpen, setConnectModalOpen] = useState(false);
+  const [nodeToDelete, setNodeToDelete] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const fetchData = useCallback(async () => {
@@ -291,7 +292,7 @@ export const DeploymentGroupsPage = () => {
                           <td className="px-4 py-3 text-slate-700">
                             <span className="inline-flex items-center gap-1">
                               <Cpu className="h-3.5 w-3.5 text-slate-400" />
-                              {node.cpuUsagePercent ?? 0}%
+                              {Math.ceil(node.cpuUsage ?? node.cpuUsagePercent ?? 0)}%
                             </span>
                           </td>
                           <td className="px-4 py-3 text-slate-700">
@@ -306,7 +307,7 @@ export const DeploymentGroupsPage = () => {
                           <td className="px-4 py-3 text-right">
                             <button
                               type="button"
-                              onClick={() => handleDeleteNode(node)}
+                              onClick={() => setNodeToDelete(node)}
                               aria-label={`Remove ${node.name}`}
                               className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 hover:text-red-700"
                             >
@@ -342,6 +343,44 @@ export const DeploymentGroupsPage = () => {
         onSubmit={handleConnectNode}
         submitting={submitting}
       />
+
+      {nodeToDelete && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-node-modal-title"
+          className="fixed inset-0 !mt-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
+            <h2 id="delete-node-modal-title" className="text-lg font-semibold text-slate-900">
+              Remove Worker Node
+            </h2>
+            <p className="mt-2 text-sm text-slate-600">
+              Are you sure you want to remove worker node <span className="font-semibold text-slate-900">{nodeToDelete.name}</span> ({nodeToDelete.host}:{nodeToDelete.port})?
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setNodeToDelete(null)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const target = nodeToDelete;
+                  setNodeToDelete(null);
+                  await handleDeleteNode(target);
+                }}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+              >
+                Remove Node
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
