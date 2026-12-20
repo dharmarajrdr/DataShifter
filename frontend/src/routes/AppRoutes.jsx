@@ -23,6 +23,7 @@ import MarketplacePage from '../pages/marketplace/MarketplacePage';
 import LandingPage from '../pages/LandingPage';
 import RoadmapPage from '../pages/roadmap/RoadmapPage';
 import StatusPage from '../pages/StatusPage';
+import DeploymentGroupsPage from '../pages/DeploymentGroupsPage';
 import { PipelineRedirect, WorkflowRedirect } from './RouteRedirects';
 const LibraryRedirect = () => {
   const { hasPermission } = useAuth();
@@ -54,6 +55,7 @@ export const AppRoutes = () => (
       <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
         <Route path="/" element={<Navigate to="/pipelines" replace />} />
         <Route path="/marketplace" element={<SubscriptionGuard><MarketplacePage /></SubscriptionGuard>} />
+        <Route path="/deployment-groups" element={<SubscriptionGuard><DeploymentGroupsPage /></SubscriptionGuard>} />
         <Route path="/settings/billing" element={<BillingPage />} />
 
         {/* Pipelines module */}
