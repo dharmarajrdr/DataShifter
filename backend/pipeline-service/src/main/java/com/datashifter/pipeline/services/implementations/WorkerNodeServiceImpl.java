@@ -123,6 +123,12 @@ public class WorkerNodeServiceImpl implements WorkerNodeService {
                 log.debug("Health check failed for {}:{}{}: {}", host, port, path, e.getMessage());
             }
         }
-        return false;
+        try (java.net.Socket socket = new java.net.Socket()) {
+            socket.connect(new java.net.InetSocketAddress(host, port), (int) HEALTH_CHECK_TIMEOUT.toMillis());
+            return true;
+        } catch (Exception e) {
+            log.debug("TCP reachability check failed for {}:{}: {}", host, port, e.getMessage());
+            return false;
+        }
     }
 }

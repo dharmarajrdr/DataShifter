@@ -141,8 +141,13 @@ export const DeploymentGroupsPage = () => {
       </div>
 
       {loading ? (
-        <div className="py-12 text-center text-sm text-slate-500">
-          Loading deployment groups and worker nodes...
+        <div data-testid="deployment-groups-skeleton" className="space-y-6 animate-pulse">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="h-36 rounded-xl border border-slate-200 bg-slate-200/70" />
+            ))}
+          </div>
+          <div className="h-48 rounded-xl border border-slate-200 bg-slate-200/70" />
         </div>
       ) : (
         <>
