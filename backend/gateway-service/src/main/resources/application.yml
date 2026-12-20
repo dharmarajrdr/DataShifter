@@ -54,6 +54,11 @@ spring:
           predicates:
             - Path=/api/v1/ai/**
 
+        - id: status-service
+          uri: http://status-service:8091
+          predicates:
+            - Path=/api/v1/status/**
+
       default-filters:
         - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
         - PreserveHostHeader

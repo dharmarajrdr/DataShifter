@@ -334,6 +334,19 @@ services:
     volumes:
       - udfdata:/var/lib/datashifter/udfs
 
+  status-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: status-service
+    ports:
+      - "8091:8091"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
+
 volumes:
   pgdata:
   udfdata:
