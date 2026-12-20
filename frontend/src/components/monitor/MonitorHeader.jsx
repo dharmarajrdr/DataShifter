@@ -1,11 +1,15 @@
 import React from 'react';
-import { AlertTriangle, Play, Pause, Square, Download, CheckCircle, RotateCcw, Lock, ExternalLink } from 'lucide-react';
+import { AlertTriangle, Play, Pause, Square, Download, CheckCircle, RotateCcw, Lock, ExternalLink, Rocket, PowerOff } from 'lucide-react';
+import { LifecycleStateFactory } from '../../state/lifecycle';
 
 const STATUS_BADGES = {
   RUNNING: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   PAUSED: 'bg-amber-50 text-amber-700 border-amber-200',
   COMPLETED: 'bg-brand-50 text-brand-700 border-brand-200',
   ERRORED: 'bg-red-50 text-red-700 border-red-200',
+  FAILED: 'bg-red-50 text-red-700 border-red-200',
+  DEPLOYED: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  STOPPED: 'bg-slate-100 text-slate-700 border-slate-300',
   VALIDATED: 'bg-sky-50 text-sky-700 border-sky-200',
   NOT_VALIDATED: 'bg-amber-50 text-amber-800 border-amber-200',
   DRAFT: 'bg-slate-100 text-slate-700 border-slate-300',
@@ -17,7 +21,11 @@ export const MonitorHeader = ({
   workflowId, workflowName, onAction, onNavigate, canViewErrors = true, canEditSettings = true,
   canRun = true, canPause = true, canStop = true, canEdit = true,
   actionLoading, exportLoading, errorCount = 0,
-}) => (
+}) => {
+  const lifecycleState = LifecycleStateFactory.getState(status);
+  const isEditingLocked = !lifecycleState.canEdit();
+
+  return (
   <header id="monitor-header" className="bg-white border-b border-surface-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 flex-shrink-0">
     <div id="monitor-header-left" className="flex items-center gap-3">
       <h1 id="monitor-pipeline-title" className="text-lg font-semibold text-content-primary tracking-tight">{pipelineName}</h1>
@@ -38,16 +46,26 @@ export const MonitorHeader = ({
       <button id="btn-monitor-errors" type="button" onClick={() => onNavigate('errors')} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-status-danger bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg shadow-subtle transition-colors">
         <AlertTriangle id="icon-error-logs" className="w-3.5 h-3.5" /><span id="label-error-logs">Error logs {errorCount > 0 ? `(${errorCount})` : ''}</span>
       </button>
-      <button id="btn-monitor-mapping" type="button" onClick={() => onNavigate('mapping')} className="px-3 py-1.5 text-xs font-medium text-content-primary bg-white hover:bg-surface-50 border border-surface-300 rounded-lg shadow-subtle transition-colors">Column mapping</button>
-      <button id="btn-monitor-settings" type="button" disabled={!canEditSettings} onClick={() => onNavigate('settings')} className="px-3 py-1.5 text-xs font-medium text-content-primary bg-white hover:bg-surface-50 border border-surface-300 rounded-lg shadow-subtle transition-colors disabled:opacity-50">Settings</button>
+      <button id="btn-monitor-mapping" type="button" disabled={isEditingLocked} onClick={() => onNavigate('mapping')} title={isEditingLocked ? `Editing locked while ${status}` : undefined} className="px-3 py-1.5 text-xs font-medium text-content-primary bg-white hover:bg-surface-50 border border-surface-300 rounded-lg shadow-subtle transition-colors disabled:opacity-50">Column mapping</button>
+      <button id="btn-monitor-settings" type="button" disabled={!canEditSettings || isEditingLocked} onClick={() => onNavigate('settings')} title={isEditingLocked ? `Editing locked while ${status}` : undefined} className="px-3 py-1.5 text-xs font-medium text-content-primary bg-white hover:bg-surface-50 border border-surface-300 rounded-lg shadow-subtle transition-colors disabled:opacity-50">Settings</button>
       {['NOT_VALIDATED', 'DRAFT', 'INVALID'].includes(status) && (
         <button id="btn-action-validate" type="button" onClick={() => onAction('VALIDATE')} disabled={!!actionLoading || !canEdit} title={!canEdit ? 'No edit permission' : undefined} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-hover rounded-lg transition-colors disabled:opacity-50">
           <CheckCircle id="icon-validate" className="w-3.5 h-3.5" /><span>{actionLoading === 'VALIDATE' ? 'Validating...' : 'Validate'}</span>
         </button>
       )}
-      {!isLockedToWorkflow && status === 'VALIDATED' && (
+      {!isLockedToWorkflow && lifecycleState.canDeploy() && (
+        <button id="btn-action-deploy" type="button" onClick={() => onAction('DEPLOY')} disabled={!!actionLoading || !canRun} title={!canRun ? 'No deploy permission' : undefined} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors disabled:opacity-50">
+          <Rocket id="icon-deploy" className="w-3.5 h-3.5" /><span>{actionLoading === 'DEPLOY' ? 'Deploying...' : 'Deploy'}</span>
+        </button>
+      )}
+      {!isLockedToWorkflow && status === 'DEPLOYED' && (
         <button id="btn-action-start" type="button" onClick={() => onAction('START')} disabled={!!actionLoading || !canRun} title={!canRun ? 'No run permission' : undefined} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors disabled:opacity-50">
           <Play id="icon-start" className="w-3.5 h-3.5" /><span>{actionLoading === 'START' ? 'Starting...' : 'Start'}</span>
+        </button>
+      )}
+      {!isLockedToWorkflow && lifecycleState.canUndeploy() && (
+        <button id="btn-action-undeploy" type="button" onClick={() => onAction('UNDEPLOY')} disabled={!!actionLoading || !canRun} title={!canRun ? 'No undeploy permission' : undefined} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors disabled:opacity-50">
+          <PowerOff id="icon-undeploy" className="w-3.5 h-3.5" /><span>{actionLoading === 'UNDEPLOY' ? 'Undeploying...' : 'Undeploy'}</span>
         </button>
       )}
       {!isLockedToWorkflow && status === 'RUNNING' && (
@@ -80,6 +98,7 @@ export const MonitorHeader = ({
       </button>
     </div>
   </header>
-);
+  );
+};
 
 export default MonitorHeader;
