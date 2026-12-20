@@ -23,6 +23,7 @@ public class ExecutionContext {
     private String pipelineId;
     private String executionLogId;
     private Pipeline pipeline;
+    private long leaseEpoch;
 
     /* --- Connections (decrypted, ready to use) --- */
     private ConnectionConfig sourceConfig;
