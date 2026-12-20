@@ -81,4 +81,19 @@ public class PipelineController {
     public ApiResponse<PipelineRollbackResultDto> rollbackImport(@RequestBody PipelineRollbackRequest rollbackRequest) {
         return ApiResponse.success(pipelineService.rollbackImport(rollbackRequest), "Import session rolled back");
     }
+
+    @PostMapping("/{id}/deploy")
+    @RequiresPermission(Permissions.PIPELINE_EDIT)
+    public ApiResponse<PipelineResponse> deploy(
+            @PathVariable String id,
+            @RequestBody(required = false) java.util.Map<String, String> body) {
+        String deploymentGroupId = body != null ? body.get("deploymentGroupId") : null;
+        return ApiResponse.success(pipelineService.deploy(id, deploymentGroupId), "Pipeline deployed");
+    }
+
+    @PostMapping("/{id}/undeploy")
+    @RequiresPermission(Permissions.PIPELINE_EDIT)
+    public ApiResponse<PipelineResponse> undeploy(@PathVariable String id) {
+        return ApiResponse.success(pipelineService.undeploy(id), "Pipeline undeployed");
+    }
 }

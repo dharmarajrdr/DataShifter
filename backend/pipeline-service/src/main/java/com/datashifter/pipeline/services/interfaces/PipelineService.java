@@ -35,4 +35,8 @@ public interface PipelineService {
 
     /** Rollback newly created entities from an import session */
     PipelineRollbackResultDto rollbackImport(PipelineRollbackRequest rollbackRequest);
+
+    PipelineResponse deploy(String id, String deploymentGroupId);
+
+    PipelineResponse undeploy(String id);
 }

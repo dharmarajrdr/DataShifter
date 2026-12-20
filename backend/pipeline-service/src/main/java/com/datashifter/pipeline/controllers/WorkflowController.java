@@ -111,4 +111,19 @@ public class WorkflowController {
         return ApiResponse.success(workflowService.resolveEdgeDataValidation(id, edgeId, approve),
                 approve ? "Data validation approved" : "Data validation rejected");
     }
+
+    @PostMapping("/{id}/deploy")
+    @RequiresPermission(Permissions.WORKFLOW_EDIT)
+    public ApiResponse<WorkflowResponse> deploy(
+            @PathVariable String id,
+            @RequestBody(required = false) java.util.Map<String, String> body) {
+        String deploymentGroupId = body != null ? body.get("deploymentGroupId") : null;
+        return ApiResponse.success(workflowService.deploy(id, deploymentGroupId), "Workflow deployed");
+    }
+
+    @PostMapping("/{id}/undeploy")
+    @RequiresPermission(Permissions.WORKFLOW_EDIT)
+    public ApiResponse<WorkflowResponse> undeploy(@PathVariable String id) {
+        return ApiResponse.success(workflowService.undeploy(id), "Workflow undeployed");
+    }
 }
