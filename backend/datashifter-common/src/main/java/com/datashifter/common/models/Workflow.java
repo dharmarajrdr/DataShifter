@@ -46,5 +46,11 @@ public class Workflow extends BaseEntity {
 
     @Column(name = "editor_user_ids", columnDefinition = "TEXT")
     private String editorUserIds;
+
+    @Column(name = "deployment_group_id", length = 36)
+    private String deploymentGroupId;
+
+    @Column(name = "last_deployment_group_id", length = 36)
+    private String lastDeploymentGroupId;
 }
 
