@@ -20,6 +20,7 @@
     "items": [
       { "title": "Workflow Builder", "path": "workflows/workflow-builder.md" },
       { "title": "Data Validation", "path": "workflows/data-validation.md" },
+      { "title": "Deployment Groups", "path": "workflows/deployment-groups.md" },
       { "title": "Live Monitoring", "path": "monitoring/live-monitoring.md" },
       { "title": "System Status", "path": "monitoring/system-status.md" }
     ]

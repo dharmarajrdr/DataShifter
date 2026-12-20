@@ -388,6 +388,20 @@ public class WorkflowServiceImpl implements WorkflowService {
         workflow.setStatus(LifecycleStateFactory.toWorkflowStatus(nextState));
         workflow.setDeploymentGroupId(deploymentGroupId);
         workflow.setLastDeploymentGroupId(deploymentGroupId);
+
+        List<String> pipelineIds = nodeRepository.findByWorkflow_Id(id).stream()
+                .map(WorkflowNode::getPipelineId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (!pipelineIds.isEmpty()) {
+            List<Pipeline> childPipelines = pipelineRepository.findAllById(pipelineIds);
+            childPipelines.forEach(pipeline -> {
+                pipeline.setDeploymentGroupId(deploymentGroupId);
+                pipeline.setLastDeploymentGroupId(deploymentGroupId);
+            });
+            pipelineRepository.saveAll(childPipelines);
+        }
+
         return workflowMapper.toFullResponse(workflowRepository.save(workflow));
     }
 
@@ -396,10 +410,21 @@ public class WorkflowServiceImpl implements WorkflowService {
     public WorkflowResponse undeploy(String id) {
         Workflow workflow = findEntity(id);
         LifecycleState nextState = LifecycleStateFactory.fromWorkflowStatus(workflow.getStatus()).undeploy();
+        List<WorkflowNode> nodes = nodeRepository.findByWorkflow_Id(id);
         if (cdcCheckpointService != null) {
-            nodeRepository.findByWorkflow_Id(id)
-                    .forEach(node -> cdcCheckpointService.clearCheckpoint(node.getPipelineId()));
+            nodes.forEach(node -> cdcCheckpointService.clearCheckpoint(node.getPipelineId()));
         }
+
+        List<String> pipelineIds = nodes.stream()
+                .map(WorkflowNode::getPipelineId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (!pipelineIds.isEmpty()) {
+            List<Pipeline> childPipelines = pipelineRepository.findAllById(pipelineIds);
+            childPipelines.forEach(pipeline -> pipeline.setDeploymentGroupId(null));
+            pipelineRepository.saveAll(childPipelines);
+        }
+
         workflow.setStatus(LifecycleStateFactory.toWorkflowStatus(nextState));
         workflow.setDeploymentGroupId(null);
         return workflowMapper.toFullResponse(workflowRepository.save(workflow));
