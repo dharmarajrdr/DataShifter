@@ -10,6 +10,7 @@ import com.datashifter.execution.adapters.AdapterExecutionBridge;
 import com.datashifter.execution.adapters.AdapterExecutionManager;
 import com.datashifter.execution.checkpoint.CheckpointManager;
 import com.datashifter.execution.checkpoint.CheckpointManager.Checkpoint;
+import com.datashifter.execution.checkpoint.FencedCheckpointService;
 import com.datashifter.execution.consumers.CommandRegistry;
 import com.datashifter.execution.contexts.ExecutionContext;
 import com.datashifter.execution.contexts.ExecutionContext.TargetTableContext;
@@ -26,6 +27,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -50,6 +53,7 @@ public class ExecutionBatchRunner {
     private final AdapterExecutionBridge adapterExecutionBridge;
     private final ExecutionCheckpointHelper checkpointHelper;
     private final ExecutionErrorHandler errorHandler;
+    private final FencedCheckpointService fencedCheckpointService;
 
     public void executeTableLoop(ExecutionContext ctx) {
         long previousRows = checkpointManager.getTotalRowsFromCheckpoints(ctx.getPipelineId());
@@ -67,7 +71,21 @@ public class ExecutionBatchRunner {
             ctx.setCurrentTableIndex(i);
             ctx.setCurrentTableName(pt.getSourceTable());
 
+            UUID pipelineUuid = UUID.fromString(ctx.getPipelineId());
+            Optional<Long> fencedOffset = fencedCheckpointService.loadCheckpoint(pipelineUuid, pt.getSourceTable());
             Checkpoint cp = checkpointManager.loadCheckpoint(ctx.getPipelineId(), pt.getSourceTable());
+            if (fencedOffset.isPresent()) {
+                log.info("Loaded fenced checkpoint for pipeline {} table {}: offset={}",
+                        ctx.getPipelineId(), pt.getSourceTable(), fencedOffset.get());
+                if (cp == null) {
+                    cp = Checkpoint.builder()
+                            .pipelineId(ctx.getPipelineId())
+                            .tableName(pt.getSourceTable())
+                            .currentTableIndex(i)
+                            .lastCommittedChunk(fencedOffset.get().intValue())
+                            .build();
+                }
+            }
             if (cp != null && cp.getLastCommittedChunk() == -1) {
                 log.info("Table {} already completed, skipping", pt.getSourceTable());
                 continue;
@@ -76,6 +94,11 @@ public class ExecutionBatchRunner {
             log.info("--- Processing table {}/{}: {} ---", i + 1, tables.size(), pt.getSourceTable());
             executeChunkLoop(ctx, pt, cp, totalRowsAllTables);
 
+            fencedCheckpointService.saveCheckpoint(
+                    pipelineUuid,
+                    pt.getSourceTable(),
+                    -1L,
+                    ctx.getLeaseEpoch());
             checkpointManager.forceCheckpoint(Checkpoint.builder()
                     .pipelineId(ctx.getPipelineId())
                     .tableName(pt.getSourceTable())

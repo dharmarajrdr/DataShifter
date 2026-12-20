@@ -15,6 +15,8 @@ import com.datashifter.execution.cdc.CdcStreamExecutor;
 import com.datashifter.execution.contexts.ExecutionContext;
 import com.datashifter.execution.repositories.ExecutionConnectionRepository;
 import com.datashifter.execution.repositories.ExecutionPipelineRepository;
+import com.datashifter.execution.services.DistributedLeaseService;
+import com.datashifter.execution.services.WorkerHeartbeatService;
 import com.datashifter.execution.services.interfaces.ExecutionService;
 import com.datashifter.execution.strategies.transformers.UdfExecutionManager;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -43,6 +46,8 @@ public class ExecutionServiceImpl implements ExecutionService {
     private final ExecutionFailurePublisher executionFailurePublisher;
     private final ExecutionCheckpointHelper checkpointHelper;
     private final ExecutionBatchRunner batchRunner;
+    private final DistributedLeaseService distributedLeaseService;
+    private final WorkerHeartbeatService workerHeartbeatService;
 
     @Tool(description = "Execute a data migration or CDC pipeline by pipeline ID and execution log ID")
     @Override
@@ -52,6 +57,14 @@ public class ExecutionServiceImpl implements ExecutionService {
             @ToolParam(description = "The ID of the execution log entry") String executionLogId) {
         log.info("=== Starting pipeline execution: {} ===", pipelineId);
         udfExecutionManager.clearCache();
+
+        String nodeId = workerHeartbeatService.getNodeId();
+        UUID pipelineUuid = UUID.fromString(pipelineId);
+        DistributedLeaseService.LeaseResult lease = distributedLeaseService.acquireLease(pipelineUuid, nodeId);
+        if (!lease.acquired()) {
+            log.info("Skipping pipeline execution {}: lease already held by node {}", pipelineId, lease.ownerNodeId());
+            return;
+        }
 
         Pipeline pipeline = null;
         ExecutionContext ctx = null;
@@ -84,6 +97,7 @@ public class ExecutionServiceImpl implements ExecutionService {
 
             // 2. Build execution context (validates mappings, connects to DBs)
             ctx = checkpointHelper.buildContext(pipeline, executionLogId);
+            ctx.setLeaseEpoch(lease.epoch());
 
             // 2b. Capture snapshot position (SCN for Oracle, LSN for Postgres) at migration start for downstream CDC hand-off
             captureSnapshotPosition(pipeline, ctx, pipelineId);
@@ -134,6 +148,8 @@ public class ExecutionServiceImpl implements ExecutionService {
 
         } catch (Throwable e) {
             executionFailurePublisher.handleExecutionFailure(pipelineId, executionLogId, pipeline, ctx, e instanceof Exception ex ? ex : new RuntimeException(e));
+        } finally {
+            distributedLeaseService.releaseLease(pipelineUuid, nodeId, lease.epoch());
         }
     }
 
