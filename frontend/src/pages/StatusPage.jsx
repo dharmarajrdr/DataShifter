@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useNotification } from '../contexts/NotificationContext';
 import { StatusKpiGrid } from '../components/status/StatusKpiGrid';
 import { StatusServiceCard } from '../components/status/StatusServiceCard';
 import { StatusLogsDrawer } from '../components/status/StatusLogsDrawer';
@@ -15,6 +16,7 @@ const FILTER_OPTIONS = [
 ];
 
 export const StatusPage = () => {
+  const notification = useNotification();
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -133,9 +135,12 @@ export const StatusPage = () => {
       try {
         setError(null);
         await restartService(name);
+        notification?.success?.(`Restarting ${name}...`);
         await fetchServices();
       } catch (err) {
-        setError(err?.message || `Failed to restart ${name}`);
+        const msg = err?.message || `Failed to restart ${name}`;
+        setError(msg);
+        notification?.error?.(msg);
       }
     },
     [fetchServices]

@@ -162,8 +162,21 @@ export const StatusLogsDrawer = ({ service, isOpen, onClose, onRestart }) => {
       <div className="w-full max-w-[800px] bg-white h-full flex flex-col shadow-2xl">
         <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
           <div>
-            <div className="text-[15px] font-bold text-slate-900 font-mono">
-              {service.name} — Logs
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <div className="text-[15px] font-bold text-slate-900 font-mono">
+                {service.name} — Logs
+              </div>
+              {service.status && (
+                <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                  service.status === 'running' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                  service.status === 'started' ? 'bg-teal-50 text-teal-700 border-teal-200' :
+                  service.status === 'starting' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                  service.status === 'crashed' ? 'bg-rose-50 text-rose-700 border-rose-200' :
+                  'bg-slate-100 text-slate-600 border-slate-300'
+                }`}>
+                  {service.status.charAt(0).toUpperCase() + service.status.slice(1)}
+                </span>
+              )}
             </div>
             <div className="text-[11px] text-slate-500">
               Live container output {service.port ? `· Port ${service.port}` : ''}
@@ -182,9 +195,10 @@ export const StatusLogsDrawer = ({ service, isOpen, onClose, onRestart }) => {
                     setRestarting(false);
                   }
                 }}
-                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 disabled:opacity-60 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs disabled:opacity-60 inline-flex items-center gap-1.5 transition cursor-pointer"
               >
-                {restarting ? 'Restarting...' : 'Restart'}
+                <i className={`fa-solid fa-rotate-right text-[11px] ${restarting ? 'fa-spin' : ''}`} />
+                <span>{restarting ? 'Restarting...' : 'Restart'}</span>
               </button>
             )}
             <button

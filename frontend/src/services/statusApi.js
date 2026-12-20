@@ -13,7 +13,8 @@ async function fetchWithFallback(path, options = {}) {
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
-    return await res.json();
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
   } catch (err) {
     if (activeBase !== FALLBACK_BASE) {
       const fallbackRes = await fetch(`${FALLBACK_BASE}${path}`, options);
@@ -21,7 +22,8 @@ async function fetchWithFallback(path, options = {}) {
         throw new Error(`HTTP ${fallbackRes.status}`);
       }
       activeBase = FALLBACK_BASE;
-      return await fallbackRes.json();
+      const text = await fallbackRes.text();
+      return text ? JSON.parse(text) : null;
     }
     throw err;
   }
