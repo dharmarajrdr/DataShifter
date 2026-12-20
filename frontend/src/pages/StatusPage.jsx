@@ -230,7 +230,11 @@ export const StatusPage = () => {
               >
                 {hasDegradation
                   ? `⚠ Partial Degradation — ${operationalCount} of ${services.length} services operational`
-                  : `✓ All Systems Operational — ${operationalCount} of ${services.length} services healthy`}
+                  : (() => {
+                      const runningCount = services.filter((s) => (s.status || '').toLowerCase() === 'running').length;
+                      const startedCount = services.filter((s) => (s.status || '').toLowerCase() === 'started').length;
+                      return `✓ All Systems Operational — ${runningCount} of ${services.length} services running${startedCount > 0 ? ` (${startedCount} started)` : ''}`;
+                    })()}
               </div>
               {hasDegradation && (
                 <div className="text-xs text-amber-700 mt-0.5">
