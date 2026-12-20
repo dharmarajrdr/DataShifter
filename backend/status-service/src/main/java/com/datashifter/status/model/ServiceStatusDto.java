@@ -5,8 +5,6 @@ public record ServiceStatusDto(
         Integer port,
         String status,
         String uptime,
-        Double cpuPercent,
-        Double memoryMb,
         String group
 ) {
 }

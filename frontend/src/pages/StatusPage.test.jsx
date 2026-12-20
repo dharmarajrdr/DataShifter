@@ -134,6 +134,7 @@ describe('StatusPage', () => {
   });
 
   test('clicking Inspect on a crashed service opens StatusLogsDrawer with Restart button and calls restartService', async () => {
+    window.localStorage.setItem('ds_access_token', 'test-token');
     await renderPage();
 
     const aiCard = container.querySelector('[data-testid="service-card-ai-service"]');

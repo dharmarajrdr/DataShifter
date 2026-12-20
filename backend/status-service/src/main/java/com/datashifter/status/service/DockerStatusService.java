@@ -91,7 +91,7 @@ public class DockerStatusService {
 
         List<ServiceStatusDto> updated = cachedServices.get().stream()
                 .map(dto -> dto.name().equalsIgnoreCase(name)
-                        ? new ServiceStatusDto(dto.name(), dto.port(), "starting", "0s", 0.0, 0.0, dto.group())
+                        ? new ServiceStatusDto(dto.name(), dto.port(), "starting", "0s", dto.group())
                         : dto)
                 .toList();
         cachedServices.set(updated);
@@ -149,7 +149,10 @@ public class DockerStatusService {
                 .exec();
 
         Instant now = Instant.now();
-        return containers.parallelStream().map(container -> {
+        return containers.parallelStream()
+                .filter(c -> "backend".equals(c.getLabels() != null ? c.getLabels().get("com.docker.compose.project") : null)
+                        || extractName(c).startsWith("backend-"))
+                .map(container -> {
             String name = extractName(container);
             Integer port = extractPort(container);
 
@@ -182,13 +185,7 @@ public class DockerStatusService {
 
             double cpuPercent = 0.0;
             double memoryMb = 0.0;
-            if (StatusMapper.STATUS_RUNNING.equals(mappedStatus) || StatusMapper.STATUS_STARTED.equals(mappedStatus)) {
-                Statistics stats = fetchStatsOnce(container.getId());
-                cpuPercent = statusMapper.calculateCpuPercent(stats);
-                memoryMb = statusMapper.calculateMemoryMb(stats);
-            }
-
-            return new ServiceStatusDto(name, port, mappedStatus, uptime, cpuPercent, memoryMb, group);
+            return new ServiceStatusDto(name, port, mappedStatus, uptime, group);
         })
         .sorted(Comparator.comparing(ServiceStatusDto::group).thenComparing(ServiceStatusDto::name))
         .toList();

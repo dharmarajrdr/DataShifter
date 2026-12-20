@@ -68,8 +68,6 @@ class DockerStatusServiceTest {
         assertEquals(8081, dto.port());
         assertEquals(StatusMapper.STATUS_RUNNING, dto.status());
         assertEquals(StatusMapper.GROUP_APP, dto.group());
-        assertEquals(20.0, dto.cpuPercent());
-        assertEquals(100.0, dto.memoryMb());
     }
 
     @Test
@@ -87,8 +85,6 @@ class DockerStatusServiceTest {
         ServiceStatusDto dto = result.get(0);
         assertEquals("gateway-service", dto.name());
         assertEquals(StatusMapper.STATUS_STARTED, dto.status());
-        assertEquals(5.0, dto.cpuPercent());
-        assertEquals(50.0, dto.memoryMb());
     }
 
     @Test
@@ -107,8 +103,6 @@ class DockerStatusServiceTest {
         assertEquals(5432, dto.port());
         assertEquals(StatusMapper.STATUS_STOPPED, dto.status());
         assertEquals("0s", dto.uptime());
-        assertEquals(0.0, dto.cpuPercent());
-        assertEquals(0.0, dto.memoryMb());
         assertEquals(StatusMapper.GROUP_INFRA, dto.group());
         verify(dockerClient, never()).statsCmd(anyString());
     }
@@ -129,8 +123,6 @@ class DockerStatusServiceTest {
         assertNull(dto.port());
         assertEquals(StatusMapper.STATUS_CRASHED, dto.status());
         assertEquals("0s", dto.uptime());
-        assertEquals(0.0, dto.cpuPercent());
-        assertEquals(0.0, dto.memoryMb());
         verify(dockerClient, never()).statsCmd(anyString());
     }
 

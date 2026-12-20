@@ -40,10 +40,14 @@ export const getLogs = (name, tail = 200) =>
 export const getLogsStreamUrl = (name, useFallback = false) =>
   `${useFallback ? FALLBACK_BASE : activeBase}/services/${encodeURIComponent(name)}/logs/stream`;
 
-export const restartService = (name) =>
-  fetchWithFallback(`/services/${encodeURIComponent(name)}/restart`, {
+export const restartService = (name) => {
+  const token = typeof window !== 'undefined' ? window.localStorage?.getItem('ds_access_token') : null;
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+  return fetchWithFallback(`/services/${encodeURIComponent(name)}/restart`, {
     method: 'POST',
+    headers,
   });
+};
 
 export const resetStatusApiBase = () => {
   activeBase = PRIMARY_BASE;

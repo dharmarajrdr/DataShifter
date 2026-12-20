@@ -35,9 +35,6 @@ export const StatusServiceCard = ({ service, onViewLogs }) => {
   const statusKey = (service.status || 'stopped').toLowerCase();
   const style = STATUS_STYLES[statusKey] || STATUS_STYLES.stopped;
   const isCrashed = statusKey === 'crashed';
-  const cpu = Math.min(100, Math.max(0, Number(service.cpu) || 0));
-  const mem = Math.min(100, Math.max(0, Number(service.mem) || 0));
-  const memLabel = service.memLabel || (mem > 0 ? `${mem}%` : '—');
 
   return (
     <div
@@ -54,39 +51,18 @@ export const StatusServiceCard = ({ service, onViewLogs }) => {
             <span className={`w-2 h-2 rounded-full shrink-0 ${style.dot}`} />
             <span className="font-mono truncate">{service.name}</span>
           </div>
-          <div className="text-[11px] text-slate-500 font-mono mt-0.5 truncate">
-            {service.port ? `Port ${service.port}` : 'No port'} · {service.uptime || '—'}
+          <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+            <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${style.badge}`}>
+              {style.label}
+            </span>
+            <span className="text-[11px] text-slate-500 font-mono truncate">
+              {service.port ? `Port ${service.port}` : 'No port'} · {service.uptime || '—'}
+            </span>
           </div>
-        </div>
-        <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${style.badge}`}>
-          {style.label}
-        </span>
-      </div>
-
-      <div className="flex flex-col gap-1.5 text-[11px] text-slate-500">
-        <div className="flex items-center justify-between gap-2">
-          <span className="w-12 shrink-0">CPU</span>
-          <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-            <div
-              className="h-full rounded-full bg-indigo-600 transition-all"
-              style={{ width: `${cpu}%` }}
-            />
-          </div>
-          <span className="font-mono w-9 text-right text-slate-700">{cpu}%</span>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="w-12 shrink-0">Memory</span>
-          <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-            <div
-              className="h-full rounded-full bg-sky-500 transition-all"
-              style={{ width: `${mem}%` }}
-            />
-          </div>
-          <span className="font-mono w-14 text-right text-slate-700">{memLabel}</span>
         </div>
       </div>
 
-      <div className="flex items-center justify-between pt-2.5 border-t border-slate-100">
+      <div className="flex items-center justify-end pt-2.5 border-t border-slate-100">
         <button
           type="button"
           onClick={() => onViewLogs?.(service)}

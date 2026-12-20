@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useNotification } from '../contexts/NotificationContext';
 import { StatusKpiGrid } from '../components/status/StatusKpiGrid';
-import { StatusServiceCard } from '../components/status/StatusServiceCard';
 import { StatusLogsDrawer } from '../components/status/StatusLogsDrawer';
+import { StatusServiceCard } from '../components/status/StatusServiceCard';
+import { useNotification } from '../contexts/NotificationContext';
+import ErrorPage from './ErrorPage';
 import { getServices, getServicesStreamUrl, restartService } from '../services/statusApi';
 
 const FILTER_OPTIONS = [
@@ -35,6 +36,7 @@ export const StatusPage = () => {
 
   const fetchServices = useCallback(async () => {
     try {
+      setLoading(true);
       setError(null);
       const data = await getServices();
       const list = Array.isArray(data) ? data : data?.services || [];
@@ -158,9 +160,6 @@ export const StatusPage = () => {
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
       <header className="bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between sticky top-0 z-20">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-[10px] bg-gradient-to-br from-indigo-600 to-indigo-500 text-white flex items-center justify-center font-extrabold text-sm shadow-sm">
-            DS
-          </div>
           <div>
             <h1 className="text-base font-bold text-slate-900">System Status &amp; Observability</h1>
             <p className="text-xs text-slate-500">
@@ -184,16 +183,40 @@ export const StatusPage = () => {
       </header>
 
       <main className="max-w-7xl mx-auto p-6 flex flex-col gap-5">
-        {error && (
-          <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-3 text-xs font-medium">
-            {error}
+        {error && services.length === 0 && !loading ? (
+          <ErrorPage
+            status={503}
+            title="Status Service Unavailable"
+            description="Unable to connect to the Status Service. Please check if the service is running and try again."
+            details={error}
+            onRetry={fetchServices}
+          />
+        ) : loading && services.length === 0 ? (
+          <div data-testid="status-skeleton" className="flex flex-col gap-5 animate-pulse">
+            <div className="h-16 bg-slate-200/80 rounded-xl border border-slate-200" />
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="h-24 bg-slate-200/80 rounded-xl border border-slate-200" />
+              ))}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="h-36 bg-slate-200/80 rounded-xl border border-slate-200" />
+              ))}
+            </div>
           </div>
-        )}
+        ) : (
+          <>
+            {error && (
+              <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-4 py-3 text-xs font-medium">
+                {error}
+              </div>
+            )}
 
         {services.length > 0 && (
           <div
             data-testid="health-banner"
-            className={`rounded-xl px-4 py-3.5 border border-l-4 flex items-center justify-between flex-wrap gap-3 ${
+            className={`px-4 py-3.5 border border-l-4 flex items-center justify-between flex-wrap gap-3 ${
               hasDegradation
                 ? 'bg-gradient-to-r from-amber-50 to-white border-amber-200 border-l-amber-600'
                 : 'bg-gradient-to-r from-emerald-50 to-white border-emerald-200 border-l-emerald-600'
@@ -313,13 +336,19 @@ export const StatusPage = () => {
             </section>
           </>
         )}
+          </>
+        )}
       </main>
 
       <StatusLogsDrawer
         service={activeSelectedService}
         isOpen={Boolean(activeSelectedService)}
         onClose={() => setSelectedService(null)}
-        onRestart={handleRestartService}
+        onRestart={
+          typeof window !== 'undefined' && window.localStorage?.getItem('ds_access_token')
+            ? handleRestartService
+            : undefined
+        }
       />
     </div>
   );
