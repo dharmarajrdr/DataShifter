@@ -37,7 +37,10 @@ import com.datashifter.common.repositories.CommonWorkflowNodeRepository;
 import com.datashifter.common.security.UserContext;
 import com.datashifter.common.services.SubscriptionLimitChecker;
 import com.datashifter.pipeline.repositories.PipelineRepository;
+import com.datashifter.pipeline.services.interfaces.CdcCheckpointService;
 import com.datashifter.pipeline.services.interfaces.PipelineService;
+import com.datashifter.pipeline.state.LifecycleState;
+import com.datashifter.pipeline.state.LifecycleStateFactory;
 import com.datashifter.pipeline.services.interfaces.WorkflowService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -177,8 +180,9 @@ public class PipelineServiceImpl implements PipelineService {
             @ToolParam(description = "Updated pipeline settings") UpdatePipelineRequest req) {
         Pipeline entity = pipelineMapper.findEntity(id);
 
-        if (entity.getStatus() == PipelineStatus.RUNNING) {
-            throw new DatashifterException("Cannot update settings while the pipeline is running. Pause the pipeline first.");
+        LifecycleState state = LifecycleStateFactory.fromPipelineStatus(entity.getStatus());
+        if (!state.canEdit()) {
+            throw new IllegalStateException("Cannot edit pipeline while in state: " + state.getName());
         }
 
         if (req.getName() != null) entity.setName(req.getName());
@@ -438,5 +442,35 @@ public class PipelineServiceImpl implements PipelineService {
     public PipelineRollbackResultDto rollbackImport(
             @ToolParam(description = "Rollback request containing pipelineId and created connection IDs to remove") PipelineRollbackRequest rollbackRequest) {
         return pipelineImportExportHelper.rollbackImport(rollbackRequest);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CdcCheckpointService cdcCheckpointService;
+
+    @Override
+    @Transactional
+    public PipelineResponse deploy(String id, String deploymentGroupId) {
+        Pipeline entity = pipelineMapper.findEntity(id);
+        if (workflowNodeRepository.findByPipelineIdWithWorkflow(id).isPresent()) {
+            throw new IllegalStateException("Cannot deploy pipeline directly while it is attached to a workflow.");
+        }
+        LifecycleState nextState = LifecycleStateFactory.fromPipelineStatus(entity.getStatus()).deploy();
+        entity.setStatus(LifecycleStateFactory.toPipelineStatus(nextState));
+        entity.setDeploymentGroupId(deploymentGroupId);
+        entity.setLastDeploymentGroupId(deploymentGroupId);
+        return pipelineMapper.toResponse(repository.save(entity));
+    }
+
+    @Override
+    @Transactional
+    public PipelineResponse undeploy(String id) {
+        Pipeline entity = pipelineMapper.findEntity(id);
+        LifecycleState nextState = LifecycleStateFactory.fromPipelineStatus(entity.getStatus()).undeploy();
+        if (cdcCheckpointService != null) {
+            cdcCheckpointService.clearCheckpoint(id);
+        }
+        entity.setStatus(LifecycleStateFactory.toPipelineStatus(nextState));
+        entity.setDeploymentGroupId(null);
+        return pipelineMapper.toResponse(repository.save(entity));
     }
 }
