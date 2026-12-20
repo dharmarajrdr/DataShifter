@@ -169,9 +169,11 @@ export const DeploymentGroupsPage = () => {
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {groups.map((group) => {
                   const isDefault = isDefaultGroup(group);
-                  const nodeCount = Array.isArray(group.nodeIds)
-                    ? group.nodeIds.length
-                    : group.nodeCount ?? 0;
+                  const nodeCount = Array.isArray(group.nodes)
+                    ? group.nodes.length
+                    : Array.isArray(group.nodeIds)
+                      ? group.nodeIds.length
+                      : group.nodeCount ?? 0;
 
                   return (
                     <div

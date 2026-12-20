@@ -10,6 +10,7 @@ import com.datashifter.pipeline.services.interfaces.DeploymentGroupService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,9 @@ public class DeploymentGroupServiceImpl implements DeploymentGroupService {
     private final DeploymentGroupRepository deploymentGroupRepository;
     private final WorkerNodeRepository workerNodeRepository;
     private final DeploymentMapper deploymentMapper;
+
+    @Autowired(required = false)
+    private WorkerNodeServiceImpl workerNodeServiceImpl;
 
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
@@ -52,7 +56,17 @@ public class DeploymentGroupServiceImpl implements DeploymentGroupService {
     public List<DeploymentGroupResponse> listGroups() {
         return deploymentGroupRepository.findAll().stream()
                 .map(deploymentMapper::toDeploymentGroupResponse)
+                .map(this::enrichGroupNodes)
                 .toList();
+    }
+
+    private DeploymentGroupResponse enrichGroupNodes(DeploymentGroupResponse group) {
+        if (workerNodeServiceImpl != null && group.getNodes() != null) {
+            group.setNodes(group.getNodes().stream()
+                    .map(workerNodeServiceImpl::enrichFromRedisHeartbeat)
+                    .toList());
+        }
+        return group;
     }
 
     @Override

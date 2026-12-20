@@ -74,7 +74,7 @@ public class WorkerNodeServiceImpl implements WorkerNodeService {
                 .toList();
     }
 
-    private WorkerNodeResponse enrichFromRedisHeartbeat(WorkerNodeResponse res) {
+    public WorkerNodeResponse enrichFromRedisHeartbeat(WorkerNodeResponse res) {
         if (stringRedisTemplate == null || objectMapper == null || res.getName() == null) {
             return res;
         }
@@ -152,27 +152,21 @@ public class WorkerNodeServiceImpl implements WorkerNodeService {
                 .connectTimeout(HEALTH_CHECK_TIMEOUT)
                 .build();
 
-        for (String path : List.of("/actuator/health", "/health")) {
-            try {
-                HttpRequest req = HttpRequest.newBuilder()
-                        .uri(URI.create("http://" + host + ":" + port + path))
-                        .timeout(HEALTH_CHECK_TIMEOUT)
-                        .GET()
-                        .build();
-                HttpResponse<Void> response = client.send(req, HttpResponse.BodyHandlers.discarding());
-                if (response.statusCode() >= 200 && response.statusCode() < 300) {
-                    return true;
-                }
-            } catch (Exception e) {
-                log.debug("Health check failed for {}:{}{}: {}", host, port, path, e.getMessage());
+        try {
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("http://" + host + ":" + port + "/api/v1/worker/identity"))
+                    .timeout(HEALTH_CHECK_TIMEOUT)
+                    .GET()
+                    .build();
+            HttpResponse<String> response = client.send(req, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 200 && response.statusCode() < 300
+                    && response.body() != null
+                    && response.body().contains("\"execution-engine\"")) {
+                return true;
             }
-        }
-        try (java.net.Socket socket = new java.net.Socket()) {
-            socket.connect(new java.net.InetSocketAddress(host, port), (int) HEALTH_CHECK_TIMEOUT.toMillis());
-            return true;
         } catch (Exception e) {
-            log.debug("TCP reachability check failed for {}:{}: {}", host, port, e.getMessage());
-            return false;
+            log.debug("Worker identity check failed for {}:{}: {}", host, port, e.getMessage());
         }
+        throw new IllegalArgumentException("Target " + host + ":" + port + " is not a reachable execution-engine worker node");
     }
 }
