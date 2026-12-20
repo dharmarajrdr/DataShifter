@@ -77,6 +77,15 @@ export const DELIVERED_FEATURES = [
 ];
 
 export const PLANNED_FEATURES = [
+  {
+    id: 'system-status',
+    title: 'System Status & Observability Dashboard',
+    category: 'Observability',
+    status: 'in-progress',
+    horizon: 'v1.1',
+    description:
+      'Dedicated status-service with real-time SSE container health tracking, live log streaming in an Inspect drawer, and authenticated service restarts.',
+  },
 
   {
     id: 'more-databases',
