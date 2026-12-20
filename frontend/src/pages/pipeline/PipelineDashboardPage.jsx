@@ -72,7 +72,7 @@ export const PipelineDashboardPage = ({ id = 'pipeline-dashboard-page' }) => {
               <i className="fa-solid fa-diagram-project text-3xl text-slate-300 mb-3 block" />
               <p className="text-base font-bold text-slate-800 mb-1">No matching pipelines</p>
               <p className="text-xs text-slate-500 mb-4">Try clearing filters or create a new data pipeline.</p>
-              <Button variant="primary" onClick={() => navigate('/pipelines/new')} disabled={!d.canCreatePipeline || pipelinesQuotaReached}>New Pipeline</Button>
+              <Button variant="primary" className="btn-create" onClick={() => navigate('/pipelines/new')} disabled={!d.canCreatePipeline || pipelinesQuotaReached}>New Pipeline</Button>
             </div>
           ) : d.viewMode === 'grid' ? (
             <div id={`${id}-grid-scroll-wrap`} className="flex-1 min-h-0 overflow-y-auto pr-1">

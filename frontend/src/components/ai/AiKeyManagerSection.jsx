@@ -85,7 +85,7 @@ const AiKeyManagerSection = ({ scope = 'USER', canEdit = true, style = {} }) => 
           <h2 className="text-base font-bold text-slate-900">Beetel AI — {scope === 'USER' ? 'Personal LLM API Keys' : 'Organization Shared LLM API Keys'}</h2>
           <p className="text-xs text-slate-500 mt-0.5">Organization keys are shared across members. Supports automatic multi-key failover.</p>
         </div>
-        {canEdit && !showAddForm && <Button variant="primary" onClick={() => setShowAddForm(true)}>+ Add API Key</Button>}
+        {canEdit && !showAddForm && <Button variant="primary" className="btn-create" onClick={() => setShowAddForm(true)}>+ Add API Key</Button>}
       </div>
 
       {poolStatus && (

@@ -84,7 +84,7 @@ export const ConnectionsManager = () => {
             <i className="fa-solid fa-network-wired text-3xl text-slate-300 mb-3 block" />
             <p className="text-base font-bold text-slate-800 mb-1">No matching connections</p>
             <p className="text-xs text-slate-500 mb-4">Try clearing filters or create a new database connection.</p>
-            <Button variant="primary" onClick={() => { setEditingConn(null); setShowForm(true); }} disabled={!perms.create || connectionsQuotaReached}>Add Connection</Button>
+            <Button variant="primary" className="btn-create" onClick={() => { setEditingConn(null); setShowForm(true); }} disabled={!perms.create || connectionsQuotaReached}>Add Connection</Button>
           </div>
         ) : (
           <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

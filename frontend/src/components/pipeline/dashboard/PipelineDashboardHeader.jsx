@@ -55,7 +55,7 @@ export const PipelineDashboardHeader = ({
         </Button>
         <Button
           id={`${id}-create-btn`}
-          className="ds-pipeline-create-btn text-xs font-semibold px-3.5 py-1.5"
+          className="ds-pipeline-create-btn btn-create text-xs font-semibold px-3.5 py-1.5"
           variant="primary"
           onClick={onNewPipelineClick}
           disabled={!canCreatePipeline || quotaReached}

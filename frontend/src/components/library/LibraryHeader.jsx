@@ -44,7 +44,7 @@ export const LibraryHeader = ({
               id="library-primary-upload-btn"
               type="button"
               onClick={onUploadClick}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-brand hover:bg-brand-hover rounded-lg shadow-subtle transition-colors"
+              className="btn-create"
             >
               <Upload id="library-upload-icon" className="w-4 h-4" />
               <span id="library-upload-btn-label">
