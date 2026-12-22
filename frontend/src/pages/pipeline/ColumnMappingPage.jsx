@@ -9,6 +9,7 @@ import {
 } from '../../components/pipeline/mapping';
 import { isMappingValidForTarget } from '../../components/pipeline/mapping/mappingPayloadHelper';
 import useMappingState from '../../components/pipeline/mapping/useMappingState';
+import { FRBC } from '../../constants/layouts';
 import { useAuth } from '../../contexts/AuthContext';
 import { LifecycleStateFactory } from '../../state/lifecycle';
 import { ForbiddenPage } from '../ErrorPage';
@@ -48,10 +49,12 @@ export const ColumnMappingPage = () => {
       {data && (
         <div id="column-mapping-page">
           {LifecycleStateFactory.getState(data?.status).canEdit() && <PageHeader
-            actions={<MappingHeaderActions status={data.status} hasChanges={hasChanges} canEdit={canEdit} validating={validating} saving={saving} validateDisabled={validateDisabled} onValidate={handleValidate} onAutoMap={handleAutoMap} onCancel={handleCancel} onSave={handleSave} />}
+            actions={<div style={{ ...FRBC, width: '100%' }}>
+              <MappingStatsBar sourceTablesCount={sourceTables.length} targetTablesCount={targetTables.length} mappingsCount={mappings.length} unmappedReq={unmappedReq} totalFilters={totalFilters} hasChanges={hasChanges} />
+              <MappingHeaderActions status={data.status} hasChanges={hasChanges} canEdit={canEdit} validating={validating} saving={saving} validateDisabled={validateDisabled} onValidate={handleValidate} onAutoMap={handleAutoMap} onCancel={handleCancel} onSave={handleSave} />
+            </div>}
           />}
           <MappingValidationErrors errors={valErrors} onDismiss={() => setValErrors([])} />
-          <MappingStatsBar sourceTablesCount={sourceTables.length} targetTablesCount={targetTables.length} mappingsCount={mappings.length} unmappedReq={unmappedReq} totalFilters={totalFilters} hasChanges={hasChanges} />
           {sourceTables.length > 0 && targetTables.length > 0 ? (
             <DragMappingBoard sourceTables={sourceTables} targetTables={targetTables} mappings={mappings} onMappingsChange={handleChange} onMappingClick={(m, idx) => setTransformTarget({ mapping: m, idx })} onAddSystemValue={(t, c, fn, args) => handleChange([...mappings, { source: null, target: `${t}.${c}`, color: 'purple', transforms: [{ fn, args: args || '' }], targetOnly: true }])} onAddUdf={(t, c, cfg, pCol) => handleChange([...mappings, { source: pCol ? `${sourceTables[0]?.tableName}.${pCol}` : null, target: `${t}.${c}`, color: 'purple', transforms: [{ fn: 'UDF', args: JSON.stringify(cfg) }], targetOnly: !pCol }])} />
           ) : (

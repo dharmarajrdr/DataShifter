@@ -1,4 +1,3 @@
-import React from 'react';
 import { BarLoader, PageHeader, SkeletonLoader } from '../../components/common';
 import CreateNamespaceModal from '../../components/pipeline/CreateNamespaceModal';
 import {
@@ -32,7 +31,7 @@ export const PipelineWizardPage = () => {
   ];
 
   return (
-    <div id="pipeline-wizard-page" className="pipeline-wizard-page-view min-h-[calc(100vh-80px)] flex flex-col">
+    <div id="pipeline-wizard-page" className="pipeline-wizard-page-view min-h-[calc(100vh-100px)] flex flex-col">
       <PageHeader id="pipeline-wizard-header" title="Create New Pipeline" />
       <div
         id="pipeline-wizard-container"

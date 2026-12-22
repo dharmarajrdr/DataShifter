@@ -1,11 +1,14 @@
 import React from 'react';
 import { COLORS, FONT, SPACING } from '../../constants/design';
-import { FRBC } from '../../constants/layouts';
+import { FRBC, FREC } from '../../constants/layouts';
 
-const PageHeader = ({ title, subtitle, actions, breadcrumbs, headerStyles }) => (
-  <div style={{ marginBottom: SPACING.lg, ...headerStyles, ...FRBC }}>
+const PageHeader = ({ title, subtitle, actions, breadcrumbs, headerStyles }) => {
+
+  const flexStyles = breadcrumbs ? FREC : FRBC;
+
+  return <div style={{ marginBottom: SPACING.lg, ...FRBC, ...headerStyles }}>
     {breadcrumbs && (
-      <div style={{ display: 'flex', alignItems: 'center', gap: SPACING.xs, marginBottom: SPACING.xs }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: SPACING.xs, marginBottom: SPACING.xs, width: '100%' }}>
         {breadcrumbs.map((crumb, i) => (
           <React.Fragment key={i}>
             {i > 0 && <span style={{ color: COLORS.text.tertiary }}>/</span>}
@@ -14,6 +17,7 @@ const PageHeader = ({ title, subtitle, actions, breadcrumbs, headerStyles }) => 
               color: i === breadcrumbs.length - 1 ? COLORS.text.primary : COLORS.text.secondary,
               fontWeight: i === breadcrumbs.length - 1 ? FONT.weight.medium : FONT.weight.regular,
               cursor: crumb.onClick ? 'pointer' : 'default',
+              textWrap: 'nowrap'
             }} onClick={crumb.onClick}>
               {crumb.label}
             </span>
@@ -21,20 +25,22 @@ const PageHeader = ({ title, subtitle, actions, breadcrumbs, headerStyles }) => 
         ))}
       </div>
     )}
-    <div style={{...FRBC}}>
+    <div style={{ width: '100%', ...flexStyles }}>
       <div>
-        <h1 style={{ fontSize: FONT.size.xl, fontWeight: FONT.weight.medium, color: COLORS.text.primary }}>
-          {title}
-        </h1>
+        {title && (
+          <h1 style={{ fontSize: FONT.size.xl, fontWeight: FONT.weight.medium, color: COLORS.text.primary }}>
+            {title}
+          </h1>
+        )}
         {subtitle && (
           <p style={{ fontSize: FONT.size.md, color: COLORS.text.secondary, marginTop: SPACING.xxs }}>
             {subtitle}
           </p>
         )}
       </div>
-      {actions && <div style={{ display: 'flex', gap: SPACING.xs, alignItems: 'center' }}>{actions}</div>}
+      {actions && <div style={{ display: 'flex', gap: SPACING.xs, alignItems: 'center', width: '100%', justifyContent: 'flex-end' }}>{actions}</div>}
     </div>
   </div>
-);
+};
 
 export default PageHeader;

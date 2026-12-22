@@ -221,7 +221,7 @@ const ErrorLogViewer = () => {
       }
     >
       {data && (
-        <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 80px)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 100px)' }}>
           <PageHeader
             breadcrumbs={[
               { label: data.pipelineName, onClick: () => navigate(`/pipelines/${pipelineId}/monitor`) },
