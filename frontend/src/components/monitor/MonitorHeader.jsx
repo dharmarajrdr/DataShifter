@@ -77,7 +77,7 @@ export const MonitorHeader = ({
           <Square id="icon-stop" className="w-3.5 h-3.5" /><span>{actionLoading === 'STOP' ? 'Stopping...' : 'Stop'}</span>
         </button>
       )}
-      {!isLockedToWorkflow && status === 'COMPLETED' && (
+      {!isLockedToWorkflow && status === 'ERRORED' && (
         <button id="btn-action-rerun" type="button" onClick={() => onAction('START')} disabled={!!actionLoading || !canRun} title={!canRun ? 'No run permission' : undefined} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-content-primary bg-white hover:bg-surface-50 border border-surface-300 rounded-lg shadow-subtle transition-colors disabled:opacity-50">
           <RotateCcw id="icon-rerun" className="w-3.5 h-3.5" /><span>{actionLoading === 'START' ? 'Re-running...' : 'Re-run'}</span>
         </button>

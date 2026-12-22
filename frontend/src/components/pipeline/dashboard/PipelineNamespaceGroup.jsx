@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import PipelineCard from './PipelineCard';
 
 export const PipelineNamespaceGroup = ({
@@ -58,7 +58,7 @@ export const PipelineNamespaceGroup = ({
       </div>
 
       {!collapsed && (
-        <div id={`${groupId}-body`} className="pl-6 min-h-[40px]">
+        <div id={`${groupId}-body`} className="pl-3 min-h-[40px]">
           {pipelines.length === 0 && isDropTarget ? (
             <div id={`${groupId}-drop-zone`} className="p-4 text-center text-xs text-slate-400 border border-dashed border-slate-300 rounded-lg">
               Drop pipeline here

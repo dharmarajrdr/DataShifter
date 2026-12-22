@@ -7,11 +7,11 @@ export const NAV_ITEMS = [
   { label: 'Pipelines', path: '/pipelines', icon: PipelineIcon },
   { label: 'Workflows', path: '/workflows', icon: WorkflowIcon },
   { label: 'Connections', path: '/connections', icon: ConnectionIcon },
+  { label: 'Deployment Groups', path: '/deployment-groups', icon: Server },
   { label: 'Library', path: '/library/adapters', icon: Library },
   { label: 'Alerts', path: '/notifyhub/channels', icon: NotifyHubIcon },
   { label: 'Beetel AI', path: '/beetel', icon: BeetelIcon },
   { label: 'Marketplace', path: '/marketplace', icon: ShoppingBag },
-  { label: 'Deployment Groups', path: '/deployment-groups', icon: Server },
   { label: 'Settings', path: '/settings/org', icon: SettingsIcon },
 ];
 
@@ -35,7 +35,7 @@ export const SidebarNav = ({
   };
 
   return (
-    <nav id={id} aria-label="Main Navigation" className={`flex-1 overflow-y-auto px-2 py-3 space-y-1 ${className}`}>
+    <nav id={id} aria-label="Main Navigation" className={`flex-1 overflow-y-auto px-2 py-3 space-y-1 ${className}`} style={{ overflowX: 'hidden' }}>
       {NAV_ITEMS.map((item) => (
         <SidebarNavItem
           key={item.path}
