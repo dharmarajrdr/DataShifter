@@ -5,10 +5,6 @@ export class StoppedState extends LifecycleState {
     super('STOPPED', ['RUNNING', 'VALIDATED', 'DRAFT']);
   }
 
-  canEdit() {
-    return true;
-  }
-
   canUndeploy() {
     return true;
   }

@@ -26,11 +26,14 @@ public final class PipelineStateMachine {
         TRANSITIONS.put(PipelineStatus.DRAFT,         EnumSet.of(PipelineStatus.NOT_VALIDATED, PipelineStatus.VALIDATED, PipelineStatus.INVALID));
         TRANSITIONS.put(PipelineStatus.NOT_VALIDATED, EnumSet.of(PipelineStatus.VALIDATED, PipelineStatus.INVALID));
         TRANSITIONS.put(PipelineStatus.INVALID,       EnumSet.of(PipelineStatus.VALIDATED, PipelineStatus.INVALID, PipelineStatus.NOT_VALIDATED));
-        TRANSITIONS.put(PipelineStatus.VALIDATED,     EnumSet.of(PipelineStatus.VALIDATED, PipelineStatus.RUNNING, PipelineStatus.NOT_VALIDATED, PipelineStatus.INVALID));
-        TRANSITIONS.put(PipelineStatus.RUNNING,       EnumSet.of(PipelineStatus.PAUSED, PipelineStatus.COMPLETED, PipelineStatus.ERRORED));
-        TRANSITIONS.put(PipelineStatus.PAUSED,        EnumSet.of(PipelineStatus.RUNNING, PipelineStatus.ERRORED, PipelineStatus.VALIDATED));
+        TRANSITIONS.put(PipelineStatus.VALIDATED,     EnumSet.of(PipelineStatus.VALIDATED, PipelineStatus.DEPLOYED, PipelineStatus.RUNNING, PipelineStatus.NOT_VALIDATED, PipelineStatus.INVALID));
+        TRANSITIONS.put(PipelineStatus.DEPLOYED,      EnumSet.of(PipelineStatus.RUNNING, PipelineStatus.VALIDATED, PipelineStatus.FAILED));
+        TRANSITIONS.put(PipelineStatus.RUNNING,       EnumSet.of(PipelineStatus.PAUSED, PipelineStatus.STOPPED, PipelineStatus.COMPLETED, PipelineStatus.ERRORED, PipelineStatus.FAILED));
+        TRANSITIONS.put(PipelineStatus.PAUSED,        EnumSet.of(PipelineStatus.RUNNING, PipelineStatus.STOPPED, PipelineStatus.ERRORED, PipelineStatus.FAILED, PipelineStatus.VALIDATED));
+        TRANSITIONS.put(PipelineStatus.STOPPED,       EnumSet.of(PipelineStatus.RUNNING, PipelineStatus.VALIDATED, PipelineStatus.NOT_VALIDATED));
         TRANSITIONS.put(PipelineStatus.ERRORED,       EnumSet.of(PipelineStatus.RUNNING, PipelineStatus.NOT_VALIDATED, PipelineStatus.VALIDATED));
-        TRANSITIONS.put(PipelineStatus.COMPLETED,     EnumSet.of(PipelineStatus.RUNNING, PipelineStatus.NOT_VALIDATED));
+        TRANSITIONS.put(PipelineStatus.FAILED,        EnumSet.of(PipelineStatus.RUNNING, PipelineStatus.VALIDATED, PipelineStatus.NOT_VALIDATED));
+        TRANSITIONS.put(PipelineStatus.COMPLETED,     EnumSet.of(PipelineStatus.RUNNING, PipelineStatus.VALIDATED, PipelineStatus.NOT_VALIDATED));
     }
 
     private PipelineStateMachine() {}

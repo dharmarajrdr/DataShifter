@@ -1,5 +1,13 @@
 package com.datashifter.pipeline.services.implementations;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Component;
+
 import com.datashifter.common.dtos.PipelineDtos.PipelineAction;
 import com.datashifter.common.dtos.PipelineDtos.PipelineActionRequest;
 import com.datashifter.common.dtos.PipelineDtos.PipelineResponse;
@@ -24,16 +32,10 @@ import com.datashifter.pipeline.repositories.PipelineRepository;
 import com.datashifter.pipeline.services.interfaces.WorkflowService;
 import com.datashifter.pipeline.statemachine.PipelineStateMachine;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.stereotype.Component;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -106,13 +108,12 @@ public class PipelineActionHelper {
             throw new DatashifterException("Pipeline is locked to workflow '"
                     + node.getWorkflow().getName() + "' and cannot be executed independently. Run the workflow instead.");
         });
-        if (entity.getStatus() != PipelineStatus.VALIDATED
-                && entity.getStatus() != PipelineStatus.PAUSED
-                && entity.getStatus() != PipelineStatus.COMPLETED
-                && entity.getStatus() != PipelineStatus.ERRORED) {
-            throw new DatashifterException("Pipeline must be validated before it can be started.");
+        if (entity.getStatus() != PipelineStatus.DEPLOYED) {
+            throw new DatashifterException("Pipeline must be deployed before it can be started.");
         }
-        if (action == PipelineAction.START && entity.getStatus() != PipelineStatus.VALIDATED) {
+        if (action == PipelineAction.START
+                && entity.getStatus() != PipelineStatus.VALIDATED
+                && entity.getStatus() != PipelineStatus.DEPLOYED) {
             List<String> valErrors = mappingService.validatePipeline(entity);
             if (!valErrors.isEmpty()) {
                 throw new DatashifterException("Pipeline must be validated before it can be started: " + String.join("; ", valErrors));

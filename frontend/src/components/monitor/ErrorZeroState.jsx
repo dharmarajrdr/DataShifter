@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 
 const SAFEGUARDS = [
@@ -43,7 +42,7 @@ export const ErrorZeroState = ({ pipelineId }) => {
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-2.5">
-          <Link to={`/pipelines/${pipelineId}/monitor`} className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors">
+          <Link to={`/pipelines/${pipelineId}/monitor`} className="px-3.5 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors">
             <i className="fa-solid fa-chart-line text-[11px]" />
             <span>View Live Throughput &amp; Metrics</span>
           </Link>

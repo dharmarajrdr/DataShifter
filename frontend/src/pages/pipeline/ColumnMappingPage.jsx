@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ApiGuard, BarLoader, PageHeader, SkeletonLoader } from '../../components/common';
 import DragMappingBoard from '../../components/pipeline/DragMappingBoard';
@@ -10,6 +10,7 @@ import {
 import { isMappingValidForTarget } from '../../components/pipeline/mapping/mappingPayloadHelper';
 import useMappingState from '../../components/pipeline/mapping/useMappingState';
 import { useAuth } from '../../contexts/AuthContext';
+import { LifecycleStateFactory } from '../../state/lifecycle';
 import { ForbiddenPage } from '../ErrorPage';
 
 const Backdrop = ({ onClick }) => (
@@ -46,9 +47,9 @@ export const ColumnMappingPage = () => {
     <ApiGuard error={error} loading={loading} loadingComponent={<div><BarLoader /><div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"><SkeletonLoader variant="card" count={4} /></div></div>}>
       {data && (
         <div id="column-mapping-page">
-          <PageHeader
+          {LifecycleStateFactory.getState(data?.status).canEdit() && <PageHeader
             actions={<MappingHeaderActions status={data.status} hasChanges={hasChanges} canEdit={canEdit} validating={validating} saving={saving} validateDisabled={validateDisabled} onValidate={handleValidate} onAutoMap={handleAutoMap} onCancel={handleCancel} onSave={handleSave} />}
-          />
+          />}
           <MappingValidationErrors errors={valErrors} onDismiss={() => setValErrors([])} />
           <MappingStatsBar sourceTablesCount={sourceTables.length} targetTablesCount={targetTables.length} mappingsCount={mappings.length} unmappedReq={unmappedReq} totalFilters={totalFilters} hasChanges={hasChanges} />
           {sourceTables.length > 0 && targetTables.length > 0 ? (

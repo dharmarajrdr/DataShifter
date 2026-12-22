@@ -6,7 +6,7 @@ export class FailedState extends LifecycleState {
   }
 
   canEdit() {
-    return true;
+    return false;
   }
 
   canUndeploy() {

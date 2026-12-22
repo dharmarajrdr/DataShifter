@@ -1,5 +1,4 @@
-import React from 'react';
-import { AlertTriangle, Play, Pause, Square, Download, CheckCircle, RotateCcw, Lock, ExternalLink, Rocket, PowerOff } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Columns, Download, ExternalLink, Lock, Pause, Play, PowerOff, Rocket, RotateCcw, Settings, Square } from 'lucide-react';
 import { LifecycleStateFactory } from '../../state/lifecycle';
 
 const STATUS_BADGES = {
@@ -43,11 +42,6 @@ export const MonitorHeader = ({
       )}
     </div>
     <div id="monitor-header-actions" className="flex items-center gap-2 flex-wrap">
-      <button id="btn-monitor-errors" type="button" onClick={() => onNavigate('errors')} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-status-danger bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg shadow-subtle transition-colors">
-        <AlertTriangle id="icon-error-logs" className="w-3.5 h-3.5" /><span id="label-error-logs">Error logs {errorCount > 0 ? `(${errorCount})` : ''}</span>
-      </button>
-      <button id="btn-monitor-mapping" type="button" disabled={isEditingLocked} onClick={() => onNavigate('mapping')} title={isEditingLocked ? `Editing locked while ${status}` : undefined} className="px-3 py-1.5 text-xs font-medium text-content-primary bg-white hover:bg-surface-50 border border-surface-300 rounded-lg shadow-subtle transition-colors disabled:opacity-50">Column mapping</button>
-      <button id="btn-monitor-settings" type="button" disabled={!canEditSettings || isEditingLocked} onClick={() => onNavigate('settings')} title={isEditingLocked ? `Editing locked while ${status}` : undefined} className="px-3 py-1.5 text-xs font-medium text-content-primary bg-white hover:bg-surface-50 border border-surface-300 rounded-lg shadow-subtle transition-colors disabled:opacity-50">Settings</button>
       {['NOT_VALIDATED', 'DRAFT', 'INVALID'].includes(status) && (
         <button id="btn-action-validate" type="button" onClick={() => onAction('VALIDATE')} disabled={!!actionLoading || !canEdit} title={!canEdit ? 'No edit permission' : undefined} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-hover rounded-lg transition-colors disabled:opacity-50">
           <CheckCircle id="icon-validate" className="w-3.5 h-3.5" /><span>{actionLoading === 'VALIDATE' ? 'Validating...' : 'Validate'}</span>
@@ -93,8 +87,44 @@ export const MonitorHeader = ({
           <RotateCcw id="icon-retry" className="w-3.5 h-3.5" /><span>{actionLoading === 'START' ? 'Retrying...' : 'Retry'}</span>
         </button>
       )}
-      <button id="btn-action-export" type="button" onClick={() => onAction('EXPORT')} disabled={exportLoading || !status || ['DRAFT', 'NOT_VALIDATED', 'INVALID'].includes(status)} title={['DRAFT', 'NOT_VALIDATED', 'INVALID'].includes(status) ? 'Validate before export' : undefined} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-content-secondary hover:text-content-primary bg-white border border-surface-300 rounded-lg shadow-subtle transition-colors disabled:opacity-50">
-        <Download id="icon-export" className="w-3.5 h-3.5" /><span>{exportLoading ? 'Exporting...' : 'Export'}</span>
+      <button 
+        id="btn-monitor-errors" 
+        type="button" 
+        onClick={() => onNavigate('errors')} 
+        // className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold  bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg shadow-subtle transition-colors"
+        className="inline-flex h-8 w-8 items-center justify-center text-status-danger hover:bg-red-100 bg-red-50 border border-red-200 rounded-lg shadow-subtle transition-colors disabled:opacity-50"
+      >
+        <AlertTriangle id="icon-error-logs" className="w-4 h-4" />
+      </button>
+      <button
+        id="btn-monitor-mapping"
+        type="button"
+        onClick={() => onNavigate('mapping')}
+        title={isEditingLocked ? `Editing locked while ${status}` : 'Column mapping'}
+        aria-label="Column mapping"
+        className="inline-flex h-8 w-8 items-center justify-center text-content-secondary hover:text-content-primary bg-white hover:bg-surface-50 border border-surface-300 rounded-lg shadow-subtle transition-colors disabled:opacity-50"
+      >
+        <Columns className="w-4 h-4" />
+      </button>
+      <button
+        id="btn-monitor-settings"
+        type="button"
+        disabled={!canEditSettings}
+        onClick={() => onNavigate('settings')}
+        title={isEditingLocked ? `Editing locked while ${status}` : 'Settings'}
+        aria-label="Settings"
+        className="inline-flex h-8 w-8 items-center justify-center text-content-secondary hover:text-content-primary bg-white hover:bg-surface-50 border border-surface-300 rounded-lg shadow-subtle transition-colors disabled:opacity-50"
+      >
+        <Settings className="w-4 h-4" />
+      </button>
+      <button 
+        id="btn-action-export" 
+        type="button" onClick={() => onAction('EXPORT')} 
+        disabled={exportLoading || !status || ['DRAFT', 'NOT_VALIDATED', 'INVALID'].includes(status)} 
+        title={['DRAFT', 'NOT_VALIDATED', 'INVALID'].includes(status) ? 'Validate before export' : undefined} 
+        className="inline-flex h-8 w-8 items-center justify-center text-content-secondary hover:text-content-primary bg-white hover:bg-surface-50 border border-surface-300 rounded-lg shadow-subtle transition-colors disabled:opacity-50"
+      >
+        <Download id="icon-export" className="w-4 h-4" />
       </button>
     </div>
   </header>

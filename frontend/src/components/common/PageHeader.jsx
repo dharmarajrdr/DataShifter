@@ -3,7 +3,7 @@ import { COLORS, FONT, SPACING } from '../../constants/design';
 import { FRBC } from '../../constants/layouts';
 
 const PageHeader = ({ title, subtitle, actions, breadcrumbs, headerStyles }) => (
-  <div style={{ marginBottom: SPACING.lg, ...headerStyles }}>
+  <div style={{ marginBottom: SPACING.lg, ...headerStyles, ...FRBC }}>
     {breadcrumbs && (
       <div style={{ display: 'flex', alignItems: 'center', gap: SPACING.xs, marginBottom: SPACING.xs }}>
         {breadcrumbs.map((crumb, i) => (

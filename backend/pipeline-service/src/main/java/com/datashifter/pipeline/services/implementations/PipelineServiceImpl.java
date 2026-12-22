@@ -405,6 +405,9 @@ public class PipelineServiceImpl implements PipelineService {
             @ToolParam(description = "The unique ID of the pipeline") String pipelineId,
             @ToolParam(description = "Full list of source→target table mapping definitions including columnMappings, transformations, and filters") List<PipelineTableRequest> tables) {
         Pipeline entity = pipelineMapper.findEntity(pipelineId);
+        if (!LifecycleStateFactory.fromPipelineStatus(entity.getStatus()).canEdit()) {
+            throw new IllegalStateException("Cannot update mappings while pipeline is in state: " + entity.getStatus());
+        }
         pipelineMapper.applyMappings(entity, tables);
         Pipeline saved = repository.save(entity);
         workflowService.syncWorkflowStatusForPipeline(saved.getId());
