@@ -201,11 +201,27 @@ describe('DeploymentGroupsPage', () => {
     await renderPage();
 
     expect(container.querySelector('button[aria-label="Delete Default"]')).toBeNull();
+    const settingsCustomBtn = container.querySelector('button[aria-label="Settings Analytics"]');
+    expect(settingsCustomBtn).not.toBeNull();
+
+    await act(async () => {
+      settingsCustomBtn.click();
+    });
+
     const deleteCustomBtn = container.querySelector('button[aria-label="Delete Analytics"]');
     expect(deleteCustomBtn).not.toBeNull();
 
     await act(async () => {
       deleteCustomBtn.click();
+    });
+
+    const confirmDeleteBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent.trim() === 'Delete'
+    );
+    expect(confirmDeleteBtn).not.toBeUndefined();
+
+    await act(async () => {
+      confirmDeleteBtn.click();
     });
 
     expect(deploymentGroupApi.deleteDeploymentGroup).toHaveBeenCalledWith('grp-custom');

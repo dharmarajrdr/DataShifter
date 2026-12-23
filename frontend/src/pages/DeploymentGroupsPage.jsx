@@ -262,16 +262,6 @@ export const DeploymentGroupsPage = () => {
                           >
                             <Settings className="h-4 w-4" />
                           </button>
-                          {!isDefault && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteGroup(group)}
-                              aria-label={`Delete ${group.name}`}
-                              className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 hover:text-red-700"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          )}
                         </div>
                       </div>
                     </div>
@@ -390,6 +380,10 @@ export const DeploymentGroupsPage = () => {
         isOpen={Boolean(settingsGroup)}
         onClose={() => setSettingsGroup(null)}
         onSubmit={handleSaveSettings}
+        onDelete={async (group) => {
+          setSettingsGroup(null);
+          await handleDeleteGroup(group);
+        }}
         group={settingsGroup}
         workerNodes={nodes}
         submitting={submitting}

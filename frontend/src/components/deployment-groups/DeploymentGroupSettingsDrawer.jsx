@@ -1,4 +1,4 @@
-import { AlertTriangle, X } from 'lucide-react';
+import { AlertTriangle, Info, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 const STRATEGY_OPTIONS = [
@@ -32,6 +32,7 @@ export const DeploymentGroupSettingsDrawer = ({
   isOpen,
   onClose,
   onSubmit,
+  onDelete,
   group,
   workerNodes = [],
   submitting = false,
@@ -42,6 +43,8 @@ export const DeploymentGroupSettingsDrawer = ({
   const [communicationMode, setCommunicationMode] = useState('PULL');
   const [selectedNodeIds, setSelectedNodeIds] = useState([]);
   const [strategy, setStrategy] = useState('WEIGHTED_LOAD');
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [showWarning, setShowWarning] = useState(false);
   const [maxCpuEnabled, setMaxCpuEnabled] = useState(false);
   const [maxCpuPercent, setMaxCpuPercent] = useState(DEFAULT_MAX_CPU);
   const [minFreeMemEnabled, setMinFreeMemEnabled] = useState(false);
@@ -49,6 +52,8 @@ export const DeploymentGroupSettingsDrawer = ({
 
   useEffect(() => {
     if (!isOpen || !group) return;
+    setConfirmDeleteOpen(false);
+    setShowWarning(false);
     setName(group.name || '');
     setDescription(group.description || '');
     setCommunicationMode(group.communicationMode || 'PULL');
@@ -140,14 +145,32 @@ export const DeploymentGroupSettingsDrawer = ({
       <div className="flex h-full w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-          <div>
-            <h2
-              id="deployment-group-settings-title"
-              className="text-lg font-semibold text-slate-900"
-            >
-              Group Settings
-            </h2>
+          <div className="relative">
+            <div className="flex items-center gap-2">
+              <h2
+                id="deployment-group-settings-title"
+                className="text-lg font-semibold text-slate-900"
+              >
+                Group Settings
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowWarning((prev) => !prev)}
+                title="Changes apply to future deployments only and will not affect already-deployed or running pipelines. If all nodes in this group are offline or fail these thresholds, the pipeline will fail immediately."
+                aria-label="Deployment settings notice"
+                className="rounded-md p-1 text-amber-600 hover:bg-amber-50"
+              >
+                <AlertTriangle className="h-4 w-4" />
+              </button>
+            </div>
             <p className="text-xs text-slate-500">{group.name}</p>
+            {showWarning && (
+              <div className="absolute left-0 top-full z-20 mt-2 w-80 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 shadow-lg">
+                Changes apply to future deployments only and will not affect already-deployed or
+                running pipelines. If all nodes in this group are offline or fail these thresholds,
+                the pipeline will fail immediately.
+              </div>
+            )}
           </div>
           <button
             type="button"
@@ -160,13 +183,13 @@ export const DeploymentGroupSettingsDrawer = ({
         </div>
 
         {/* Body */}
-        <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-y-auto">
-          <div className="flex-1 space-y-6 p-6">
+        <form onSubmit={handleSubmit} className="flex flex-1 flex-col min-h-0">
+          <div className="flex-1 space-y-6 overflow-y-auto p-6">
             {!isDefault && (
               <>
                 <div className="space-y-3">
                   <div>
-                    <label htmlFor="settings-group-name" className="mb-1 block text-xs font-medium text-slate-700">
+                    <label htmlFor="settings-group-name" className="mb-1 block text-sm font-medium text-slate-700">
                       Group Name
                     </label>
                     <input
@@ -213,17 +236,22 @@ export const DeploymentGroupSettingsDrawer = ({
                         <p className="text-xs text-slate-500">No worker nodes available.</p>
                       ) : (
                         workerNodes.map((node) => (
-                          <label key={node.id} className="flex cursor-pointer items-center justify-between rounded px-2 py-1 hover:bg-slate-50">
-                            <span className="flex items-center gap-2 text-xs font-medium text-slate-800">
+                          <label key={node.id} className="flex cursor-pointer items-center justify-between rounded px-2 py-1.5 hover:bg-slate-50">
+                            <span className="flex items-center gap-2 text-sm font-medium text-slate-700">
                               <input
                                 type="checkbox"
                                 checked={selectedNodeIds.includes(node.id)}
                                 onChange={() => toggleNode(node.id)}
-                                className="h-3.5 w-3.5 rounded border-slate-300 text-brand focus:ring-brand"
+                                className="h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand"
                               />
                               {node.name}
                             </span>
-                            <span className="text-[11px] text-slate-400">{node.host}:{node.port}</span>
+                            <span
+                              title={`${node.host}:${node.port}${node.status ? ` · ${node.status}` : ''}`}
+                              className="text-slate-400 hover:text-slate-600"
+                            >
+                              <Info className="h-4 w-4" />
+                            </span>
                           </label>
                         ))
                       )}
@@ -365,19 +393,32 @@ export const DeploymentGroupSettingsDrawer = ({
               </div>
             </div>
 
-            {/* Warning Banner */}
-            <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-              <p>
-                Changes apply to future deployments only and will not affect already-deployed or
-                running pipelines. If all nodes in this group are offline or fail these thresholds,
-                the pipeline will fail immediately.
-              </p>
-            </div>
+            {!isDefault && onDelete && (
+              <>
+                <hr className="border-slate-200" />
+                <div className="rounded-xl border border-red-200 bg-red-50/60 p-4">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-red-700">
+                    Danger Zone
+                  </h3>
+                  <p className="mt-1 text-xs text-red-700/80">
+                    Deleting this deployment group removes it permanently. Worker nodes will remain registered.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteOpen(true)}
+                    disabled={submitting}
+                    aria-label={`Delete ${group.name}`}
+                    className="mt-3 rounded-lg bg-red-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                  >
+                    Delete Deployment Group
+                  </button>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-between border-t border-slate-200 px-6 py-4">
+          <div className="shrink-0 flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-4">
             <button
               type="button"
               onClick={handleResetToDefaults}
@@ -406,6 +447,44 @@ export const DeploymentGroupSettingsDrawer = ({
           </div>
         </form>
       </div>
+
+      {confirmDeleteOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-delete-dg-title"
+          className="fixed inset-0 !mt-0 z-[60] flex items-center justify-center bg-black/50 p-4"
+        >
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
+            <h3 id="confirm-delete-dg-title" className="text-lg font-semibold text-slate-900">
+              Delete Deployment Group
+            </h3>
+            <p className="mt-2 text-sm text-slate-600">
+              Are you sure you want to delete deployment group{' '}
+              <span className="font-semibold text-slate-900">{group.name}</span>?
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteOpen(false)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  setConfirmDeleteOpen(false);
+                  await onDelete(group);
+                }}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
