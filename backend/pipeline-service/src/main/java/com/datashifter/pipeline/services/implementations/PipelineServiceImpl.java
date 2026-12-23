@@ -450,6 +450,9 @@ public class PipelineServiceImpl implements PipelineService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private CdcCheckpointService cdcCheckpointService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.datashifter.pipeline.services.interfaces.NodeSchedulerService nodeSchedulerService;
+
     @Override
     @Transactional
     public PipelineResponse deploy(String id, String deploymentGroupId) {
@@ -458,6 +461,11 @@ public class PipelineServiceImpl implements PipelineService {
             throw new IllegalStateException("Cannot deploy pipeline directly while it is attached to a workflow.");
         }
         LifecycleState nextState = LifecycleStateFactory.fromPipelineStatus(entity.getStatus()).deploy();
+        if (nodeSchedulerService != null && deploymentGroupId != null && !deploymentGroupId.isBlank()) {
+            var chosen = nodeSchedulerService.selectBestNode(java.util.UUID.fromString(deploymentGroupId))
+                    .orElseThrow(() -> new IllegalStateException("No eligible ONLINE worker nodes available in Deployment Group " + deploymentGroupId));
+            entity.setAssignedNodeId(chosen.getId().toString());
+        }
         entity.setStatus(LifecycleStateFactory.toPipelineStatus(nextState));
         entity.setDeploymentGroupId(deploymentGroupId);
         entity.setLastDeploymentGroupId(deploymentGroupId);
@@ -474,6 +482,7 @@ public class PipelineServiceImpl implements PipelineService {
         }
         entity.setStatus(LifecycleStateFactory.toPipelineStatus(nextState));
         entity.setDeploymentGroupId(null);
+        entity.setAssignedNodeId(null);
         return pipelineMapper.toResponse(repository.save(entity));
     }
 }

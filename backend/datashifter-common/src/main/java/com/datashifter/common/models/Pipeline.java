@@ -105,6 +105,9 @@ public class Pipeline extends BaseEntity {
     @Column(name = "last_deployment_group_id", length = 36)
     private String lastDeploymentGroupId;
 
+    @Column(name = "assigned_node_id", length = 36)
+    private String assignedNodeId;
+
     @Column(name = "clear_logs_on_start")
     @Builder.Default
     private Boolean clearLogsOnStart = true;

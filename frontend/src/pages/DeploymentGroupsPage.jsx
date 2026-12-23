@@ -259,7 +259,7 @@ export const DeploymentGroupsPage = () => {
                                     aria-label="System Default"
                                   />
                                 )}
-                                {group.description && (
+                                {!isDefault && group.description && (
                                   <span title={group.description} className="text-slate-400 hover:text-slate-600">
                                     <Info className="h-3.5 w-3.5" />
                                   </span>

@@ -41,6 +41,9 @@ public class WorkerNodeServiceImpl implements WorkerNodeService {
     @Autowired(required = false)
     private ObjectMapper objectMapper;
 
+    @Autowired(required = false)
+    private com.datashifter.pipeline.repositories.PipelineRepository pipelineRepository;
+
     @Override
     @Transactional
     public WorkerNodeResponse registerNode(RegisterWorkerNodeRequest request) {
@@ -103,6 +106,15 @@ public class WorkerNodeServiceImpl implements WorkerNodeService {
             }
         } catch (Exception e) {
             log.debug("Failed to read Redis heartbeat for {}: {}", res.getName(), e.getMessage());
+        }
+        if (pipelineRepository != null && res.getId() != null) {
+            String nodeIdStr = res.getId().toString();
+            int assignedCount = (int) pipelineRepository.findAll().stream()
+                    .filter(p -> nodeIdStr.equals(p.getAssignedNodeId())
+                            && (p.getStatus() == com.datashifter.common.enums.PipelineStatus.DEPLOYED
+                            || p.getStatus() == com.datashifter.common.enums.PipelineStatus.RUNNING))
+                    .count();
+            res.setActivePipelines(Math.max(res.getActivePipelines() != null ? res.getActivePipelines() : 0, assignedCount));
         }
         return res;
     }
