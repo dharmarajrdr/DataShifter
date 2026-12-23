@@ -253,8 +253,8 @@ describe('DeploymentGroupsPage', () => {
     });
 
     expect(deploymentGroupApi.updateDeploymentGroupSettings).toHaveBeenCalledWith('grp-default', {
-      nodeSelectionStrategy: 'LEAST_CPU',
-      maxCpuUsagePercent: 75,
+      selectionStrategy: 'LEAST_CPU',
+      maxCpuPercent: 75,
       minFreeMemoryPercent: null,
     });
   });

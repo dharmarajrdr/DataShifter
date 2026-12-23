@@ -4,6 +4,7 @@ import { ConnectNodeModal } from '../components/deployment-groups/ConnectNodeMod
 import { DeploymentGroupModal } from '../components/deployment-groups/DeploymentGroupModal';
 import { DeploymentGroupSettingsDrawer } from '../components/deployment-groups/DeploymentGroupSettingsDrawer';
 import { useNotification } from '../contexts/NotificationContext';
+import ErrorPage from './ErrorPage';
 import {
   createDeploymentGroup,
   deleteDeploymentGroup,
@@ -28,6 +29,7 @@ export const DeploymentGroupsPage = () => {
   const [groups, setGroups] = useState([]);
   const [nodes, setNodes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
   const [groupModalOpen, setGroupModalOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState(null);
@@ -39,6 +41,7 @@ export const DeploymentGroupsPage = () => {
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const [groupsRes, nodesRes] = await Promise.all([
         getDeploymentGroups(),
         getWorkerNodes(),
@@ -46,7 +49,9 @@ export const DeploymentGroupsPage = () => {
       setGroups(Array.isArray(groupsRes) ? groupsRes : groupsRes?.groups || []);
       setNodes(Array.isArray(nodesRes) ? nodesRes : nodesRes?.nodes || []);
     } catch (err) {
-      notification?.error?.(err?.message || 'Failed to load deployment groups and worker nodes');
+      const msg = err?.message || 'Failed to load deployment groups and worker nodes';
+      setLoadError(msg);
+      notification?.error?.(msg);
     } finally {
       setLoading(false);
     }
@@ -115,7 +120,19 @@ export const DeploymentGroupsPage = () => {
     if (!settingsGroup) return;
     try {
       setSubmitting(true);
-      await updateDeploymentGroupSettings(settingsGroup.id, payload);
+      await updateDeploymentGroupSettings(settingsGroup.id, {
+        selectionStrategy: payload.selectionStrategy,
+        maxCpuPercent: payload.maxCpuPercent,
+        minFreeMemoryPercent: payload.minFreeMemoryPercent,
+      });
+      if (!isDefaultGroup(settingsGroup) && payload.name) {
+        await updateDeploymentGroup(settingsGroup.id, {
+          name: payload.name,
+          description: payload.description,
+          communicationMode: payload.communicationMode,
+          nodeIds: payload.nodeIds,
+        });
+      }
       notification?.success?.(`Updated settings for "${settingsGroup.name}"`);
       setSettingsGroup(null);
       await fetchData();
@@ -159,7 +176,15 @@ export const DeploymentGroupsPage = () => {
         </div>
       </div>
 
-      {loading ? (
+      {loadError && groups.length === 0 && nodes.length === 0 && !loading ? (
+        <ErrorPage
+          status={503}
+          title="Deployment Groups Unavailable"
+          description="Unable to reach the Pipeline Service. Please check if the service is running and try again."
+          details={loadError}
+          onRetry={fetchData}
+        />
+      ) : loading ? (
         <div data-testid="deployment-groups-skeleton" className="space-y-6 animate-pulse">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 3 }).map((_, i) => (
@@ -238,27 +263,14 @@ export const DeploymentGroupsPage = () => {
                             <Settings className="h-4 w-4" />
                           </button>
                           {!isDefault && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingGroup(group);
-                                  setGroupModalOpen(true);
-                                }}
-                                aria-label={`Edit ${group.name}`}
-                                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-                              >
-                                <Pencil className="h-4 w-4" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteGroup(group)}
-                                aria-label={`Delete ${group.name}`}
-                                className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 hover:text-red-700"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteGroup(group)}
+                              aria-label={`Delete ${group.name}`}
+                              className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 hover:text-red-700"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
                           )}
                         </div>
                       </div>
@@ -379,6 +391,7 @@ export const DeploymentGroupsPage = () => {
         onClose={() => setSettingsGroup(null)}
         onSubmit={handleSaveSettings}
         group={settingsGroup}
+        workerNodes={nodes}
         submitting={submitting}
       />
 

@@ -33,8 +33,14 @@ export const DeploymentGroupSettingsDrawer = ({
   onClose,
   onSubmit,
   group,
+  workerNodes = [],
   submitting = false,
 }) => {
+  const isDefault = Boolean(group?.isDefault || group?.default || group?.name?.toLowerCase() === 'default');
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [communicationMode, setCommunicationMode] = useState('PULL');
+  const [selectedNodeIds, setSelectedNodeIds] = useState([]);
   const [strategy, setStrategy] = useState('WEIGHTED_LOAD');
   const [maxCpuEnabled, setMaxCpuEnabled] = useState(false);
   const [maxCpuPercent, setMaxCpuPercent] = useState(DEFAULT_MAX_CPU);
@@ -43,10 +49,20 @@ export const DeploymentGroupSettingsDrawer = ({
 
   useEffect(() => {
     if (!isOpen || !group) return;
-    setStrategy(group.nodeSelectionStrategy || 'WEIGHTED_LOAD');
-    const hasCpu = group.maxCpuUsagePercent != null;
+    setName(group.name || '');
+    setDescription(group.description || '');
+    setCommunicationMode(group.communicationMode || 'PULL');
+    const existingIds = Array.isArray(group.nodeIds)
+      ? group.nodeIds
+      : Array.isArray(group.nodes)
+        ? group.nodes.map((n) => n.id)
+        : [];
+    setSelectedNodeIds(existingIds);
+    setStrategy(group.selectionStrategy || group.nodeSelectionStrategy || 'WEIGHTED_LOAD');
+    const cpuVal = group.maxCpuPercent ?? group.maxCpuUsagePercent;
+    const hasCpu = cpuVal != null;
     setMaxCpuEnabled(hasCpu);
-    setMaxCpuPercent(hasCpu ? Number(group.maxCpuUsagePercent) : DEFAULT_MAX_CPU);
+    setMaxCpuPercent(hasCpu ? Number(cpuVal) : DEFAULT_MAX_CPU);
 
     const hasMem = group.minFreeMemoryPercent != null;
     setMinFreeMemEnabled(hasMem);
@@ -58,6 +74,30 @@ export const DeploymentGroupSettingsDrawer = ({
   const selectedStrategy =
     STRATEGY_OPTIONS.find((opt) => opt.value === strategy) || STRATEGY_OPTIONS[0];
 
+  const initialStrategy = group.selectionStrategy || group.nodeSelectionStrategy || 'WEIGHTED_LOAD';
+  const initialCpu = group.maxCpuPercent ?? group.maxCpuUsagePercent ?? null;
+  const initialMem = group.minFreeMemoryPercent ?? null;
+  const initialNodeIds = Array.isArray(group.nodeIds)
+    ? group.nodeIds
+    : Array.isArray(group.nodes)
+      ? group.nodes.map((n) => n.id)
+      : [];
+  const currentCpu = maxCpuEnabled ? Number(maxCpuPercent) : null;
+  const currentMem = minFreeMemEnabled ? Number(minFreeMemPercent) : null;
+  const nodesChanged =
+    !isDefault &&
+    (selectedNodeIds.length !== initialNodeIds.length ||
+      selectedNodeIds.some((id) => !initialNodeIds.includes(id)));
+  const hasChanges =
+    strategy !== initialStrategy ||
+    currentCpu !== (initialCpu != null ? Number(initialCpu) : null) ||
+    currentMem !== (initialMem != null ? Number(initialMem) : null) ||
+    (!isDefault &&
+      (name.trim() !== (group.name || '') ||
+        description.trim() !== (group.description || '') ||
+        communicationMode !== (group.communicationMode || 'PULL') ||
+        nodesChanged));
+
   const handleResetToDefaults = () => {
     setStrategy('WEIGHTED_LOAD');
     setMaxCpuEnabled(false);
@@ -66,11 +106,25 @@ export const DeploymentGroupSettingsDrawer = ({
     setMinFreeMemPercent(DEFAULT_MIN_FREE_MEMORY);
   };
 
+  const toggleNode = (nodeId) => {
+    setSelectedNodeIds((prev) =>
+      prev.includes(nodeId) ? prev.filter((id) => id !== nodeId) : [...prev, nodeId]
+    );
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     onSubmit({
-      nodeSelectionStrategy: strategy,
-      maxCpuUsagePercent: maxCpuEnabled ? Number(maxCpuPercent) : null,
+      ...(!isDefault
+        ? {
+            name: name.trim(),
+            description: description.trim(),
+            communicationMode,
+            nodeIds: selectedNodeIds,
+          }
+        : {}),
+      selectionStrategy: strategy,
+      maxCpuPercent: maxCpuEnabled ? Number(maxCpuPercent) : null,
       minFreeMemoryPercent: minFreeMemEnabled ? Number(minFreeMemPercent) : null,
     });
   };
@@ -108,6 +162,77 @@ export const DeploymentGroupSettingsDrawer = ({
         {/* Body */}
         <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-y-auto">
           <div className="flex-1 space-y-6 p-6">
+            {!isDefault && (
+              <>
+                <div className="space-y-3">
+                  <div>
+                    <label htmlFor="settings-group-name" className="mb-1 block text-xs font-medium text-slate-700">
+                      Group Name
+                    </label>
+                    <input
+                      id="settings-group-name"
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="settings-group-desc" className="mb-1 block text-xs font-medium text-slate-700">
+                      Description
+                    </label>
+                    <input
+                      id="settings-group-desc"
+                      type="text"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="settings-group-mode" className="mb-1 block text-xs font-medium text-slate-700">
+                      Communication Mode
+                    </label>
+                    <select
+                      id="settings-group-mode"
+                      value={communicationMode}
+                      onChange={(e) => setCommunicationMode(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                    >
+                      <option value="PULL">PULL (Recommended)</option>
+                      <option value="PUSH">PUSH</option>
+                    </select>
+                  </div>
+                  <div>
+                    <span className="mb-1.5 block text-xs font-medium text-slate-700">
+                      Worker Nodes ({selectedNodeIds.length} selected)
+                    </span>
+                    <div className="max-h-36 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 p-2.5">
+                      {workerNodes.length === 0 ? (
+                        <p className="text-xs text-slate-500">No worker nodes available.</p>
+                      ) : (
+                        workerNodes.map((node) => (
+                          <label key={node.id} className="flex cursor-pointer items-center justify-between rounded px-2 py-1 hover:bg-slate-50">
+                            <span className="flex items-center gap-2 text-xs font-medium text-slate-800">
+                              <input
+                                type="checkbox"
+                                checked={selectedNodeIds.includes(node.id)}
+                                onChange={() => toggleNode(node.id)}
+                                className="h-3.5 w-3.5 rounded border-slate-300 text-brand focus:ring-brand"
+                              />
+                              {node.name}
+                            </span>
+                            <span className="text-[11px] text-slate-400">{node.host}:{node.port}</span>
+                          </label>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <hr className="border-slate-200" />
+              </>
+            )}
             {/* Node Selection Strategy */}
             <div className="space-y-2">
               <label
@@ -272,7 +397,7 @@ export const DeploymentGroupSettingsDrawer = ({
               </button>
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || !hasChanges}
                 className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-50"
               >
                 {submitting ? 'Saving...' : 'Save Settings'}
