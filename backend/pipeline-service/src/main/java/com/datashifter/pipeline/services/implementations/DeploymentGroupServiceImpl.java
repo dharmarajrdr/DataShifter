@@ -55,9 +55,18 @@ public class DeploymentGroupServiceImpl implements DeploymentGroupService {
     @Transactional(readOnly = true)
     public List<DeploymentGroupResponse> listGroups() {
         return deploymentGroupRepository.findAll().stream()
-                .map(deploymentMapper::toDeploymentGroupResponse)
-                .map(this::enrichGroupNodes)
+                .map(this::toEnrichedResponse)
                 .toList();
+    }
+
+    private DeploymentGroupResponse toEnrichedResponse(DeploymentGroup group) {
+        DeploymentGroupResponse response = deploymentMapper.toDeploymentGroupResponse(group);
+        if (group.isDefault()) {
+            response.setNodes(workerNodeRepository.findAll().stream()
+                    .map(deploymentMapper::toWorkerNodeResponse)
+                    .toList());
+        }
+        return enrichGroupNodes(response);
     }
 
     private DeploymentGroupResponse enrichGroupNodes(DeploymentGroupResponse group) {
@@ -74,7 +83,7 @@ public class DeploymentGroupServiceImpl implements DeploymentGroupService {
     public DeploymentGroupResponse getGroupById(UUID id) {
         DeploymentGroup group = deploymentGroupRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Deployment group not found: " + id));
-        return deploymentMapper.toDeploymentGroupResponse(group);
+        return toEnrichedResponse(group);
     }
 
     @Override

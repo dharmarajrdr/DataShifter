@@ -29,6 +29,7 @@ import com.datashifter.pipeline.models.DeploymentGroup;
 import com.datashifter.pipeline.models.WorkerNodeStatus;
 import com.datashifter.pipeline.repositories.DeploymentGroupRepository;
 import com.datashifter.pipeline.repositories.PipelineRepository;
+import com.datashifter.pipeline.repositories.WorkerNodeRepository;
 import com.datashifter.pipeline.services.interfaces.WorkflowService;
 import com.datashifter.pipeline.statemachine.PipelineStateMachine;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -55,6 +56,7 @@ public class PipelineActionHelper {
     private final EngineLivenessService engineLivenessService;
     private final PipelineAdapterValidator pipelineAdapterValidator;
     private final DeploymentGroupRepository deploymentGroupRepository;
+    private final WorkerNodeRepository workerNodeRepository;
     private final CommonErrorLogRepository errorLogRepository;
 
     public PipelineResponse performAction(String id, PipelineActionRequest action) {
@@ -229,8 +231,14 @@ public class PipelineActionHelper {
             return;
         }
 
-        boolean hasOnlineNode = group.getNodes() != null && group.getNodes().stream()
-                .anyMatch(node -> node.getStatus() == WorkerNodeStatus.ONLINE);
+        boolean hasOnlineNode;
+        if (group.isDefault() && (group.getNodes() == null || group.getNodes().isEmpty())) {
+            hasOnlineNode = workerNodeRepository.findAll().stream()
+                    .anyMatch(node -> node.getStatus() == WorkerNodeStatus.ONLINE);
+        } else {
+            hasOnlineNode = group.getNodes() != null && group.getNodes().stream()
+                    .anyMatch(node -> node.getStatus() == WorkerNodeStatus.ONLINE);
+        }
         if (!hasOnlineNode) {
             failPipelineForOfflineGroup(entity,
                     "No ONLINE worker nodes available in Deployment Group " + group.getName());
