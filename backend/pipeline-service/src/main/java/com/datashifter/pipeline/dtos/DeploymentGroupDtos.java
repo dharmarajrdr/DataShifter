@@ -45,12 +45,25 @@ public class DeploymentGroupDtos {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
+    public static class UpdateDeploymentGroupSettingsRequest {
+        private String selectionStrategy;
+        private Double maxCpuPercent;
+        private Double minFreeMemoryPercent;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class DeploymentGroupResponse {
         private UUID id;
         private String name;
         private String description;
         private boolean isDefault;
         private CommunicationMode communicationMode;
+        private String selectionStrategy;
+        private Double maxCpuPercent;
+        private Double minFreeMemoryPercent;
         private List<WorkerNodeResponse> nodes;
         private Instant createdAt;
         private Instant updatedAt;

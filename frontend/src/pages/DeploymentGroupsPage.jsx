@@ -1,7 +1,8 @@
-import { Cpu, HardDrive, Layers, Pencil, Plus, Server, Trash2 } from 'lucide-react';
+import { BadgeCheck, Cpu, HardDrive, Layers, Pencil, Plus, Server, Settings, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { ConnectNodeModal } from '../components/deployment-groups/ConnectNodeModal';
 import { DeploymentGroupModal } from '../components/deployment-groups/DeploymentGroupModal';
+import { DeploymentGroupSettingsDrawer } from '../components/deployment-groups/DeploymentGroupSettingsDrawer';
 import { useNotification } from '../contexts/NotificationContext';
 import {
   createDeploymentGroup,
@@ -11,6 +12,7 @@ import {
   getWorkerNodes,
   registerWorkerNode,
   updateDeploymentGroup,
+  updateDeploymentGroupSettings,
 } from '../services/deploymentGroupApi';
 
 const STATUS_BADGE_STYLES = {
@@ -29,6 +31,7 @@ export const DeploymentGroupsPage = () => {
 
   const [groupModalOpen, setGroupModalOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState(null);
+  const [settingsGroup, setSettingsGroup] = useState(null);
   const [connectModalOpen, setConnectModalOpen] = useState(false);
   const [nodeToDelete, setNodeToDelete] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -105,6 +108,21 @@ export const DeploymentGroupsPage = () => {
       await fetchData();
     } catch (err) {
       notification?.error?.(err?.message || 'Failed to remove worker node');
+    }
+  };
+
+  const handleSaveSettings = async (payload) => {
+    if (!settingsGroup) return;
+    try {
+      setSubmitting(true);
+      await updateDeploymentGroupSettings(settingsGroup.id, payload);
+      notification?.success?.(`Updated settings for "${settingsGroup.name}"`);
+      setSettingsGroup(null);
+      await fetchData();
+    } catch (err) {
+      notification?.error?.(err?.message || 'Failed to update deployment group settings');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -188,9 +206,11 @@ export const DeploymentGroupsPage = () => {
                               {group.name}
                             </h3>
                             {isDefault && (
-                              <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-700">
-                                Default
-                              </span>
+                              <BadgeCheck
+                                className="h-4 w-4 text-brand"
+                                title="System Default (Verified)"
+                                aria-label="System Default"
+                              />
                             )}
                           </div>
                           <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
@@ -209,6 +229,14 @@ export const DeploymentGroupsPage = () => {
                           {nodeCount} {nodeCount === 1 ? 'node' : 'nodes'}
                         </span>
                         <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setSettingsGroup(group)}
+                            aria-label={`Settings ${group.name}`}
+                            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                          >
+                            <Settings className="h-4 w-4" />
+                          </button>
                           {!isDefault && (
                             <>
                               <button
@@ -343,6 +371,14 @@ export const DeploymentGroupsPage = () => {
         isOpen={connectModalOpen}
         onClose={() => setConnectModalOpen(false)}
         onSubmit={handleConnectNode}
+        submitting={submitting}
+      />
+
+      <DeploymentGroupSettingsDrawer
+        isOpen={Boolean(settingsGroup)}
+        onClose={() => setSettingsGroup(null)}
+        onSubmit={handleSaveSettings}
+        group={settingsGroup}
         submitting={submitting}
       />
 

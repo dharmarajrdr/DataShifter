@@ -31,13 +31,14 @@ public class NodeSchedulerServiceImpl implements NodeSchedulerService {
     @Override
     @Transactional(readOnly = true)
     public Optional<WorkerNode> selectBestNode(UUID deploymentGroupId) {
-        return selectBestNode(deploymentGroupId, NodeSelectionStrategyFactory.WEIGHTED_LOAD);
+        return selectBestNode(deploymentGroupId, null);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<WorkerNode> selectBestNode(UUID deploymentGroupId, String strategy) {
         Collection<WorkerNode> candidates;
+        DeploymentGroup group = null;
 
         if (deploymentGroupId == null) {
             candidates = workerNodeRepository.findAll();
@@ -46,7 +47,7 @@ public class NodeSchedulerServiceImpl implements NodeSchedulerService {
             if (groupOpt.isEmpty()) {
                 return Optional.empty();
             }
-            DeploymentGroup group = groupOpt.get();
+            group = groupOpt.get();
             if (group.isDefault() && (group.getNodes() == null || group.getNodes().isEmpty())) {
                 candidates = workerNodeRepository.findAll();
             } else {
@@ -58,14 +59,46 @@ public class NodeSchedulerServiceImpl implements NodeSchedulerService {
             return Optional.empty();
         }
 
-        List<WorkerNode> onlineNodes = candidates.stream()
+        final Double maxCpuPercent = group != null ? group.getMaxCpuPercent() : null;
+        final Double minFreeMemoryPercent = group != null ? group.getMinFreeMemoryPercent() : null;
+
+        List<WorkerNode> eligibleNodes = candidates.stream()
                 .filter(node -> node.getStatus() == WorkerNodeStatus.ONLINE)
+                .filter(node -> isWithinCpuThreshold(node, maxCpuPercent))
+                .filter(node -> isWithinMemoryThreshold(node, minFreeMemoryPercent))
                 .toList();
+
+        String effectiveStrategy = (strategy != null && !strategy.isBlank())
+                ? strategy
+                : (group != null && group.getSelectionStrategy() != null
+                        ? group.getSelectionStrategy()
+                        : NodeSelectionStrategyFactory.WEIGHTED_LOAD);
 
         NodeSelectionStrategyFactory factory = strategyFactory != null
                 ? strategyFactory
                 : new NodeSelectionStrategyFactory();
-        NodeSelectionStrategy selectionStrategy = factory.getStrategy(strategy);
-        return selectionStrategy.selectNode(onlineNodes);
+        NodeSelectionStrategy selectionStrategy = factory.getStrategy(effectiveStrategy);
+        return selectionStrategy.selectNode(eligibleNodes);
+    }
+
+    private boolean isWithinCpuThreshold(WorkerNode node, Double maxCpuPercent) {
+        if (maxCpuPercent == null) {
+            return true;
+        }
+        if (node.getCpuUsage() == null) {
+            return true;
+        }
+        return node.getCpuUsage() <= maxCpuPercent;
+    }
+
+    private boolean isWithinMemoryThreshold(WorkerNode node, Double minFreeMemoryPercent) {
+        if (minFreeMemoryPercent == null) {
+            return true;
+        }
+        if (node.getTotalMemoryMb() == null || node.getTotalMemoryMb() <= 0 || node.getFreeMemoryMb() == null) {
+            return false;
+        }
+        double freeMemoryPercent = (node.getFreeMemoryMb() * 100.0) / node.getTotalMemoryMb();
+        return freeMemoryPercent >= minFreeMemoryPercent;
     }
 }

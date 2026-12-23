@@ -213,4 +213,32 @@ class DeploymentGroupServiceImplTest {
         assertEquals(1, response.getNodes().size());
         assertEquals("worker-1", response.getNodes().get(0).getName());
     }
+
+    @Test
+    void updateSettings_allowsUpdatingDefaultGroupSettings() {
+        UUID defaultId = UUID.randomUUID();
+        DeploymentGroup defaultGroup = DeploymentGroup.builder()
+                .id(defaultId)
+                .name("Default")
+                .isDefault(true)
+                .selectionStrategy("WEIGHTED_LOAD")
+                .build();
+
+        UpdateDeploymentGroupSettingsRequest request = UpdateDeploymentGroupSettingsRequest.builder()
+                .selectionStrategy("ROUND_ROBIN")
+                .maxCpuPercent(80.0)
+                .minFreeMemoryPercent(20.0)
+                .build();
+
+        when(deploymentGroupRepository.findById(defaultId)).thenReturn(Optional.of(defaultGroup));
+        when(deploymentGroupRepository.save(any(DeploymentGroup.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(workerNodeRepository.findAll()).thenReturn(List.of());
+
+        DeploymentGroupResponse response = deploymentGroupService.updateSettings(defaultId, request);
+
+        assertEquals("ROUND_ROBIN", response.getSelectionStrategy());
+        assertEquals(80.0, response.getMaxCpuPercent());
+        assertEquals(20.0, response.getMinFreeMemoryPercent());
+        verify(deploymentGroupRepository).save(defaultGroup);
+    }
 }

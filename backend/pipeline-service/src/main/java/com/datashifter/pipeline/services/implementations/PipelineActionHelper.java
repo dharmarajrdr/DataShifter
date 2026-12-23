@@ -30,6 +30,7 @@ import com.datashifter.pipeline.models.WorkerNodeStatus;
 import com.datashifter.pipeline.repositories.DeploymentGroupRepository;
 import com.datashifter.pipeline.repositories.PipelineRepository;
 import com.datashifter.pipeline.repositories.WorkerNodeRepository;
+import com.datashifter.pipeline.services.interfaces.NodeSchedulerService;
 import com.datashifter.pipeline.services.interfaces.WorkflowService;
 import com.datashifter.pipeline.statemachine.PipelineStateMachine;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -37,6 +38,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Component
 @RequiredArgsConstructor
@@ -58,6 +60,9 @@ public class PipelineActionHelper {
     private final DeploymentGroupRepository deploymentGroupRepository;
     private final WorkerNodeRepository workerNodeRepository;
     private final CommonErrorLogRepository errorLogRepository;
+
+    @Autowired(required = false)
+    private NodeSchedulerService nodeSchedulerService;
 
     public PipelineResponse performAction(String id, PipelineActionRequest action) {
         Pipeline entity = pipelineMapper.findEntity(id);
@@ -232,7 +237,9 @@ public class PipelineActionHelper {
         }
 
         boolean hasOnlineNode;
-        if (group.isDefault() && (group.getNodes() == null || group.getNodes().isEmpty())) {
+        if (nodeSchedulerService != null) {
+            hasOnlineNode = nodeSchedulerService.selectBestNode(groupId).isPresent();
+        } else if (group.isDefault() && (group.getNodes() == null || group.getNodes().isEmpty())) {
             hasOnlineNode = workerNodeRepository.findAll().stream()
                     .anyMatch(node -> node.getStatus() == WorkerNodeStatus.ONLINE);
         } else {

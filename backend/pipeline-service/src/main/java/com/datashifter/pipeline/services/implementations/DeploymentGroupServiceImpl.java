@@ -144,6 +144,22 @@ public class DeploymentGroupServiceImpl implements DeploymentGroupService {
 
     @Override
     @Transactional
+    public DeploymentGroupResponse updateSettings(UUID id, UpdateDeploymentGroupSettingsRequest request) {
+        DeploymentGroup group = deploymentGroupRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Deployment group not found: " + id));
+
+        if (request.getSelectionStrategy() != null && !request.getSelectionStrategy().isBlank()) {
+            group.setSelectionStrategy(request.getSelectionStrategy());
+        }
+        group.setMaxCpuPercent(request.getMaxCpuPercent());
+        group.setMinFreeMemoryPercent(request.getMinFreeMemoryPercent());
+
+        DeploymentGroup saved = deploymentGroupRepository.save(group);
+        return toEnrichedResponse(saved);
+    }
+
+    @Override
+    @Transactional
     public void deleteGroup(UUID id) {
         DeploymentGroup group = deploymentGroupRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Deployment group not found: " + id));

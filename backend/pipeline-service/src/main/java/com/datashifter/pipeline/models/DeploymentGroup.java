@@ -39,6 +39,16 @@ public class DeploymentGroup {
     @Builder.Default
     private CommunicationMode communicationMode = CommunicationMode.PULL;
 
+    @Column(name = "selection_strategy", nullable = false)
+    @Builder.Default
+    private String selectionStrategy = "WEIGHTED_LOAD";
+
+    @Column(name = "max_cpu_percent")
+    private Double maxCpuPercent;
+
+    @Column(name = "min_free_memory_percent")
+    private Double minFreeMemoryPercent;
+
     @ManyToMany
     @JoinTable(
         name = "deployment_group_nodes",
