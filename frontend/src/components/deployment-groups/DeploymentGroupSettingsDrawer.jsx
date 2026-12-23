@@ -416,9 +416,8 @@ export const DeploymentGroupSettingsDrawer = ({
               </>
             )}
           </div>
-
-          {/* Footer */}
-          <div className="shrink-0 flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-4">
+          {/* Fixed Footer */}
+          <div className="shrink-0 flex items-center justify-between border-t border-slate-200 bg-white px-6 py-4">
             <button
               type="button"
               onClick={handleResetToDefaults}

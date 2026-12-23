@@ -1,10 +1,9 @@
-import { BadgeCheck, Cpu, HardDrive, Layers, Pencil, Plus, Server, Settings, Trash2 } from 'lucide-react';
+import { BadgeCheck, Cpu, HardDrive, Info, Layers, Plus, Server, Settings, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { ConnectNodeModal } from '../components/deployment-groups/ConnectNodeModal';
 import { DeploymentGroupModal } from '../components/deployment-groups/DeploymentGroupModal';
 import { DeploymentGroupSettingsDrawer } from '../components/deployment-groups/DeploymentGroupSettingsDrawer';
 import { useNotification } from '../contexts/NotificationContext';
-import ErrorPage from './ErrorPage';
 import {
   createDeploymentGroup,
   deleteDeploymentGroup,
@@ -15,6 +14,7 @@ import {
   updateDeploymentGroup,
   updateDeploymentGroupSettings,
 } from '../services/deploymentGroupApi';
+import ErrorPage from './ErrorPage';
 
 const STATUS_BADGE_STYLES = {
   ONLINE: 'bg-emerald-100 text-emerald-700',
@@ -210,7 +210,14 @@ export const DeploymentGroupsPage = () => {
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {groups.map((group) => {
+                {[...groups]
+                  .sort((a, b) => {
+                    const aDef = isDefaultGroup(a);
+                    const bDef = isDefaultGroup(b);
+                    if (aDef !== bDef) return aDef ? -1 : 1;
+                    return (a.name || '').localeCompare(b.name || '');
+                  })
+                  .map((group) => {
                   const isDefault = isDefaultGroup(group);
                   const nodeCount = Array.isArray(group.nodes)
                     ? group.nodes.length
@@ -218,50 +225,66 @@ export const DeploymentGroupsPage = () => {
                       ? group.nodeIds.length
                       : group.nodeCount ?? 0;
 
+                  const onlineCount = Array.isArray(group.nodes)
+                    ? group.nodes.filter((n) => n.status === 'ONLINE').length
+                    : 0;
+                  const strategyLabel = {
+                    WEIGHTED_LOAD: 'Weighted Load',
+                    LEAST_APPS: 'Least Apps',
+                    LEAST_CPU: 'Least CPU',
+                    LEAST_MEMORY: 'Least Memory',
+                  }[group.selectionStrategy || 'WEIGHTED_LOAD'] || 'Weighted Load';
+
                   return (
                     <div
                       key={group.id}
                       data-testid={`deployment-group-card-${group.name}`}
-                      className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                      className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:border-slate-300 hover:shadow-md"
                     >
                       <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <h3 className="text-base font-semibold text-slate-900">
-                              {group.name}
-                            </h3>
-                            {isDefault && (
-                              <BadgeCheck
-                                className="h-4 w-4 text-brand"
-                                title="System Default (Verified)"
-                                aria-label="System Default"
-                              />
-                            )}
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isDefault ? 'bg-indigo-50 text-indigo-600' : 'bg-slate-100 text-slate-600'}`}>
+                              <Layers className="h-4 w-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <h3 className="truncate text-base font-semibold text-slate-900">
+                                  {group.name}
+                                </h3>
+                                {isDefault && (
+                                  <BadgeCheck
+                                    className="h-4 w-4 shrink-0 text-brand"
+                                    title="System Default (Verified)"
+                                    aria-label="System Default"
+                                  />
+                                )}
+                                {group.description && (
+                                  <span title={group.description} className="text-slate-400 hover:text-slate-600">
+                                    <Info className="h-3.5 w-3.5" />
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2 text-xs font-medium text-slate-600 mt-0.5">
+                                <span className={`h-2 w-2 rounded-full ${onlineCount > 0 ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                                <span>
+                                  {nodeCount} {nodeCount === 1 ? 'node' : 'nodes'}
+                                  {` · ${strategyLabel}`}
+                                </span>
+                              </div>
+                            </div>
                           </div>
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-                            {group.communicationMode || 'PULL'}
-                          </span>
-                        </div>
-                        {group.description && (
-                          <p className="mt-2 text-sm text-slate-500">
-                            {group.description}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                        <span className="text-xs font-medium text-slate-500">
-                          {nodeCount} {nodeCount === 1 ? 'node' : 'nodes'}
-                        </span>
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setSettingsGroup(group)}
-                            aria-label={`Settings ${group.name}`}
-                            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-                          >
-                            <Settings className="h-4 w-4" />
-                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setSettingsGroup(group)}
+                              aria-label={`Settings ${group.name}`}
+                              title="Group Settings"
+                              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                            >
+                              <Settings className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
