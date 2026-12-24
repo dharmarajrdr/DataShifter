@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { GitBranch, Settings } from 'lucide-react';
+import { DeployButton, StartButton, UndeployButton } from '../components/lifecycle/LifecycleActionButtons';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ApiGuard,
@@ -539,19 +540,15 @@ const WorkflowMonitor = () => {
               return (
                 <>
                   {lifecycleState.canDeploy() && (
-                    <Button
+                    <DeployButton
                       id="btn-deploy-workflow"
-                      variant="primary"
                       disabled={actionBusy}
                       onClick={() => handleAction('DEPLOY')}
-                    >
-                      <i className="fa-solid fa-rocket" style={{ marginRight: 6 }} />
-                      Deploy
-                    </Button>
+                    />
                   )}
                   {lifecycleState.canStart() && (
-                    <Button
-                      variant="primary"
+                    <StartButton
+                      id="btn-start-workflow"
                       disabled={!canStart || actionBusy}
                       onClick={() => {
                         if (isReRun) {
@@ -566,21 +563,14 @@ const WorkflowMonitor = () => {
                           handleAction('START');
                         }
                       }}
-                    >
-                      <i className="fa-solid fa-play" style={{ marginRight: 6 }} />
-                      {isReRun ? 'Re-Run Workflow' : 'Start Workflow'}
-                    </Button>
+                    />
                   )}
                   {lifecycleState.canUndeploy() && (
-                    <Button
+                    <UndeployButton
                       id="btn-undeploy-workflow"
-                      variant="secondary"
                       disabled={actionBusy}
                       onClick={() => handleAction('UNDEPLOY')}
-                    >
-                      <i className="fa-solid fa-power-off" style={{ marginRight: 6 }} />
-                      Undeploy
-                    </Button>
+                    />
                   )}
                 </>
               );

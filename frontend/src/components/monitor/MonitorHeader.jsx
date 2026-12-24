@@ -1,4 +1,5 @@
-import { AlertTriangle, CheckCircle, Columns, Download, ExternalLink, Lock, Pause, Play, PowerOff, Rocket, RotateCcw, Settings, Square } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Columns, Download, ExternalLink, Lock, Pause, RotateCcw, Settings, Square } from 'lucide-react';
+import { DeployButton, StartButton, UndeployButton } from '../lifecycle/LifecycleActionButtons';
 import { LifecycleStateFactory } from '../../state/lifecycle';
 
 const STATUS_BADGES = {
@@ -48,19 +49,13 @@ export const MonitorHeader = ({
         </button>
       )}
       {!isLockedToWorkflow && lifecycleState.canDeploy() && (
-        <button id="btn-action-deploy" type="button" onClick={() => onAction('DEPLOY')} disabled={!!actionLoading || !canRun} title={!canRun ? 'No deploy permission' : undefined} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors disabled:opacity-50">
-          <Rocket id="icon-deploy" className="w-3.5 h-3.5" /><span>{actionLoading === 'DEPLOY' ? 'Deploying...' : 'Deploy'}</span>
-        </button>
+        <DeployButton onClick={() => onAction('DEPLOY')} disabled={!!actionLoading || !canRun} loading={actionLoading === 'DEPLOY'} />
       )}
       {!isLockedToWorkflow && status === 'DEPLOYED' && (
-        <button id="btn-action-start" type="button" onClick={() => onAction('START')} disabled={!!actionLoading || !canRun} title={!canRun ? 'No run permission' : undefined} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors disabled:opacity-50">
-          <Play id="icon-start" className="w-3.5 h-3.5" /><span>{actionLoading === 'START' ? 'Starting...' : 'Start'}</span>
-        </button>
+        <StartButton onClick={() => onAction('START')} disabled={!!actionLoading || !canRun} loading={actionLoading === 'START'} />
       )}
       {!isLockedToWorkflow && lifecycleState.canUndeploy() && (
-        <button id="btn-action-undeploy" type="button" onClick={() => onAction('UNDEPLOY')} disabled={!!actionLoading || !canRun} title={!canRun ? 'No undeploy permission' : undefined} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors disabled:opacity-50">
-          <PowerOff id="icon-undeploy" className="w-3.5 h-3.5" /><span>{actionLoading === 'UNDEPLOY' ? 'Undeploying...' : 'Undeploy'}</span>
-        </button>
+        <UndeployButton onClick={() => onAction('UNDEPLOY')} disabled={!!actionLoading || !canRun} loading={actionLoading === 'UNDEPLOY'} />
       )}
       {!isLockedToWorkflow && status === 'RUNNING' && (
         <button id="btn-action-pause" type="button" onClick={() => onAction('PAUSE')} disabled={!!actionLoading || !canPause} title={!canPause ? 'No pause permission' : undefined} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition-colors disabled:opacity-50">
