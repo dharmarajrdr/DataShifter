@@ -239,7 +239,7 @@ export const DeploymentGroupsPage = () => {
                     <div
                       key={group.id}
                       data-testid={`deployment-group-card-${group.name}`}
-                      className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:border-slate-300 hover:shadow-md"
+                      className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-all hover:border-slate-300 hover:shadow-md"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-3">

@@ -1,10 +1,10 @@
-import { Library, Server, ShoppingBag } from 'lucide-react';
+import { Library, Puzzle, Server, ShoppingBag } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { BeetelIcon, ConnectionIcon, NotifyHubIcon, PipelineIcon, SettingsIcon, WorkflowIcon } from '../Icons';
+import { BeetelIcon, ConnectionIcon, NotifyHubIcon, SettingsIcon, WorkflowIcon } from '../Icons';
 import SidebarNavItem from './SidebarNavItem';
 
 export const NAV_ITEMS = [
-  { label: 'Pipelines', path: '/pipelines', icon: PipelineIcon },
+  { label: 'Pipelines', path: '/pipelines', icon: Puzzle },
   { label: 'Workflows', path: '/workflows', icon: WorkflowIcon },
   { label: 'Connections', path: '/connections', icon: ConnectionIcon },
   { label: 'Deployment Groups', path: '/deployment-groups', icon: Server },
