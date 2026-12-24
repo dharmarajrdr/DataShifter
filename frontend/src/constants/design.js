@@ -42,6 +42,10 @@ export const COLORS = {
     infoLight: '#F0F9FF',
     infoDark: '#0369A1',
     infoText: '#075985',
+    debug: '#f2fa15',
+    debugLight: '#fefce8',
+    debugDark: '#eab308',
+    debugText: '#78350f',
   },
   accent: {
     indigo: '#4F46E5',

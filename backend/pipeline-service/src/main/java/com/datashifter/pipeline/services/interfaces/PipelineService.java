@@ -39,4 +39,7 @@ public interface PipelineService {
     PipelineResponse deploy(String id, String deploymentGroupId);
 
     PipelineResponse undeploy(String id);
+
+    /** Clone an existing pipeline into a new DRAFT pipeline */
+    PipelineResponse clonePipeline(String id);
 }

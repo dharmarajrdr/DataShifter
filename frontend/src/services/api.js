@@ -187,6 +187,10 @@ export const pipelineApi = {
     ? mockResponse(null)
     : apiClient.delete(`/pipelines/${id}`),
 
+  clone: (id) => USE_MOCK
+    ? mockResponse({ ...MOCK_PIPELINES[0], id: 'cloned-1', name: 'Cloned Pipeline (Copy)', status: 'DRAFT' })
+    : apiClient.post(`/pipelines/${id}/clone`),
+
   performAction: (id, action, payload) => {
     if (USE_MOCK) {
       return mockResponse({ ...MOCK_PIPELINES.find(p => p.id === id), status: action === 'START' ? 'RUNNING' : action === 'PAUSE' ? 'PAUSED' : 'ERRORED' });

@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { GitBranch, Settings } from 'lucide-react';
-import { DeployButton, StartButton, UndeployButton } from '../components/lifecycle/LifecycleActionButtons';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ApiGuard,
@@ -11,6 +10,8 @@ import {
   SkeletonLoader,
   StatusBadge,
 } from '../components/common';
+import { DeployModal, UndeployConfirmModal } from '../components/lifecycle';
+import { DeployButton, StartButton, UndeployButton } from '../components/lifecycle/LifecycleActionButtons';
 import WorkflowCanvas from '../components/workflow/WorkflowCanvas';
 import WorkflowDataValidationPanel from '../components/workflow/WorkflowDataValidationPanel';
 import { BORDER_RADIUS, COLORS, FONT, SHADOWS, SPACING } from '../constants/design';
@@ -18,9 +19,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotify } from '../contexts/NotificationContext';
 import { useEventSource } from '../hooks/useEventSource';
 import { workflowApi } from '../services/api';
-import { computeClientTopology } from './WorkflowBuilderPage';
 import { LifecycleStateFactory } from '../state/lifecycle';
-import { DeployModal, UndeployConfirmModal } from '../components/lifecycle';
+import { computeClientTopology } from './WorkflowBuilderPage';
 
 const WorkflowMonitor = () => {
   const { workflowId } = useParams();
@@ -418,53 +418,12 @@ const WorkflowMonitor = () => {
   return (
     <div>
       {/* Header Bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: SPACING.lg,
-          flexWrap: 'wrap',
-          gap: 12,
-        }}
-      >
+      <div className='bg-white border-b border-surface-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 flex-shrink-0'>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <button
-              type="button"
-              onClick={() => navigate('/workflows')}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: COLORS.text.secondary,
-                padding: 4,
-              }}
-              title="Back to Workflows"
-            >
-              <i className="fa-solid fa-arrow-left" />
-            </button>
-            <h1
-              style={{
-                margin: 0,
-                fontSize: FONT.size.xxl,
-                fontWeight: FONT.weight.semibold,
-                color: COLORS.text.primary,
-              }}
-            >
-              {workflow.name}
-            </h1>
+            <h1 className="text-lg font-semibold text-content-primary tracking-tight">{workflow.name}</h1>
             <StatusBadge status={effectiveStatus} />
           </div>
-          <p
-            style={{
-              margin: '4px 0 0 28px',
-              fontSize: FONT.size.sm,
-              color: COLORS.text.secondary,
-            }}
-          >
-            {workflow.description || 'Sequential pipeline workflow orchestration'}
-          </p>
         </div>
 
         {/* Workflow Execution Controls */}
@@ -611,6 +570,7 @@ const WorkflowMonitor = () => {
           gridTemplateColumns: 'repeat(4, 1fr)',
           gap: SPACING.md,
           marginBottom: SPACING.lg,
+          marginTop: SPACING.md,
         }}
       >
         <MetricCard

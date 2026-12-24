@@ -29,19 +29,22 @@ import com.datashifter.common.enums.WriteMode;
 import com.datashifter.common.exceptions.DatashifterException;
 import com.datashifter.common.exceptions.ResourceNotFoundException;
 import com.datashifter.common.models.AppUser;
+import com.datashifter.common.models.ColumnMapping;
+import com.datashifter.common.models.Filter;
 import com.datashifter.common.models.Namespace;
 import com.datashifter.common.models.Pipeline;
 import com.datashifter.common.models.PipelineTable;
 import com.datashifter.common.models.TargetTableMapping;
+import com.datashifter.common.models.Transformation;
 import com.datashifter.common.repositories.CommonWorkflowNodeRepository;
 import com.datashifter.common.security.UserContext;
 import com.datashifter.common.services.SubscriptionLimitChecker;
 import com.datashifter.pipeline.repositories.PipelineRepository;
 import com.datashifter.pipeline.services.interfaces.CdcCheckpointService;
 import com.datashifter.pipeline.services.interfaces.PipelineService;
+import com.datashifter.pipeline.services.interfaces.WorkflowService;
 import com.datashifter.pipeline.state.LifecycleState;
 import com.datashifter.pipeline.state.LifecycleStateFactory;
-import com.datashifter.pipeline.services.interfaces.WorkflowService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import jakarta.persistence.EntityManager;
@@ -484,5 +487,111 @@ public class PipelineServiceImpl implements PipelineService {
         entity.setDeploymentGroupId(null);
         entity.setAssignedNodeId(null);
         return pipelineMapper.toResponse(repository.save(entity));
+    }
+
+    @Override
+    @Transactional
+    public PipelineResponse clonePipeline(String id) {
+        Pipeline entity = pipelineMapper.findEntity(id);
+        Pipeline cloned = Pipeline.builder()
+                .name(entity.getName() + " (Copy)")
+                .description(entity.getDescription())
+                .namespace(entity.getNamespace())
+                .createdBy(entity.getCreatedBy())
+                .sourceConnectionId(entity.getSourceConnectionId())
+                .targetConnectionId(entity.getTargetConnectionId())
+                .sourceAdapterId(entity.getSourceAdapterId())
+                .targetAdapterId(entity.getTargetAdapterId())
+                .sourceConfig(entity.getSourceConfig())
+                .targetConfig(entity.getTargetConfig())
+                .status(PipelineStatus.NOT_VALIDATED)
+                .validationErrors(null)
+                .chunkSize(entity.getChunkSize())
+                .defaultWriteMode(entity.getDefaultWriteMode())
+                .ignoreExceptions(entity.getIgnoreExceptions())
+                .maxErrorThreshold(entity.getMaxErrorThreshold())
+                .logSourceRow(entity.getLogSourceRow())
+                .parallelWorkers(entity.getParallelWorkers())
+                .sourcePoolSize(entity.getSourcePoolSize())
+                .targetPoolSize(entity.getTargetPoolSize())
+                .previewInflightRecords(entity.getPreviewInflightRecords())
+                .deploymentGroupId(null)
+                .lastDeploymentGroupId(null)
+                .assignedNodeId(null)
+                .clearLogsOnStart(entity.getClearLogsOnStart())
+                .pipelineMode(entity.getPipelineMode())
+                .cdcDirectoryPath(entity.getCdcDirectoryPath())
+                .cdcFilePattern(entity.getCdcFilePattern())
+                .cdcStartingScn(entity.getCdcStartingScn())
+                .cdcLogType(entity.getCdcLogType())
+                .cdcFlushIntervalMs(entity.getCdcFlushIntervalMs())
+                .cdcBatchSize(entity.getCdcBatchSize())
+                .build();
+
+        if (entity.getPipelineTables() != null) {
+            for (PipelineTable srcTable : entity.getPipelineTables()) {
+                PipelineTable clonedTable = PipelineTable.builder()
+                        .pipeline(cloned)
+                        .sourceTable(srcTable.getSourceTable())
+                        .executionOrder(srcTable.getExecutionOrder())
+                        .mappingType(srcTable.getMappingType())
+                        .sourceSchemaSql(srcTable.getSourceSchemaSql())
+                        .build();
+
+                if (srcTable.getFilters() != null) {
+                    for (Filter srcFilter : srcTable.getFilters()) {
+                        clonedTable.getFilters().add(Filter.builder()
+                                .pipelineTable(clonedTable)
+                                .columnName(srcFilter.getColumnName())
+                                .operator(srcFilter.getOperator())
+                                .value(srcFilter.getValue())
+                                .logicalOperator(srcFilter.getLogicalOperator())
+                                .filterOrder(srcFilter.getFilterOrder())
+                                .build());
+                    }
+                }
+
+                if (srcTable.getTargetTableMappings() != null) {
+                    for (TargetTableMapping srcTarget : srcTable.getTargetTableMappings()) {
+                        TargetTableMapping clonedTarget = TargetTableMapping.builder()
+                                .pipelineTable(clonedTable)
+                                .targetTable(srcTarget.getTargetTable())
+                                .writeMode(srcTarget.getWriteMode())
+                                .build();
+
+                        if (srcTarget.getColumnMappings() != null) {
+                            for (ColumnMapping srcCol : srcTarget.getColumnMappings()) {
+                                ColumnMapping clonedCol = ColumnMapping.builder()
+                                        .targetTableMapping(clonedTarget)
+                                        .sourceColumn(srcCol.getSourceColumn())
+                                        .sourceType(srcCol.getSourceType())
+                                        .targetColumn(srcCol.getTargetColumn())
+                                        .targetType(srcCol.getTargetType())
+                                        .mappingOrder(srcCol.getMappingOrder())
+                                        .defaultValue(srcCol.getDefaultValue())
+                                        .build();
+
+                                if (srcCol.getTransformations() != null) {
+                                    for (Transformation srcTx : srcCol.getTransformations()) {
+                                        clonedCol.getTransformations().add(Transformation.builder()
+                                                .columnMapping(clonedCol)
+                                                .functionName(srcTx.getFunctionName())
+                                                .arguments(srcTx.getArguments())
+                                                .executionOrder(srcTx.getExecutionOrder())
+                                                .build());
+                                    }
+                                }
+                                clonedTarget.getColumnMappings().add(clonedCol);
+                            }
+                        }
+                        clonedTable.getTargetTableMappings().add(clonedTarget);
+                    }
+                }
+                cloned.getPipelineTables().add(clonedTable);
+            }
+        }
+
+        Pipeline saved = repository.save(cloned);
+        return pipelineMapper.toResponse(saved);
     }
 }

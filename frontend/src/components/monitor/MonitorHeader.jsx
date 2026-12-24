@@ -1,6 +1,7 @@
-import { AlertTriangle, CheckCircle, Columns, Download, ExternalLink, Lock, Pause, RotateCcw, Settings, Square } from 'lucide-react';
-import { DeployButton, StartButton, UndeployButton } from '../lifecycle/LifecycleActionButtons';
+import { AlertTriangle, CheckCircle, Columns, Download, ExternalLink, Lock, Pause, Play, RotateCcw, Settings, Square } from 'lucide-react';
 import { LifecycleStateFactory } from '../../state/lifecycle';
+import { StatusBadge } from '../common';
+import { DeployButton, StartButton, UndeployButton } from '../lifecycle/LifecycleActionButtons';
 
 const STATUS_BADGES = {
   RUNNING: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -29,10 +30,7 @@ export const MonitorHeader = ({
   <header id="monitor-header" className="bg-white border-b border-surface-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 flex-shrink-0">
     <div id="monitor-header-left" className="flex items-center gap-3">
       <h1 id="monitor-pipeline-title" className="text-lg font-semibold text-content-primary tracking-tight">{pipelineName}</h1>
-      <span id="monitor-status-pill" className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border inline-flex items-center gap-1.5 ${STATUS_BADGES[status] || STATUS_BADGES.RUNNING}`}>
-        {status === 'RUNNING' && <span id="monitor-pulse-dot" className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />}
-        <span id="monitor-status-text">{status}</span>
-      </span>
+      <StatusBadge status={status} />
       {isCdc && <span id="monitor-cdc-badge" data-testid="cdc-streaming-badge" className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">CDC Stream Active</span>}
       {isLockedToWorkflow && (
         <button id="badge-workflow-lock" type="button" onClick={() => onNavigate(`/workflows/${workflowId || ''}/monitor`)} title="Locked to workflow" className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-medium rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors cursor-pointer">

@@ -96,4 +96,10 @@ public class PipelineController {
     public ApiResponse<PipelineResponse> undeploy(@PathVariable String id) {
         return ApiResponse.success(pipelineService.undeploy(id), "Pipeline undeployed");
     }
+
+    @PostMapping("/{id}/clone")
+    @RequiresPermission(Permissions.PIPELINE_CREATE)
+    public ApiResponse<PipelineResponse> clonePipeline(@PathVariable String id) {
+        return ApiResponse.success(pipelineService.clonePipeline(id), "Pipeline cloned");
+    }
 }
