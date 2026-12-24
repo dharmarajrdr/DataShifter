@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { GitBranch, Settings } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ApiGuard,
@@ -587,23 +588,28 @@ const WorkflowMonitor = () => {
           )}
 
           {hasPermission('workflow:edit') && (
-            <Button
-              variant="secondary"
+            <button
+              type="button"
               disabled={!lifecycleState.canEdit() || effectiveStatus === 'PAUSED'}
               onClick={() => navigate(`/workflows/${workflowId}/edit`)}
+              title={!lifecycleState.canEdit() ? `Editing locked while ${effectiveStatus}` : 'Edit Chain'}
+              aria-label="Edit Chain"
+              className="inline-flex h-8 w-8 items-center justify-center text-content-secondary hover:text-content-primary bg-white hover:bg-surface-50 border border-surface-300 rounded-lg shadow-subtle transition-colors disabled:opacity-50"
             >
-              <i className="fa-solid fa-diagram-project" style={{ marginRight: 6 }} />
-              Edit Chain
-            </Button>
+              <GitBranch className="w-4 h-4" />
+            </button>
           )}
 
           {(hasPermission('workflow:edit') || hasPermission('workflow:delete')) && (
-            <Button
-              variant="secondary"
+            <button
+              type="button"
               onClick={() => navigate(`/workflows/${workflowId}/settings`)}
+              title="Settings"
+              aria-label="Settings"
+              className="inline-flex h-8 w-8 items-center justify-center text-content-secondary hover:text-content-primary bg-white hover:bg-surface-50 border border-surface-300 rounded-lg shadow-subtle transition-colors disabled:opacity-50"
             >
-              Settings
-            </Button>
+              <Settings className="w-4 h-4" />
+            </button>
           )}
         </div>
       </div>

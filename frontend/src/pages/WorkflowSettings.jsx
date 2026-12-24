@@ -6,6 +6,7 @@ import { BORDER_RADIUS, COLORS, FONT, SPACING } from '../constants/design';
 import { FRBC, FRSC } from '../constants/layouts';
 import { SETTINGS } from '../constants/literals';
 import { useAuth } from '../contexts/AuthContext';
+import { LifecycleStateFactory } from '../state/lifecycle';
 import { useNotification } from '../contexts/NotificationContext';
 import { namespaceApi, workflowApi } from '../services/api';
 import { ForbiddenPage } from './ErrorPage';
@@ -175,22 +176,30 @@ const WorkflowSettings = () => {
         ]}
         actions={
           <div style={{ ...FRSC, gap: SPACING.xs }}>
-            {hasChanges && !isRunningOrPaused && (
+            {workflow?.status && !LifecycleStateFactory.getState(workflow.status).canEdit() ? (
               <span style={{ fontSize: FONT.size.xs, color: COLORS.text.tertiary }}>
-                Unsaved changes
+                Can&apos;t edit workflow while it&apos;s {workflow.status.toLowerCase()}
               </span>
+            ) : (
+              <>
+                {hasChanges && !isRunningOrPaused && (
+                  <span style={{ fontSize: FONT.size.xs, color: COLORS.text.tertiary }}>
+                    Unsaved changes
+                  </span>
+                )}
+                {isRunningOrPaused && (
+                  <span style={{ fontSize: FONT.size.xs, color: COLORS.status.warning }}>
+                    Workflow is {workflow.status.toLowerCase()}
+                  </span>
+                )}
+                <Button
+                  onClick={handleSave}
+                  disabled={saving || !hasChanges || isRunningOrPaused || !canEditWorkflow}
+                >
+                  {saving ? 'Saving...' : SETTINGS.save}
+                </Button>
+              </>
             )}
-            {isRunningOrPaused && (
-              <span style={{ fontSize: FONT.size.xs, color: COLORS.status.warning }}>
-                Workflow is {workflow.status.toLowerCase()}
-              </span>
-            )}
-            <Button
-              onClick={handleSave}
-              disabled={saving || !hasChanges || isRunningOrPaused || !canEditWorkflow}
-            >
-              {saving ? 'Saving...' : SETTINGS.save}
-            </Button>
           </div>
         }
         headerStyles={{

@@ -59,7 +59,9 @@ export const PipelineSettings = () => {
           <div style={{ ...FRSC, gap: SPACING.xs }}>
             {settings?.status && !LifecycleStateFactory.getState(settings.status).canEdit() ? (
               <span style={{ fontSize: FONT.size.xs, color: COLORS.text.tertiary }}>
-                Can&apos;t edit pipeline while it&apos;s {settings.status.toLowerCase()}
+                {settings?.workflowId
+                  ? `Can't edit pipeline while it's workflow is ${settings.status.toLowerCase()}`
+                  : `Can't edit pipeline while it's ${settings.status.toLowerCase()}`}
               </span>
             ) : (
               <>

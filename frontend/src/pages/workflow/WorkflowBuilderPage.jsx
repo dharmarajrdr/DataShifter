@@ -71,7 +71,8 @@ const WorkflowBuilderPage = () => {
       };
       const res = isEditMode ? await workflowApi.update(workflowId, payload) : await workflowApi.create(payload);
       notify.success(isEditMode ? 'Workflow saved successfully' : 'Workflow created successfully');
-      navigate(`/workflows/${res?.id || workflowId || ''}/monitor`);
+      const targetId = res?.data?.id || res?.id || workflowId;
+      navigate(targetId ? `/workflows/${targetId}/monitor` : '/workflows');
     } catch (err) { notify.error(err.message || 'Failed to save workflow'); } finally { setSaving(false); }
   };
 

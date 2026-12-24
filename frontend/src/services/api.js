@@ -454,9 +454,18 @@ export const workflowApi = {
     ? mockResponse(null)
     : apiClient.delete(`/workflows/${id}?deletePipelines=${Boolean(deletePipelines)}`),
 
-  performAction: (id, action) => USE_MOCK
-    ? mockResponse({ id, status: action === 'START' ? 'RUNNING' : action === 'PAUSE' ? 'PAUSED' : 'STOPPED' })
-    : apiClient.post(`/workflows/${id}/actions`, { action }),
+  performAction: (id, action, payload) => {
+    if (USE_MOCK) {
+      return mockResponse({ id, status: action === 'START' ? 'RUNNING' : action === 'PAUSE' ? 'PAUSED' : 'STOPPED' });
+    }
+    if (action === 'DEPLOY') {
+      return apiClient.post(`/workflows/${id}/deploy`, { deploymentGroupId: payload?.deploymentGroupId });
+    }
+    if (action === 'UNDEPLOY') {
+      return apiClient.post(`/workflows/${id}/undeploy`);
+    }
+    return apiClient.post(`/workflows/${id}/actions`, { action });
+  },
 
   getErrors: (id, page = 0, size = 20, pipelineId = '') => USE_MOCK
     ? mockResponse(MOCK_ERRORS)
