@@ -2,8 +2,10 @@ package com.datashifter.pipeline.services.implementations;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
@@ -38,7 +40,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 
 @Component
 @RequiredArgsConstructor
@@ -115,7 +116,8 @@ public class PipelineActionHelper {
             throw new DatashifterException("Pipeline is locked to workflow '"
                     + node.getWorkflow().getName() + "' and cannot be executed independently. Run the workflow instead.");
         });
-        if (entity.getStatus() != PipelineStatus.DEPLOYED) {
+        Set<PipelineStatus> validStatusesToStartOrResume = Set.of(PipelineStatus.VALIDATED, PipelineStatus.DEPLOYED, PipelineStatus.PAUSED, PipelineStatus.ERRORED);
+        if (!validStatusesToStartOrResume.contains(entity.getStatus())) {
             throw new DatashifterException("Pipeline must be deployed before it can be started.");
         }
         if (action == PipelineAction.START
