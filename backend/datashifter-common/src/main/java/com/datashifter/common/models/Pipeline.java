@@ -138,6 +138,21 @@ public class Pipeline extends BaseEntity {
     @Builder.Default
     private Integer cdcBatchSize = 500;
 
+    @Column(name = "dlq_enabled", nullable = false)
+    @Builder.Default
+    private Boolean dlqEnabled = false;
+
+    @Column(name = "dlq_ttl_hours", nullable = false)
+    @Builder.Default
+    private Integer dlqTtlHours = 168;
+
+    @Column(name = "clear_dlq_on_start", nullable = false)
+    @Builder.Default
+    private Boolean clearDlqOnStart = false;
+
+    @Column(name = "dlq_webhook_channel_id", length = 36)
+    private String dlqWebhookChannelId;
+
     @OneToMany(mappedBy = "pipeline", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @OrderBy("executionOrder ASC")
     @Builder.Default
