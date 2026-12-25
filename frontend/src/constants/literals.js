@@ -152,7 +152,7 @@ export const SETTINGS = {
     ignoreExceptions: 'Ignore exceptions',
     ignoreExceptionsDesc: 'Skip failed rows and continue. Errors are logged.',
     maxThreshold: 'Max error threshold',
-    maxThresholdDesc: 'Stop pipeline after N errors even if ignoring exceptions',
+    maxThresholdDesc: 'Stop pipeline after N errors even if "Ignore exceptions" is enabled.',
     logSourceRow: 'Log source row on error',
     logSourceRowDesc: 'Store the full source row data for every failed record',
   },

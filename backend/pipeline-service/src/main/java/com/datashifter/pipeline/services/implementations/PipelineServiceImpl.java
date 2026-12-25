@@ -208,6 +208,10 @@ public class PipelineServiceImpl implements PipelineService {
         if (req.getTargetPoolSize() != null) entity.setTargetPoolSize(req.getTargetPoolSize());
         if (req.getPreviewInflightRecords() != null) entity.setPreviewInflightRecords(req.getPreviewInflightRecords());
         if (req.getClearLogsOnStart() != null) entity.setClearLogsOnStart(req.getClearLogsOnStart());
+        if (req.getDlqEnabled() != null) entity.setDlqEnabled(req.getDlqEnabled());
+        if (req.getDlqTtlHours() != null) entity.setDlqTtlHours(req.getDlqTtlHours());
+        if (req.getClearDlqOnStart() != null) entity.setClearDlqOnStart(req.getClearDlqOnStart());
+        if (req.getDlqWebhookChannelId() != null) entity.setDlqWebhookChannelId(req.getDlqWebhookChannelId().isBlank() ? null : req.getDlqWebhookChannelId());
         if (req.getPipelineMode() != null) entity.setPipelineMode(req.getPipelineMode());
         if (req.getCdcDirectoryPath() != null) entity.setCdcDirectoryPath(req.getCdcDirectoryPath());
         if (req.getCdcFilePattern() != null) entity.setCdcFilePattern(req.getCdcFilePattern());

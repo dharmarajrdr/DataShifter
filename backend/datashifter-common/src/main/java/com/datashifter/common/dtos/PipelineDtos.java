@@ -31,6 +31,10 @@ public class PipelineDtos {
         private Integer maxErrorThreshold;
         private Boolean logSourceRow;
         private Boolean clearLogsOnStart;
+        private Boolean dlqEnabled;
+        private Integer dlqTtlHours;
+        private Boolean clearDlqOnStart;
+        private String dlqWebhookChannelId;
         private PipelineMode pipelineMode;
         private String cdcDirectoryPath;
         private String cdcFilePattern;
@@ -69,6 +73,10 @@ public class PipelineDtos {
         private Integer targetPoolSize;
         private Boolean previewInflightRecords;
         private Boolean clearLogsOnStart;
+        private Boolean dlqEnabled;
+        private Integer dlqTtlHours;
+        private Boolean clearDlqOnStart;
+        private String dlqWebhookChannelId;
         private PipelineMode pipelineMode;
         private String cdcDirectoryPath;
         private String cdcFilePattern;
@@ -115,6 +123,10 @@ public class PipelineDtos {
         private Integer targetPoolSize;
         private Boolean previewInflightRecords;
         private Boolean clearLogsOnStart;
+        private Boolean dlqEnabled;
+        private Integer dlqTtlHours;
+        private Boolean clearDlqOnStart;
+        private String dlqWebhookChannelId;
         private PipelineMode pipelineMode;
         private String cdcDirectoryPath;
         private String cdcFilePattern;
