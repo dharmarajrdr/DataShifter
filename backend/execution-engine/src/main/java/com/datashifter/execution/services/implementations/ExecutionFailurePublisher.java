@@ -1,21 +1,23 @@
 package com.datashifter.execution.services.implementations;
 
+import java.time.Instant;
+
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Component;
+
 import com.datashifter.common.enums.ErrorType;
 import com.datashifter.common.enums.PipelineStatus;
 import com.datashifter.common.events.KafkaTopics;
 import com.datashifter.common.events.PipelineEvents.ErrorEvent;
 import com.datashifter.common.events.PipelineEvents.StatusChangeEvent;
-import com.datashifter.common.exceptions.DatashifterException;
 import com.datashifter.common.models.Pipeline;
 import com.datashifter.common.models.PipelineTable;
+import com.datashifter.common.util.ErrorTypeResolver;
 import com.datashifter.execution.contexts.ExecutionContext;
 import com.datashifter.execution.repositories.ExecutionPipelineRepository;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.stereotype.Component;
-
-import java.time.Instant;
 
 @Component
 @RequiredArgsConstructor
@@ -51,7 +53,7 @@ public class ExecutionFailurePublisher {
         if (ctx == null || ctx.getTotalErrors().get() == 0) {
             String srcTbl = resolveSourceTable(pipeline, ctx);
             String tgtTbl = resolveTargetTable(pipeline, ctx);
-            ErrorType errType = resolveErrorType(e);
+            ErrorType errType = ErrorTypeResolver.resolveErrorType(e);
             long chunk = ctx != null ? ctx.getCurrentChunkNumber() : 0L;
 
             kafkaTemplate.send(KafkaTopics.PIPELINE_ERRORS, ErrorEvent.builder()
@@ -85,10 +87,5 @@ public class ExecutionFailurePublisher {
         return "EXECUTION_ENGINE";
     }
 
-    private ErrorType resolveErrorType(Exception e) {
-        String msg = e.getMessage() != null ? e.getMessage().toLowerCase() : "";
-        if (msg.contains("adapter")) return ErrorType.ADAPTER_ERROR;
-        return (e instanceof DatashifterException) ? ErrorType.CONFIGURATION_ERROR : ErrorType.UNKNOWN;
-    }
 }
 

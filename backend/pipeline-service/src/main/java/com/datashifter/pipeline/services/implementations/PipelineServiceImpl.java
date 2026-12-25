@@ -460,6 +460,9 @@ public class PipelineServiceImpl implements PipelineService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.datashifter.pipeline.services.interfaces.NodeSchedulerService nodeSchedulerService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
+
     @Override
     @Transactional
     public PipelineResponse deploy(String id, String deploymentGroupId) {
@@ -486,6 +489,17 @@ public class PipelineServiceImpl implements PipelineService {
         LifecycleState nextState = LifecycleStateFactory.fromPipelineStatus(entity.getStatus()).undeploy();
         if (cdcCheckpointService != null) {
             cdcCheckpointService.clearCheckpoint(id);
+        }
+        if (entityManager != null) {
+            entityManager.createQuery("DELETE FROM ChunkCursor c WHERE c.pipelineId = :pipelineId")
+                    .setParameter("pipelineId", id)
+                    .executeUpdate();
+        }
+        if (stringRedisTemplate != null) {
+            var keys = stringRedisTemplate.keys("checkpoint:fenced:" + id + ":*");
+            if (keys != null && !keys.isEmpty()) {
+                stringRedisTemplate.delete(keys);
+            }
         }
         entity.setStatus(LifecycleStateFactory.toPipelineStatus(nextState));
         entity.setDeploymentGroupId(null);

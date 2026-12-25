@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiGuard, BarLoader, Button, Chip, ConfirmationModal, MetricCard, PageHeader, SkeletonLoader } from '../components/common';
 import ErrorDetailDrawer from '../components/monitor/ErrorDetailDrawer';
 import ErrorFilterEmptyState from '../components/monitor/ErrorFilterEmptyState';
@@ -105,9 +105,30 @@ const ErrorLogViewer = () => {
   const [filterType, setFilterType] = useState('all');
   const [page, setPage] = useState(0);
   const [pageSize] = useState(20);
-  const [selectedError, setSelectedError] = useState(null);
+  const [selectedErrorState, setSelectedErrorState] = useState(null);
   const { pipelineId } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const errorIdParam = searchParams.get('errorId');
+
+  const setSelectedError = useCallback((err) => {
+    setSelectedErrorState(err);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (err?.id) {
+        next.set('errorId', err.id);
+      } else {
+        next.delete('errorId');
+      }
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
+  const selectedError =
+    selectedErrorState ||
+    (errorIdParam
+      ? (data?.content || data?.errors || []).find((e) => String(e.id) === String(errorIdParam)) || null
+      : null);
 
   const fetchErrors = useCallback(() => {
     if (!canViewPipeline || !canViewErrors) {

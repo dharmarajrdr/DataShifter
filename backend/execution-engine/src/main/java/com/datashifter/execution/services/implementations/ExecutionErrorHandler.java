@@ -1,6 +1,7 @@
 package com.datashifter.execution.services.implementations;
 
 import com.datashifter.common.enums.ErrorType;
+import com.datashifter.common.util.ErrorTypeResolver;
 import com.datashifter.common.events.KafkaTopics;
 import com.datashifter.common.events.PipelineEvents.ErrorEvent;
 import com.datashifter.common.exceptions.DatashifterException;
@@ -86,7 +87,7 @@ public class ExecutionErrorHandler {
                     ctx.getPipelineId(), pt.getSourceTable(), ttm.getTargetTable(), chunkNumber, result.getFailureCount(), firstError);
 
             publishErrorEvent(ctx, pt, ttm, chunkNumber,
-                    first != null ? resolveErrorType(first.getErrorType()) : ErrorType.WRITE_FAILED,
+                    first != null ? ErrorTypeResolver.resolveErrorType(first.getErrorType(), first.getErrorMessage()) : ErrorType.WRITE_FAILED,
                     String.format("%d rows failed in chunk %d. First error: %s", result.getFailureCount(), chunkNumber, firstError),
                     logSourceRow && first != null ? serializeRecord(first.getRecord()) : null, true);
 
@@ -105,7 +106,7 @@ public class ExecutionErrorHandler {
             log.error("WRITE ERROR: pipeline={}, table={} → {}, chunk={}, errorCount={}/{}, error={}",
                     ctx.getPipelineId(), pt.getSourceTable(), ttm.getTargetTable(), chunkNumber, errorCount, maxThreshold, enrichedMessage);
 
-            publishErrorEvent(ctx, pt, ttm, chunkNumber, resolveErrorType(failed.getErrorType()), enrichedMessage,
+            publishErrorEvent(ctx, pt, ttm, chunkNumber, ErrorTypeResolver.resolveErrorType(failed.getErrorType(), failed.getErrorMessage()), enrichedMessage,
                     logSourceRow ? serializeRecord(failed.getRecord()) : null, thresholdExceeded);
 
             if (thresholdExceeded) {
@@ -131,14 +132,6 @@ public class ExecutionErrorHandler {
                 .pipelineStopped(pipelineStopped)
                 .timestamp(Instant.now())
                 .build());
-    }
-
-    private ErrorType resolveErrorType(String errorType) {
-        try {
-            return ErrorType.valueOf(errorType);
-        } catch (Exception e) {
-            return ErrorType.UNKNOWN;
-        }
     }
 
     private String serializeRecord(Map<String, Object> record) {
