@@ -59,6 +59,10 @@ export const usePipelineSettings = () => {
         cdcLogType: settings.cdcLogType || 'ORACLE_TRAIL', cdcDirectoryPath: settings.cdcDirectoryPath,
         cdcFilePattern: settings.cdcFilePattern, cdcStartingScn: settings.cdcStartingScn,
         cdcFlushIntervalMs: settings.cdcFlushIntervalMs, cdcBatchSize: settings.cdcBatchSize,
+        dlqEnabled: Boolean(settings.dlqEnabled),
+        dlqTtlHours: settings.dlqTtlHours ?? 168,
+        clearDlqOnStart: Boolean(settings.clearDlqOnStart),
+        dlqWebhookChannelId: settings.dlqWebhookChannelId ?? null,
         tableWriteModeOverrides: Object.entries(tableOverrides).map(([ttmId, mode]) => ({ targetTableMappingId: ttmId, writeMode: mode })),
       };
       const res = await settingsApi.save(pipelineId, payload);
