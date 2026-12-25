@@ -1,3 +1,4 @@
+import { GitBranch, Settings } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -9,6 +10,8 @@ import {
   SkeletonLoader,
   StatusBadge,
 } from '../components/common';
+import { DeployModal, UndeployConfirmModal } from '../components/lifecycle';
+import { DeployButton, StartButton, UndeployButton } from '../components/lifecycle/LifecycleActionButtons';
 import WorkflowCanvas from '../components/workflow/WorkflowCanvas';
 import WorkflowDataValidationPanel from '../components/workflow/WorkflowDataValidationPanel';
 import { BORDER_RADIUS, COLORS, FONT, SHADOWS, SPACING } from '../constants/design';
@@ -16,9 +19,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNotify } from '../contexts/NotificationContext';
 import { useEventSource } from '../hooks/useEventSource';
 import { workflowApi } from '../services/api';
-import { computeClientTopology } from './WorkflowBuilderPage';
 import { LifecycleStateFactory } from '../state/lifecycle';
-import { DeployModal, UndeployConfirmModal } from '../components/lifecycle';
+import { computeClientTopology } from './WorkflowBuilderPage';
 
 const WorkflowMonitor = () => {
   const { workflowId } = useParams();
@@ -416,53 +418,12 @@ const WorkflowMonitor = () => {
   return (
     <div>
       {/* Header Bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: SPACING.lg,
-          flexWrap: 'wrap',
-          gap: 12,
-        }}
-      >
+      <div className='bg-white border-b border-surface-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 flex-shrink-0'>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <button
-              type="button"
-              onClick={() => navigate('/workflows')}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                color: COLORS.text.secondary,
-                padding: 4,
-              }}
-              title="Back to Workflows"
-            >
-              <i className="fa-solid fa-arrow-left" />
-            </button>
-            <h1
-              style={{
-                margin: 0,
-                fontSize: FONT.size.xxl,
-                fontWeight: FONT.weight.semibold,
-                color: COLORS.text.primary,
-              }}
-            >
-              {workflow.name}
-            </h1>
+            <h1 className="text-lg font-semibold text-content-primary tracking-tight">{workflow.name}</h1>
             <StatusBadge status={effectiveStatus} />
           </div>
-          <p
-            style={{
-              margin: '4px 0 0 28px',
-              fontSize: FONT.size.sm,
-              color: COLORS.text.secondary,
-            }}
-          >
-            {workflow.description || 'Sequential pipeline workflow orchestration'}
-          </p>
         </div>
 
         {/* Workflow Execution Controls */}
@@ -538,19 +499,15 @@ const WorkflowMonitor = () => {
               return (
                 <>
                   {lifecycleState.canDeploy() && (
-                    <Button
+                    <DeployButton
                       id="btn-deploy-workflow"
-                      variant="primary"
                       disabled={actionBusy}
                       onClick={() => handleAction('DEPLOY')}
-                    >
-                      <i className="fa-solid fa-rocket" style={{ marginRight: 6 }} />
-                      Deploy
-                    </Button>
+                    />
                   )}
                   {lifecycleState.canStart() && (
-                    <Button
-                      variant="primary"
+                    <StartButton
+                      id="btn-start-workflow"
                       disabled={!canStart || actionBusy}
                       onClick={() => {
                         if (isReRun) {
@@ -565,21 +522,14 @@ const WorkflowMonitor = () => {
                           handleAction('START');
                         }
                       }}
-                    >
-                      <i className="fa-solid fa-play" style={{ marginRight: 6 }} />
-                      {isReRun ? 'Re-Run Workflow' : 'Start Workflow'}
-                    </Button>
+                    />
                   )}
                   {lifecycleState.canUndeploy() && (
-                    <Button
+                    <UndeployButton
                       id="btn-undeploy-workflow"
-                      variant="secondary"
                       disabled={actionBusy}
                       onClick={() => handleAction('UNDEPLOY')}
-                    >
-                      <i className="fa-solid fa-power-off" style={{ marginRight: 6 }} />
-                      Undeploy
-                    </Button>
+                    />
                   )}
                 </>
               );
@@ -587,23 +537,28 @@ const WorkflowMonitor = () => {
           )}
 
           {hasPermission('workflow:edit') && (
-            <Button
-              variant="secondary"
+            <button
+              type="button"
               disabled={!lifecycleState.canEdit() || effectiveStatus === 'PAUSED'}
               onClick={() => navigate(`/workflows/${workflowId}/edit`)}
+              title={!lifecycleState.canEdit() ? `Editing locked while ${effectiveStatus}` : 'Edit Chain'}
+              aria-label="Edit Chain"
+              className="inline-flex h-8 w-8 items-center justify-center text-content-secondary hover:text-content-primary bg-white hover:bg-surface-50 border border-surface-300 rounded-lg shadow-subtle transition-colors disabled:opacity-50"
             >
-              <i className="fa-solid fa-diagram-project" style={{ marginRight: 6 }} />
-              Edit Chain
-            </Button>
+              <GitBranch className="w-4 h-4" />
+            </button>
           )}
 
           {(hasPermission('workflow:edit') || hasPermission('workflow:delete')) && (
-            <Button
-              variant="secondary"
+            <button
+              type="button"
               onClick={() => navigate(`/workflows/${workflowId}/settings`)}
+              title="Settings"
+              aria-label="Settings"
+              className="inline-flex h-8 w-8 items-center justify-center text-content-secondary hover:text-content-primary bg-white hover:bg-surface-50 border border-surface-300 rounded-lg shadow-subtle transition-colors disabled:opacity-50"
             >
-              Settings
-            </Button>
+              <Settings className="w-4 h-4" />
+            </button>
           )}
         </div>
       </div>
@@ -615,6 +570,7 @@ const WorkflowMonitor = () => {
           gridTemplateColumns: 'repeat(4, 1fr)',
           gap: SPACING.md,
           marginBottom: SPACING.lg,
+          marginTop: SPACING.md,
         }}
       >
         <MetricCard

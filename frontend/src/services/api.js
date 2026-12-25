@@ -187,9 +187,22 @@ export const pipelineApi = {
     ? mockResponse(null)
     : apiClient.delete(`/pipelines/${id}`),
 
-  performAction: (id, action) => USE_MOCK
-    ? mockResponse({ ...MOCK_PIPELINES.find(p => p.id === id), status: action === 'START' ? 'RUNNING' : action === 'PAUSE' ? 'PAUSED' : 'ERRORED' })
-    : apiClient.post(`/pipelines/${id}/actions`, { action }),
+  clone: (id) => USE_MOCK
+    ? mockResponse({ ...MOCK_PIPELINES[0], id: 'cloned-1', name: 'Cloned Pipeline (Copy)', status: 'DRAFT' })
+    : apiClient.post(`/pipelines/${id}/clone`),
+
+  performAction: (id, action, payload) => {
+    if (USE_MOCK) {
+      return mockResponse({ ...MOCK_PIPELINES.find(p => p.id === id), status: action === 'START' ? 'RUNNING' : action === 'PAUSE' ? 'PAUSED' : 'ERRORED' });
+    }
+    if (action === 'DEPLOY') {
+      return apiClient.post(`/pipelines/${id}/deploy`, { deploymentGroupId: payload?.deploymentGroupId });
+    }
+    if (action === 'UNDEPLOY') {
+      return apiClient.post(`/pipelines/${id}/undeploy`);
+    }
+    return apiClient.post(`/pipelines/${id}/actions`, { action });
+  },
 
   export: (id) => USE_MOCK
     ? mockResponse({ version: 1, pipeline: { name: 'Mock Export', sourceConnectionName: 'Oracle prod', targetConnectionName: 'Spanner US' } })
@@ -445,9 +458,18 @@ export const workflowApi = {
     ? mockResponse(null)
     : apiClient.delete(`/workflows/${id}?deletePipelines=${Boolean(deletePipelines)}`),
 
-  performAction: (id, action) => USE_MOCK
-    ? mockResponse({ id, status: action === 'START' ? 'RUNNING' : action === 'PAUSE' ? 'PAUSED' : 'STOPPED' })
-    : apiClient.post(`/workflows/${id}/actions`, { action }),
+  performAction: (id, action, payload) => {
+    if (USE_MOCK) {
+      return mockResponse({ id, status: action === 'START' ? 'RUNNING' : action === 'PAUSE' ? 'PAUSED' : 'STOPPED' });
+    }
+    if (action === 'DEPLOY') {
+      return apiClient.post(`/workflows/${id}/deploy`, { deploymentGroupId: payload?.deploymentGroupId });
+    }
+    if (action === 'UNDEPLOY') {
+      return apiClient.post(`/workflows/${id}/undeploy`);
+    }
+    return apiClient.post(`/workflows/${id}/actions`, { action });
+  },
 
   getErrors: (id, page = 0, size = 20, pipelineId = '') => USE_MOCK
     ? mockResponse(MOCK_ERRORS)

@@ -172,4 +172,73 @@ class DeploymentGroupServiceImplTest {
 
         verify(deploymentGroupRepository).delete(customGroup);
     }
+
+    @Test
+    void listGroups_populatesDefaultGroupWithAllWorkerNodes() {
+        UUID defaultId = UUID.randomUUID();
+        DeploymentGroup defaultGroup = DeploymentGroup.builder()
+                .id(defaultId)
+                .name("Default")
+                .isDefault(true)
+                .build();
+
+        WorkerNode node1 = WorkerNode.builder().id(UUID.randomUUID()).name("worker-1").host("10.0.0.1").port(8085).status(WorkerNodeStatus.ONLINE).build();
+        WorkerNode node2 = WorkerNode.builder().id(UUID.randomUUID()).name("worker-2").host("10.0.0.2").port(8085).status(WorkerNodeStatus.OFFLINE).build();
+
+        when(deploymentGroupRepository.findAll()).thenReturn(List.of(defaultGroup));
+        when(workerNodeRepository.findAll()).thenReturn(List.of(node1, node2));
+
+        List<DeploymentGroupResponse> groups = deploymentGroupService.listGroups();
+
+        assertEquals(1, groups.size());
+        assertEquals(2, groups.get(0).getNodes().size());
+    }
+
+    @Test
+    void getGroupById_populatesDefaultGroupWithAllWorkerNodes() {
+        UUID defaultId = UUID.randomUUID();
+        DeploymentGroup defaultGroup = DeploymentGroup.builder()
+                .id(defaultId)
+                .name("Default")
+                .isDefault(true)
+                .build();
+
+        WorkerNode node1 = WorkerNode.builder().id(UUID.randomUUID()).name("worker-1").host("10.0.0.1").port(8085).status(WorkerNodeStatus.ONLINE).build();
+
+        when(deploymentGroupRepository.findById(defaultId)).thenReturn(Optional.of(defaultGroup));
+        when(workerNodeRepository.findAll()).thenReturn(List.of(node1));
+
+        DeploymentGroupResponse response = deploymentGroupService.getGroupById(defaultId);
+
+        assertEquals(1, response.getNodes().size());
+        assertEquals("worker-1", response.getNodes().get(0).getName());
+    }
+
+    @Test
+    void updateSettings_allowsUpdatingDefaultGroupSettings() {
+        UUID defaultId = UUID.randomUUID();
+        DeploymentGroup defaultGroup = DeploymentGroup.builder()
+                .id(defaultId)
+                .name("Default")
+                .isDefault(true)
+                .selectionStrategy("WEIGHTED_LOAD")
+                .build();
+
+        UpdateDeploymentGroupSettingsRequest request = UpdateDeploymentGroupSettingsRequest.builder()
+                .selectionStrategy("ROUND_ROBIN")
+                .maxCpuPercent(80.0)
+                .minFreeMemoryPercent(20.0)
+                .build();
+
+        when(deploymentGroupRepository.findById(defaultId)).thenReturn(Optional.of(defaultGroup));
+        when(deploymentGroupRepository.save(any(DeploymentGroup.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(workerNodeRepository.findAll()).thenReturn(List.of());
+
+        DeploymentGroupResponse response = deploymentGroupService.updateSettings(defaultId, request);
+
+        assertEquals("ROUND_ROBIN", response.getSelectionStrategy());
+        assertEquals(80.0, response.getMaxCpuPercent());
+        assertEquals(20.0, response.getMinFreeMemoryPercent());
+        verify(deploymentGroupRepository).save(defaultGroup);
+    }
 }

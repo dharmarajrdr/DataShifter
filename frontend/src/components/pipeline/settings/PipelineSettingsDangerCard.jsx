@@ -15,7 +15,25 @@ export const PipelineSettingsDangerCard = ({ pipelineId, settings }) => {
   const notification = useNotification();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [cloning, setCloning] = useState(false);
   const isRunning = settings.status === 'RUNNING';
+
+  const handleClone = async () => {
+    if (cloning) return;
+    setCloning(true);
+    try {
+      const res = await pipelineApi.clone(pipelineId);
+      const cloned = res?.data;
+      notification.success(`Pipeline cloned as "${cloned?.name || settings.name + ' (Copy)'}"`);
+      if (cloned?.id) {
+        navigate(`/pipelines/${cloned.id}/monitor`);
+      }
+    } catch (e) {
+      notification.error('Failed to clone pipeline: ' + (e?.response?.data?.message || e.message));
+    } finally {
+      setCloning(false);
+    }
+  };
 
   const confirmDeletePipeline = async () => {
     if (!canDeletePipeline || isRunning || deleting) return;
@@ -33,7 +51,18 @@ export const PipelineSettingsDangerCard = ({ pipelineId, settings }) => {
   };
 
   return (
-    <div className="bg-white border border-rose-200 rounded-xl p-6 shadow-xs mb-6">
+    <>
+      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs mb-6">
+        <h3 className="text-sm font-semibold text-slate-900">Clone pipeline</h3>
+        <p className="text-xs text-slate-500 mt-1 mb-4">
+          Create a complete copy of this pipeline, including its table mappings, column mappings, and transformations.
+        </p>
+        <Button variant="secondary" disabled={cloning} onClick={handleClone}>
+          {cloning ? 'Cloning...' : 'Clone Pipeline'}
+        </Button>
+      </div>
+
+      <div className="bg-white border border-rose-200 rounded-xl p-6 shadow-xs mb-6">
       <SectionTitle title="Danger zone" subtitle="Irreversible and destructive actions for this pipeline." />
       <div style={{ ...FRBC, padding: `${SPACING.sm} ${SPACING.md}`, background: COLORS.status.errorLight, border: `1px solid ${COLORS.status.error}`, borderRadius: BORDER_RADIUS.md }}>
         <div>
@@ -79,6 +108,7 @@ export const PipelineSettingsDangerCard = ({ pipelineId, settings }) => {
         ]}
       />
     </div>
+    </>
   );
 };
 

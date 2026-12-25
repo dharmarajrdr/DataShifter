@@ -119,7 +119,7 @@ export const TRANSFORM = {
 };
 
 export const ERRORS = {
-  title: 'Error logs',
+  title: 'Error Logs',
   totalErrors: 'Total errors',
   skipped: 'Skipped (ignored)',
   pipelineStopped: 'Pipeline stopped',

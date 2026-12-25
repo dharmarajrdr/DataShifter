@@ -1,6 +1,5 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import { ShoppingBag, Upload } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 export const LibraryHeader = ({
   activeTab = 'adapters',
@@ -34,7 +33,7 @@ export const LibraryHeader = ({
             id="library-marketplace-link-btn"
             type="button"
             onClick={() => navigate('/marketplace')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg shadow-subtle transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg shadow-subtle transition-colors"
           >
             <ShoppingBag id="library-marketplace-icon" className="w-4 h-4 text-brand" />
             <span>Marketplace</span>
@@ -44,7 +43,7 @@ export const LibraryHeader = ({
               id="library-primary-upload-btn"
               type="button"
               onClick={onUploadClick}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-brand hover:bg-brand-hover rounded-lg shadow-subtle transition-colors"
+              className="btn-create"
             >
               <Upload id="library-upload-icon" className="w-4 h-4" />
               <span id="library-upload-btn-label">

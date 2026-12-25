@@ -1,8 +1,8 @@
-import React from 'react';
-import { Button, StatusBadge } from '../../common';
-import { FRSC } from '../../../constants/layouts';
 import { SPACING } from '../../../constants/design';
+import { FRSC } from '../../../constants/layouts';
 import { MAPPING as LIT } from '../../../constants/literals';
+import { Button, StatusBadge } from '../../common';
+import { LifecycleStateFactory } from '../../../state/lifecycle';
 
 /**
  * Header action buttons for Column Mapping Board (<= 100 lines).
@@ -18,7 +18,9 @@ export const MappingHeaderActions = ({
   onAutoMap,
   onCancel,
   onSave,
-}) => (
+}) => {
+  
+  return LifecycleStateFactory.getState(status).canEdit() && 
   <div id="mapping-header-actions" style={{ ...FRSC, gap: SPACING.sm }}>
     {status === 'VALIDATED' && !hasChanges ? (
       <StatusBadge status="VALIDATED" />
@@ -66,6 +68,6 @@ export const MappingHeaderActions = ({
       {saving ? 'Saving...' : hasChanges ? 'Save *' : LIT.saveMapping}
     </Button>
   </div>
-);
+};
 
 export default MappingHeaderActions;

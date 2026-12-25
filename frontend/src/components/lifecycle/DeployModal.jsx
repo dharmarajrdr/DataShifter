@@ -102,7 +102,14 @@ export const DeployModal = ({
               ) : groups.length === 0 ? (
                 <option value="">No deployment groups available</option>
               ) : (
-                groups.map((g) => (
+                [...groups]
+                  .sort((a, b) => {
+                    const aDef = Boolean(a.isDefault || a.default || a.name?.toLowerCase() === 'default');
+                    const bDef = Boolean(b.isDefault || b.default || b.name?.toLowerCase() === 'default');
+                    if (aDef !== bDef) return aDef ? -1 : 1;
+                    return (a.name || '').localeCompare(b.name || '');
+                  })
+                  .map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name}
                   </option>

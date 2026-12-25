@@ -7,4 +7,6 @@ import java.util.UUID;
 
 public interface NodeSchedulerService {
     Optional<WorkerNode> selectBestNode(UUID deploymentGroupId);
+
+    Optional<WorkerNode> selectBestNode(UUID deploymentGroupId, String strategy);
 }

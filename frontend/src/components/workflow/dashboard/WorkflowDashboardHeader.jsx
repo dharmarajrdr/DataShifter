@@ -31,7 +31,7 @@ export const WorkflowDashboardHeader = ({
         {canCreateWorkflow && (
           <Button
             id={`${id}-create-btn`}
-            className="ds-workflow-create-btn text-xs font-semibold px-3.5 py-1.5"
+            className="ds-workflow-create-btn btn-create text-xs font-semibold px-3.5 py-1.5"
             variant="primary"
             onClick={onNewWorkflowClick}
           >

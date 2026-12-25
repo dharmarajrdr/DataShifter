@@ -84,6 +84,7 @@ describe('DeploymentGroupsPage', () => {
       status: 'ONLINE',
     });
     deploymentGroupApi.deleteDeploymentGroup.mockResolvedValue(null);
+    deploymentGroupApi.updateDeploymentGroupSettings.mockResolvedValue({});
 
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -200,6 +201,13 @@ describe('DeploymentGroupsPage', () => {
     await renderPage();
 
     expect(container.querySelector('button[aria-label="Delete Default"]')).toBeNull();
+    const settingsCustomBtn = container.querySelector('button[aria-label="Settings Analytics"]');
+    expect(settingsCustomBtn).not.toBeNull();
+
+    await act(async () => {
+      settingsCustomBtn.click();
+    });
+
     const deleteCustomBtn = container.querySelector('button[aria-label="Delete Analytics"]');
     expect(deleteCustomBtn).not.toBeNull();
 
@@ -207,6 +215,63 @@ describe('DeploymentGroupsPage', () => {
       deleteCustomBtn.click();
     });
 
+    const confirmDeleteBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent.trim() === 'Delete'
+    );
+    expect(confirmDeleteBtn).not.toBeUndefined();
+
+    await act(async () => {
+      confirmDeleteBtn.click();
+    });
+
     expect(deploymentGroupApi.deleteDeploymentGroup).toHaveBeenCalledWith('grp-custom');
+  });
+
+  test('opens settings drawer, updates strategy and threshold, and saves settings', async () => {
+    await renderPage();
+
+    const settingsBtn = container.querySelector('button[aria-label="Settings Default"]');
+    expect(settingsBtn).not.toBeNull();
+
+    await act(async () => {
+      settingsBtn.click();
+    });
+
+    const drawer = container.querySelector('[data-testid="deployment-group-settings-drawer"]');
+    expect(drawer).not.toBeNull();
+
+    const strategySelect = drawer.querySelector('#node-selection-strategy');
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(
+        window.HTMLSelectElement.prototype,
+        'value'
+      ).set;
+      setter.call(strategySelect, 'LEAST_CPU');
+      strategySelect.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    const cpuToggle = drawer.querySelector('button[aria-label="Toggle Max CPU Usage threshold"]');
+    await act(async () => {
+      cpuToggle.click();
+    });
+
+    const cpuSlider = drawer.querySelector('#max-cpu-slider');
+    expect(cpuSlider).not.toBeNull();
+    await act(async () => {
+      setInputValue(cpuSlider, '75');
+    });
+
+    const saveBtn = Array.from(drawer.querySelectorAll('button')).find((b) =>
+      b.textContent.includes('Save Settings')
+    );
+    await act(async () => {
+      saveBtn.click();
+    });
+
+    expect(deploymentGroupApi.updateDeploymentGroupSettings).toHaveBeenCalledWith('grp-default', {
+      selectionStrategy: 'LEAST_CPU',
+      maxCpuPercent: 75,
+      minFreeMemoryPercent: null,
+    });
   });
 });

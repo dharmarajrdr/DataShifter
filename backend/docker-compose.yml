@@ -174,7 +174,7 @@ services:
       args:
         SERVICE_NAME: execution-engine
     ports:
-      - "8084:8084"
+      - "8084"
     depends_on:
       postgres:
         condition: service_healthy

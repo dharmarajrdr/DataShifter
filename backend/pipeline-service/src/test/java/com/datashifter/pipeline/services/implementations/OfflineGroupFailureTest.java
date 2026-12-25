@@ -17,6 +17,7 @@ import com.datashifter.pipeline.models.WorkerNode;
 import com.datashifter.pipeline.models.WorkerNodeStatus;
 import com.datashifter.pipeline.repositories.DeploymentGroupRepository;
 import com.datashifter.pipeline.repositories.PipelineRepository;
+import com.datashifter.pipeline.repositories.WorkerNodeRepository;
 import com.datashifter.pipeline.services.interfaces.WorkflowService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
@@ -56,6 +57,7 @@ class OfflineGroupFailureTest {
     @Mock private EngineLivenessService engineLivenessService;
     @Mock private PipelineAdapterValidator pipelineAdapterValidator;
     @Mock private DeploymentGroupRepository deploymentGroupRepository;
+    @Mock private WorkerNodeRepository workerNodeRepository;
     @Mock private CommonErrorLogRepository errorLogRepository;
 
     private PipelineActionHelper helper;
@@ -67,7 +69,7 @@ class OfflineGroupFailureTest {
                 pipelineMapper, repository, entityManager, kafkaTemplate, redisTemplate,
                 limitChecker, mappingService, objectMapper, workflowNodeRepository,
                 workflowService, engineLivenessService, pipelineAdapterValidator,
-                deploymentGroupRepository, errorLogRepository
+                deploymentGroupRepository, workerNodeRepository, errorLogRepository
         );
         userContextMock = mockStatic(UserContext.class);
         userContextMock.when(() -> UserContext.assertPermission(Permissions.PIPELINE_RUN)).thenAnswer(inv -> null);

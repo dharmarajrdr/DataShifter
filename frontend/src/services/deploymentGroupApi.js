@@ -10,6 +10,9 @@ export const createDeploymentGroup = async (payload) =>
 export const updateDeploymentGroup = async (id, payload) =>
   unwrap(await apiClient.put(`/deployment-groups/${encodeURIComponent(id)}`, payload));
 
+export const updateDeploymentGroupSettings = async (id, payload) =>
+  unwrap(await apiClient.put(`/deployment-groups/${encodeURIComponent(id)}/settings`, payload));
+
 export const deleteDeploymentGroup = async (id) =>
   unwrap(await apiClient.delete(`/deployment-groups/${encodeURIComponent(id)}`));
 
@@ -25,6 +28,7 @@ export default {
   getDeploymentGroups,
   createDeploymentGroup,
   updateDeploymentGroup,
+  updateDeploymentGroupSettings,
   deleteDeploymentGroup,
   getWorkerNodes,
   registerWorkerNode,

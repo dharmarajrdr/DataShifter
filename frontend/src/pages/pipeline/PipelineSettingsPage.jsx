@@ -1,4 +1,3 @@
-import React from 'react';
 import PipelineSettingsOriginal from '../PipelineSettings';
 
 /**
@@ -9,10 +8,11 @@ import PipelineSettingsOriginal from '../PipelineSettings';
 export const PipelineSettingsPage = (props) => (
   <div
     id="pipeline-settings-page"
-    className="pipeline-settings-viewport w-full h-[calc(100vh-50px)] max-h-[calc(100vh-50px)] flex flex-col"
+    className="pipeline-settings-viewport w-full flex flex-col"
     style={{
-      height: 'calc(100vh - 50px)',
-      maxHeight: 'calc(100vh - 50px)',
+      overflow: 'hidden',
+      height: 'calc(100vh - 100px)',
+      maxHeight: 'calc(100vh - 100px)',
     }}
   >
     <PipelineSettingsOriginal {...props} />

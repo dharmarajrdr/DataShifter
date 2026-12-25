@@ -1,13 +1,13 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { ApiGuard, BarLoader, SkeletonLoader } from '../../components/common';
+import { DeployModal, UndeployConfirmModal } from '../../components/lifecycle';
+import { MonitorCdcOperations, MonitorHeader, MonitorInflightPreview, MonitorMetricsGrid, MonitorSequentialTrack, MonitorTelemetryBar } from '../../components/monitor';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotification } from '../../contexts/NotificationContext';
 import { useEventSource } from '../../hooks/useEventSource';
-import { monitorApi, pipelineApi, cdcApi } from '../../services/api';
+import { cdcApi, monitorApi, pipelineApi } from '../../services/api';
 import { ForbiddenPage } from '../ErrorPage';
-import { ApiGuard, BarLoader, SkeletonLoader } from '../../components/common';
-import { MonitorHeader, MonitorTelemetryBar, MonitorMetricsGrid, MonitorCdcOperations, MonitorSequentialTrack, MonitorInflightPreview } from '../../components/monitor';
-import { DeployModal, UndeployConfirmModal } from '../../components/lifecycle';
 
 export const LiveMonitorPage = () => {
   const { pipelineId } = useParams();
@@ -98,9 +98,9 @@ export const LiveMonitorPage = () => {
 
   return (
     <ApiGuard error={error} loading={loading} loadingComponent={<div id="monitor-loading-box" className="p-6"><BarLoader /><div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"><SkeletonLoader variant="card" count={4} /></div></div>}>
-      <div id="live-monitor-page" className="flex flex-col min-h-[calc(100vh-64px)] bg-surface-50 font-sans">
+      <div id="live-monitor-page" className="flex flex-col min-h-[calc(100vh-100px)] bg-surface-50 font-sans">
         <MonitorHeader pipelineName={data.pipelineName} status={data.status} isCdc={isCdc} isLockedToWorkflow={Boolean(data.workflowId)} workflowId={data.workflowId} workflowName={data.workflowName} onAction={handleAction} onNavigate={(path) => navigate(path.startsWith('/') ? path : `/pipelines/${pipelineId}/${path}`)} canViewErrors={canViewErrors} canEditSettings={canEditSettings} canRun={canRun} canPause={canPause} canStop={canStop} canEdit={canEdit} actionLoading={actionLoading} exportLoading={exportLoading} errorCount={data.errorsSkipped || 0} />
-        <main id="monitor-main-content" className="flex-1 p-6 max-w-7xl mx-auto w-full flex flex-col gap-5">
+        <main id="monitor-main-content" className="flex-1 py-6 max-w-7xl mx-auto w-full flex flex-col gap-5">
           <MonitorTelemetryBar connected={connected} exhausted={exhausted} reconnectCount={reconnectCount} updateCount={updateCount} lagSeconds={data.lagSeconds} currentLsn={data.currentLsn} onRefresh={() => fetchData(false)} onRetry={retry} isCdc={isCdc} status={data.status} isRunning={isRunning} />
           <MonitorMetricsGrid data={data} cdcCheckpoint={cdcCheckpoint} isCdc={isCdc} />
           {isCdc ? <MonitorCdcOperations insertCount={data.insertCount} updateCount={data.updateCount} deleteCount={data.deleteCount} filteredCount={data.filteredCount} /> : <MonitorSequentialTrack overallProgress={data.overallProgress} tables={data.tables || []} rowsProcessed={data.rowsProcessed || 0} totalRows={data.totalRows || 0} />}

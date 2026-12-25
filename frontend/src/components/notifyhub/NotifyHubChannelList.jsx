@@ -1,5 +1,4 @@
-import React from 'react';
-import { Card, Button } from '../common';
+import { Button, Card } from '../common';
 import { CHANNEL_TYPES, parseChannelConfig } from './channelConfigConstants';
 
 export const NotifyHubChannelList = ({ channels = [], onEdit, onDelete, onNewChannel }) => {
@@ -8,7 +7,8 @@ export const NotifyHubChannelList = ({ channels = [], onEdit, onDelete, onNewCha
       <Card id="channels-empty-card" variant="outlined" className="p-12 text-center text-slate-500 bg-white border border-slate-200 rounded-xl">
         <p className="font-semibold text-slate-700">No notification channels configured</p>
         <p className="text-xs mt-1 text-slate-500">Connect Slack, Email, Microsoft Teams, Zoho Cliq, or Webhook endpoints.</p>
-        <Button variant="primary" className="mt-4" onClick={onNewChannel}>+ Add Channel</Button>
+        <Button variant="primary" className="btn-create mt-4" onClick={onNewChannel}>
+          Add Channel</Button>
       </Card>
     );
   }

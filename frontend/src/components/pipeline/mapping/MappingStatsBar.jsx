@@ -1,6 +1,5 @@
-import React from 'react';
 import { FONT, SPACING } from '../../../constants/design';
-import { FRSC } from '../../../constants/layouts';
+import { FRBC } from '../../../constants/layouts';
 
 /**
  * Top statistics and status strip for Column Mapping board (<= 100 lines).
@@ -16,11 +15,9 @@ export const MappingStatsBar = ({
   <div
     id="mapping-stats-bar"
     style={{
-      ...FRSC,
+      ...FRBC,
       gap: SPACING.sm,
-      marginBottom: SPACING.xs,
-      padding: `${SPACING.xs} ${SPACING.md}`,
-      background: '#F7F7F5',
+      padding: `${SPACING.xs}`,
       borderRadius: '8px',
       fontSize: FONT.size.xs,
     }}

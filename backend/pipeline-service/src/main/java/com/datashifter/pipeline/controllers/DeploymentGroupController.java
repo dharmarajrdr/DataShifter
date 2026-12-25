@@ -41,6 +41,13 @@ public class DeploymentGroupController {
         return ApiResponse.success(deploymentGroupService.updateGroup(id, request), "Deployment group updated");
     }
 
+    @PutMapping("/{id}/settings")
+    public ApiResponse<DeploymentGroupResponse> updateSettings(
+            @PathVariable UUID id,
+            @RequestBody UpdateDeploymentGroupSettingsRequest request) {
+        return ApiResponse.success(deploymentGroupService.updateSettings(id, request), "Deployment group settings updated");
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteGroup(@PathVariable UUID id) {

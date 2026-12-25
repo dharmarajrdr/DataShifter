@@ -1,4 +1,3 @@
-import React from 'react';
 import { Button } from '../common';
 
 export const NotifyHubHeader = ({
@@ -13,9 +12,9 @@ export const NotifyHubHeader = ({
   listenerCount = 0,
 }) => {
   const getPrimaryAction = () => {
-    if (activeTab === 'channels') return { label: '+ Add Channel', onClick: onNewChannel };
-    if (activeTab === 'templates') return { label: '+ Create Template', onClick: onNewTemplate };
-    return { label: '+ Add Event Listener', onClick: onNewListener };
+    if (activeTab === 'channels') return { label: 'Add Channel', onClick: onNewChannel };
+    if (activeTab === 'templates') return { label: 'Create Template', onClick: onNewTemplate };
+    return { label: 'Add Event Listener', onClick: onNewListener };
   };
 
   const primary = getPrimaryAction();
@@ -40,7 +39,8 @@ export const NotifyHubHeader = ({
         <Button id={`${id}-btn-test`} variant="secondary" size="md" onClick={onSendTestAlert}>
           Send Test Alert
         </Button>
-        <Button id={`${id}-btn-primary`} variant="primary" size="md" onClick={primary.onClick}>
+        <Button id={`${id}-btn-primary`} className="btn-create" variant="primary" size="md" onClick={primary.onClick}>
+          <i className="fa-solid fa-plus mr-1.5" />
           {primary.label}
         </Button>
       </div>

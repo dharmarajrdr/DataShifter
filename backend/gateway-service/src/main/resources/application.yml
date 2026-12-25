@@ -32,7 +32,7 @@ spring:
         - id: pipeline-service
           uri: http://pipeline-service:8082
           predicates:
-            - Path=/api/v1/pipelines/**,/api/v1/namespaces/**,/api/v1/workflows/**
+            - Path=/api/v1/pipelines/**,/api/v1/namespaces/**,/api/v1/workflows/**,/api/v1/deployment-groups/**,/api/v1/worker-nodes/**
 
         - id: auth-service
           uri: http://auth-service:8086

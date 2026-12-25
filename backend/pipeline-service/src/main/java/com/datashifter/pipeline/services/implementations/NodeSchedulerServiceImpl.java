@@ -5,13 +5,16 @@ import com.datashifter.pipeline.models.WorkerNode;
 import com.datashifter.pipeline.models.WorkerNodeStatus;
 import com.datashifter.pipeline.repositories.DeploymentGroupRepository;
 import com.datashifter.pipeline.repositories.WorkerNodeRepository;
+import com.datashifter.pipeline.scheduler.strategy.NodeSelectionStrategy;
+import com.datashifter.pipeline.scheduler.strategy.NodeSelectionStrategyFactory;
 import com.datashifter.pipeline.services.interfaces.NodeSchedulerService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
-import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,10 +25,20 @@ public class NodeSchedulerServiceImpl implements NodeSchedulerService {
     private final DeploymentGroupRepository deploymentGroupRepository;
     private final WorkerNodeRepository workerNodeRepository;
 
+    @Autowired(required = false)
+    private NodeSelectionStrategyFactory strategyFactory;
+
     @Override
     @Transactional(readOnly = true)
     public Optional<WorkerNode> selectBestNode(UUID deploymentGroupId) {
+        return selectBestNode(deploymentGroupId, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<WorkerNode> selectBestNode(UUID deploymentGroupId, String strategy) {
         Collection<WorkerNode> candidates;
+        DeploymentGroup group = null;
 
         if (deploymentGroupId == null) {
             candidates = workerNodeRepository.findAll();
@@ -34,7 +47,7 @@ public class NodeSchedulerServiceImpl implements NodeSchedulerService {
             if (groupOpt.isEmpty()) {
                 return Optional.empty();
             }
-            DeploymentGroup group = groupOpt.get();
+            group = groupOpt.get();
             if (group.isDefault() && (group.getNodes() == null || group.getNodes().isEmpty())) {
                 candidates = workerNodeRepository.findAll();
             } else {
@@ -46,29 +59,46 @@ public class NodeSchedulerServiceImpl implements NodeSchedulerService {
             return Optional.empty();
         }
 
-        return candidates.stream()
+        final Double maxCpuPercent = group != null ? group.getMaxCpuPercent() : null;
+        final Double minFreeMemoryPercent = group != null ? group.getMinFreeMemoryPercent() : null;
+
+        List<WorkerNode> eligibleNodes = candidates.stream()
                 .filter(node -> node.getStatus() == WorkerNodeStatus.ONLINE)
-                .max(Comparator
-                        .comparingDouble(this::computeScore)
-                        .thenComparing(Comparator.comparingInt(this::getActivePipelines).reversed()));
+                .filter(node -> isWithinCpuThreshold(node, maxCpuPercent))
+                .filter(node -> isWithinMemoryThreshold(node, minFreeMemoryPercent))
+                .toList();
+
+        String effectiveStrategy = (strategy != null && !strategy.isBlank())
+                ? strategy
+                : (group != null && group.getSelectionStrategy() != null
+                        ? group.getSelectionStrategy()
+                        : NodeSelectionStrategyFactory.WEIGHTED_LOAD);
+
+        NodeSelectionStrategyFactory factory = strategyFactory != null
+                ? strategyFactory
+                : new NodeSelectionStrategyFactory();
+        NodeSelectionStrategy selectionStrategy = factory.getStrategy(effectiveStrategy);
+        return selectionStrategy.selectNode(eligibleNodes);
     }
 
-    private double computeScore(WorkerNode node) {
-        double freeMemoryRatio = 0.0;
-        if (node.getTotalMemoryMb() != null && node.getTotalMemoryMb() > 0 && node.getFreeMemoryMb() != null) {
-            freeMemoryRatio = Math.min(1.0, Math.max(0.0, (double) node.getFreeMemoryMb() / node.getTotalMemoryMb()));
+    private boolean isWithinCpuThreshold(WorkerNode node, Double maxCpuPercent) {
+        if (maxCpuPercent == null) {
+            return true;
         }
-
-        double cpuRatio = 0.0;
-        if (node.getCpuUsage() != null) {
-            double rawCpu = node.getCpuUsage() > 1.0 ? node.getCpuUsage() / 100.0 : node.getCpuUsage();
-            cpuRatio = Math.min(1.0, Math.max(0.0, rawCpu));
+        if (node.getCpuUsage() == null) {
+            return true;
         }
-
-        return freeMemoryRatio * 0.6 + (1.0 - cpuRatio) * 0.4;
+        return node.getCpuUsage() <= maxCpuPercent;
     }
 
-    private int getActivePipelines(WorkerNode node) {
-        return node.getActivePipelines() != null ? node.getActivePipelines() : 0;
+    private boolean isWithinMemoryThreshold(WorkerNode node, Double minFreeMemoryPercent) {
+        if (minFreeMemoryPercent == null) {
+            return true;
+        }
+        if (node.getTotalMemoryMb() == null || node.getTotalMemoryMb() <= 0 || node.getFreeMemoryMb() == null) {
+            return false;
+        }
+        double freeMemoryPercent = (node.getFreeMemoryMb() * 100.0) / node.getTotalMemoryMb();
+        return freeMemoryPercent >= minFreeMemoryPercent;
     }
 }

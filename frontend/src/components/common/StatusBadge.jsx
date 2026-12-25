@@ -8,6 +8,7 @@ const STATUS_MAP = {
   DRAFT: { bg: COLORS.background.tertiary, color: COLORS.text.secondary, label: 'Draft' },
   NOT_VALIDATED: { bg: COLORS.background.tertiary, color: COLORS.text.secondary, label: 'Not Validated' },
   VALIDATED: { bg: COLORS.status.infoLight, color: COLORS.status.infoText, label: 'Validated' },
+  DEPLOYED: { bg: COLORS.status.debugLight, color: COLORS.status.debugText, label: 'Deployed' },
   INVALID: { bg: COLORS.status.errorLight, color: COLORS.status.errorText, label: 'Invalid' },
   CREATED: { bg: COLORS.background.tertiary, color: COLORS.text.secondary, label: 'Created' },
   CONNECTED: { bg: COLORS.status.successLight, color: COLORS.status.successText },
@@ -23,6 +24,7 @@ const STATUS_MAP = {
 
 const StatusBadge = ({ id, className = '', style = {}, status, label }) => {
   const scheme = STATUS_MAP[status?.toUpperCase()] || STATUS_MAP.DRAFT;
+  const content = (label || scheme.label || status)?.toUpperCase();
   return (
     <span
       id={id}
@@ -43,7 +45,7 @@ const StatusBadge = ({ id, className = '', style = {}, status, label }) => {
         ...style,
       }}
     >
-      {label || scheme.label || status}
+      {content}
     </span>
   );
 };

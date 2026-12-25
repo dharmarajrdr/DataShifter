@@ -66,7 +66,7 @@ export const UdfLibraryPage = () => {
                   <i className="fa-solid fa-plug text-3xl text-slate-300 mb-3 block" />
                   <p className="text-base font-bold text-slate-800 mb-1">No adapters installed</p>
                   <p className="text-xs text-slate-500 mb-4">Install a connector adapter JAR or browse the marketplace to get started.</p>
-                  {canCreateAdapters && <Button variant="primary" onClick={() => setShowUpload(true)}>Upload Adapter</Button>}
+                  {canCreateAdapters && <Button variant="primary" className="btn-create" onClick={() => setShowUpload(true)}>Upload Adapter</Button>}
                 </div>
               </div>
             ) : (
@@ -86,7 +86,7 @@ export const UdfLibraryPage = () => {
                   <i className="fa-solid fa-code text-3xl text-slate-300 mb-3 block" />
                   <p className="text-base font-bold text-slate-800 mb-1">No UDFs uploaded</p>
                   <p className="text-xs text-slate-500 mb-4">Upload a custom Java UDF JAR to transform records in your pipelines.</p>
-                  {canCreateUdfs && <Button variant="primary" onClick={() => setShowUpload(true)}>Upload UDF</Button>}
+                  {canCreateUdfs && <Button variant="primary" className="btn-create" onClick={() => setShowUpload(true)}>Upload UDF</Button>}
                 </div>
               </div>
             ) : (

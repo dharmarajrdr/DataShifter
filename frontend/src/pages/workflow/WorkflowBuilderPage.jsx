@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { BarLoader, SkeletonLoader } from '../../components/common';
 import ApiGuard from '../../components/common/ApiGuard';
@@ -8,6 +8,8 @@ import WorkflowInspectorPanel from '../../components/workflow/WorkflowInspectorP
 import { useWorkflowGraph } from '../../components/workflow/useWorkflowGraph';
 import { useNotify } from '../../contexts/NotificationContext';
 import { connectionApi, namespaceApi, workflowApi } from '../../services/api';
+import { LifecycleStateFactory } from '../../state/lifecycle';
+import { ForbiddenPage } from '../ErrorPage';
 
 const WorkflowBuilderPage = () => {
   const { workflowId } = useParams();
@@ -71,14 +73,17 @@ const WorkflowBuilderPage = () => {
       };
       const res = isEditMode ? await workflowApi.update(workflowId, payload) : await workflowApi.create(payload);
       notify.success(isEditMode ? 'Workflow saved successfully' : 'Workflow created successfully');
-      navigate(`/workflows/${res?.id || workflowId || ''}/monitor`);
+      const targetId = res?.data?.id || res?.id || workflowId;
+      navigate(targetId ? `/workflows/${targetId}/monitor` : '/workflows');
     } catch (err) { notify.error(err.message || 'Failed to save workflow'); } finally { setSaving(false); }
   };
 
   if (error) return <ApiGuard error={error} loading={false} onRetry={loadData} />;
   if (loading) return <div id="workflow-builder-loading" className="p-6"><BarLoader /><div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"><SkeletonLoader variant="card" count={4} /></div></div>;
+  
+  const canEdit = LifecycleStateFactory.getState(workflowMeta?.status).canEdit();
 
-  return (
+  return canEdit ? (
     <div id="workflow-builder-page" className="flex flex-col h-screen -m-6 md:-m-8 bg-white overflow-hidden">
       <WorkflowBuilderHeader isEditMode={isEditMode} workflowId={workflowId} workflowMeta={workflowMeta}
         onChangeName={(val) => setWorkflowMeta((prev) => ({ ...prev, name: val }))} singleChainReady={graph.topologyInfo.singleChainReady}
@@ -100,7 +105,7 @@ const WorkflowBuilderPage = () => {
           onCloseInspector={() => { setSelectedCanvasItem({ type: 'trigger' }); setInspectorState({ mode: 'workflow_meta' }); }} onNavigatePipeline={(pid) => navigate(`/pipelines/${pid}/mapping`)} />
       </div>
     </div>
-  );
+  ) : <ForbiddenPage message="You can't edit this workflow in its current state." />;
 };
 
 export default WorkflowBuilderPage;

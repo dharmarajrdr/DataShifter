@@ -1,4 +1,3 @@
-import React from 'react';
 import { Button } from '../../common';
 
 export const PipelineDashboardHeader = ({
@@ -35,7 +34,7 @@ export const PipelineDashboardHeader = ({
       >
         <Button
           id={`${id}-import-btn`}
-          className="ds-pipeline-import-btn text-xs font-semibold px-3 py-1.5"
+          className="ds-pipeline-import-btn text-s font-semibold px-3 py-1.5"
           variant="secondary"
           onClick={onImportClick}
           disabled={!canCreatePipeline || quotaReached}
@@ -55,7 +54,7 @@ export const PipelineDashboardHeader = ({
         </Button>
         <Button
           id={`${id}-create-btn`}
-          className="ds-pipeline-create-btn text-xs font-semibold px-3.5 py-1.5"
+          className="ds-pipeline-create-btn btn-create text-xs font-semibold px-3.5 py-1.5"
           variant="primary"
           onClick={onNewPipelineClick}
           disabled={!canCreatePipeline || quotaReached}

@@ -1,6 +1,6 @@
-import React from 'react';
 import { Activity } from 'lucide-react';
-import { useLocation, Link } from 'react-router-dom';
+import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
 
 /**
  * Minimal Header bar with navicon sidebar toggle, breadcrumbs, and page actions.
@@ -30,7 +30,7 @@ export const Header = ({
   return (
     <header
       id={id}
-      className={`sticky top-0 z-30 h-[50px] bg-white/95 backdrop-blur-sm border-b border-surface-200 px-4 flex items-center justify-between shrink-0 select-none shadow-xs transition-shadow ${className}`}
+      className={`sticky top-0 z-30 h-[53px] bg-white/95 backdrop-blur-sm border-b border-surface-200 px-4 flex items-center justify-between shrink-0 select-none shadow-xs transition-shadow ${className}`}
     >
       <div className="flex items-center gap-2.5">
         {onToggleSidebar && (

@@ -48,22 +48,22 @@ export const ConnectNodeModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 !mt-0 z-50 flex items-center justify-center bg-black/50 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="connect-node-modal-title"
       data-testid="connect-node-modal"
     >
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
         <div className="mb-4 flex items-center justify-between">
-          <h2 id="connect-node-modal-title" className="text-lg font-semibold text-slate-900 dark:text-white">
+          <h2 id="connect-node-modal-title" className="text-lg font-semibold text-slate-900">
             Connect Worker Node
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
           >
             <X className="h-5 w-5" />
           </button>
@@ -71,13 +71,13 @@ export const ConnectNodeModal = ({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {validationError && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               {validationError}
             </div>
           )}
 
           <div>
-            <label htmlFor="node-name-input" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+            <label htmlFor="node-name-input" className="mb-1 block text-sm font-medium text-slate-700">
               Node Name
             </label>
             <input
@@ -86,13 +86,13 @@ export const ConnectNodeModal = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. worker-eu-1"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
             />
           </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2">
-              <label htmlFor="node-host-input" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+              <label htmlFor="node-host-input" className="mb-1 block text-sm font-medium text-slate-700">
                 IP / Host
               </label>
               <input
@@ -101,11 +101,11 @@ export const ConnectNodeModal = ({
                 value={host}
                 onChange={(e) => setHost(e.target.value)}
                 placeholder="10.0.1.25"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
               />
             </div>
             <div>
-              <label htmlFor="node-port-input" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+              <label htmlFor="node-port-input" className="mb-1 block text-sm font-medium text-slate-700">
                 Port
               </label>
               <input
@@ -114,13 +114,13 @@ export const ConnectNodeModal = ({
                 value={port}
                 onChange={(e) => setPort(e.target.value)}
                 placeholder="8081"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="node-token-input" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+            <label htmlFor="node-token-input" className="mb-1 block text-sm font-medium text-slate-700">
               Auth Token
             </label>
             <input
@@ -129,7 +129,7 @@ export const ConnectNodeModal = ({
               value={authToken}
               onChange={(e) => setAuthToken(e.target.value)}
               placeholder="Optional worker auth token"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
             />
           </div>
 
@@ -137,14 +137,14 @@ export const ConnectNodeModal = ({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-50"
             >
               {submitting ? 'Connecting...' : 'Connect Node'}
             </button>

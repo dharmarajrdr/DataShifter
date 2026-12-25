@@ -145,4 +145,86 @@ class NodeSchedulerServiceTest {
         assertThat(selected).isPresent();
         assertThat(selected.get().getName()).isEqualTo("fallback-online");
     }
+
+    @Test
+    void selectBestNode_excludesNodesExceedingMaxCpuPercent() {
+        UUID groupId = UUID.randomUUID();
+
+        WorkerNode highCpuNode = WorkerNode.builder()
+                .id(UUID.randomUUID())
+                .name("high-cpu-node")
+                .status(WorkerNodeStatus.ONLINE)
+                .freeMemoryMb(14000L)
+                .totalMemoryMb(16000L)
+                .cpuUsage(85.0)
+                .activePipelines(0)
+                .build();
+
+        WorkerNode eligibleNode = WorkerNode.builder()
+                .id(UUID.randomUUID())
+                .name("eligible-node")
+                .status(WorkerNodeStatus.ONLINE)
+                .freeMemoryMb(8000L)
+                .totalMemoryMb(16000L)
+                .cpuUsage(60.0)
+                .activePipelines(1)
+                .build();
+
+        DeploymentGroup group = DeploymentGroup.builder()
+                .id(groupId)
+                .name("CPU-Capped-Group")
+                .isDefault(false)
+                .maxCpuPercent(75.0)
+                .nodes(Set.of(highCpuNode, eligibleNode))
+                .build();
+
+        when(deploymentGroupRepository.findById(groupId)).thenReturn(Optional.of(group));
+
+        Optional<WorkerNode> selected = nodeSchedulerService.selectBestNode(groupId);
+
+        assertThat(selected).isPresent();
+        assertThat(selected.get().getName()).isEqualTo("eligible-node");
+    }
+
+    @Test
+    void selectBestNode_excludesNodesBelowMinFreeMemoryPercent() {
+        UUID groupId = UUID.randomUUID();
+
+        // 10% free memory (1600 / 16000) -> below 25% threshold
+        WorkerNode lowMemoryNode = WorkerNode.builder()
+                .id(UUID.randomUUID())
+                .name("low-mem-node")
+                .status(WorkerNodeStatus.ONLINE)
+                .freeMemoryMb(1600L)
+                .totalMemoryMb(16000L)
+                .cpuUsage(10.0)
+                .activePipelines(0)
+                .build();
+
+        // 50% free memory (8000 / 16000) -> meets 25% threshold
+        WorkerNode eligibleNode = WorkerNode.builder()
+                .id(UUID.randomUUID())
+                .name("eligible-mem-node")
+                .status(WorkerNodeStatus.ONLINE)
+                .freeMemoryMb(8000L)
+                .totalMemoryMb(16000L)
+                .cpuUsage(40.0)
+                .activePipelines(2)
+                .build();
+
+        DeploymentGroup group = DeploymentGroup.builder()
+                .id(groupId)
+                .name("Mem-Floor-Group")
+                .isDefault(false)
+                .minFreeMemoryPercent(25.0)
+                .nodes(Set.of(lowMemoryNode, eligibleNode))
+                .build();
+
+        when(deploymentGroupRepository.findById(groupId)).thenReturn(Optional.of(group));
+
+        Optional<WorkerNode> selected = nodeSchedulerService.selectBestNode(groupId);
+
+        assertThat(selected).isPresent();
+        assertThat(selected.get().getName()).isEqualTo("eligible-mem-node");
+    }
 }

@@ -10,5 +10,6 @@ public interface DeploymentGroupService {
     DeploymentGroupResponse getGroupById(UUID id);
     DeploymentGroupResponse createGroup(CreateDeploymentGroupRequest request);
     DeploymentGroupResponse updateGroup(UUID id, UpdateDeploymentGroupRequest request);
+    DeploymentGroupResponse updateSettings(UUID id, UpdateDeploymentGroupSettingsRequest request);
     void deleteGroup(UUID id);
 }

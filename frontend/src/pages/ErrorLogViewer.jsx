@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiGuard, BarLoader, Button, Chip, ConfirmationModal, MetricCard, PageHeader, SkeletonLoader } from '../components/common';
+import ErrorDetailDrawer from '../components/monitor/ErrorDetailDrawer';
+import ErrorFilterEmptyState from '../components/monitor/ErrorFilterEmptyState';
+import ErrorLogEntry from '../components/monitor/ErrorLogEntry';
+import ErrorZeroState from '../components/monitor/ErrorZeroState';
 import { BORDER_RADIUS, COLORS, FONT, SPACING } from '../constants/design';
 import { FRBC, FRSC, FRWSC } from '../constants/layouts';
 import { ERRORS } from '../constants/literals';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { errorApi } from '../services/api';
+import { downloadFile, exportFormats } from '../utils/errorExportUtils';
 import { ForbiddenPage } from './ErrorPage';
-import ErrorLogEntry from '../components/monitor/ErrorLogEntry';
-import ErrorDetailDrawer from '../components/monitor/ErrorDetailDrawer';
-import ErrorZeroState from '../components/monitor/ErrorZeroState';
-import ErrorFilterEmptyState from '../components/monitor/ErrorFilterEmptyState';
-import { exportFormats, downloadFile } from '../utils/errorExportUtils';
 
 const ERROR_TYPE_COLORS = {
   TYPE_CAST_FAILED: 'error',
@@ -221,7 +221,7 @@ const ErrorLogViewer = () => {
       }
     >
       {data && (
-        <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 80px)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 100px)' }}>
           <PageHeader
             breadcrumbs={[
               { label: data.pipelineName, onClick: () => navigate(`/pipelines/${pipelineId}/monitor`) },
@@ -233,7 +233,7 @@ const ErrorLogViewer = () => {
                   {totalErrors} error{totalErrors !== 1 ? 's' : ''}
                 </span>
                 {totalErrors > 0 && (
-                  <Button variant="secondary" size="sm" onClick={() => setConfirmClear(true)}>Clear logs</Button>
+                  <Button variant="secondary" size="s" onClick={() => setConfirmClear(true)}>Clear Logs</Button>
                 )}
                 <ExportDropdown errors={filteredErrors} pipelineName={data.pipelineName} />
               </div>

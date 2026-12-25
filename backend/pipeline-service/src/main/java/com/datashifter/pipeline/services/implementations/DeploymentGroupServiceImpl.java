@@ -10,6 +10,7 @@ import com.datashifter.pipeline.services.interfaces.DeploymentGroupService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,9 @@ public class DeploymentGroupServiceImpl implements DeploymentGroupService {
     private final WorkerNodeRepository workerNodeRepository;
     private final DeploymentMapper deploymentMapper;
 
+    @Autowired(required = false)
+    private WorkerNodeServiceImpl workerNodeServiceImpl;
+
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void ensureDefaultGroup() {
@@ -51,8 +55,27 @@ public class DeploymentGroupServiceImpl implements DeploymentGroupService {
     @Transactional(readOnly = true)
     public List<DeploymentGroupResponse> listGroups() {
         return deploymentGroupRepository.findAll().stream()
-                .map(deploymentMapper::toDeploymentGroupResponse)
+                .map(this::toEnrichedResponse)
                 .toList();
+    }
+
+    private DeploymentGroupResponse toEnrichedResponse(DeploymentGroup group) {
+        DeploymentGroupResponse response = deploymentMapper.toDeploymentGroupResponse(group);
+        if (group.isDefault()) {
+            response.setNodes(workerNodeRepository.findAll().stream()
+                    .map(deploymentMapper::toWorkerNodeResponse)
+                    .toList());
+        }
+        return enrichGroupNodes(response);
+    }
+
+    private DeploymentGroupResponse enrichGroupNodes(DeploymentGroupResponse group) {
+        if (workerNodeServiceImpl != null && group.getNodes() != null) {
+            group.setNodes(group.getNodes().stream()
+                    .map(workerNodeServiceImpl::enrichFromRedisHeartbeat)
+                    .toList());
+        }
+        return group;
     }
 
     @Override
@@ -60,7 +83,7 @@ public class DeploymentGroupServiceImpl implements DeploymentGroupService {
     public DeploymentGroupResponse getGroupById(UUID id) {
         DeploymentGroup group = deploymentGroupRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Deployment group not found: " + id));
-        return deploymentMapper.toDeploymentGroupResponse(group);
+        return toEnrichedResponse(group);
     }
 
     @Override
@@ -117,6 +140,22 @@ public class DeploymentGroupServiceImpl implements DeploymentGroupService {
 
         DeploymentGroup saved = deploymentGroupRepository.save(group);
         return deploymentMapper.toDeploymentGroupResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public DeploymentGroupResponse updateSettings(UUID id, UpdateDeploymentGroupSettingsRequest request) {
+        DeploymentGroup group = deploymentGroupRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Deployment group not found: " + id));
+
+        if (request.getSelectionStrategy() != null && !request.getSelectionStrategy().isBlank()) {
+            group.setSelectionStrategy(request.getSelectionStrategy());
+        }
+        group.setMaxCpuPercent(request.getMaxCpuPercent());
+        group.setMinFreeMemoryPercent(request.getMinFreeMemoryPercent());
+
+        DeploymentGroup saved = deploymentGroupRepository.save(group);
+        return toEnrichedResponse(saved);
     }
 
     @Override

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ApiGuard, BarLoader, PageHeader, SkeletonLoader } from '../../components/common';
 import DragMappingBoard from '../../components/pipeline/DragMappingBoard';
@@ -9,7 +9,9 @@ import {
 } from '../../components/pipeline/mapping';
 import { isMappingValidForTarget } from '../../components/pipeline/mapping/mappingPayloadHelper';
 import useMappingState from '../../components/pipeline/mapping/useMappingState';
+import { FRBC } from '../../constants/layouts';
 import { useAuth } from '../../contexts/AuthContext';
+import { LifecycleStateFactory } from '../../state/lifecycle';
 import { ForbiddenPage } from '../ErrorPage';
 
 const Backdrop = ({ onClick }) => (
@@ -46,11 +48,13 @@ export const ColumnMappingPage = () => {
     <ApiGuard error={error} loading={loading} loadingComponent={<div><BarLoader /><div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"><SkeletonLoader variant="card" count={4} /></div></div>}>
       {data && (
         <div id="column-mapping-page">
-          <PageHeader
-            actions={<MappingHeaderActions status={data.status} hasChanges={hasChanges} canEdit={canEdit} validating={validating} saving={saving} validateDisabled={validateDisabled} onValidate={handleValidate} onAutoMap={handleAutoMap} onCancel={handleCancel} onSave={handleSave} />}
-          />
+          {LifecycleStateFactory.getState(data?.status).canEdit() && <PageHeader
+            actions={<div style={{ ...FRBC, width: '100%' }}>
+              <MappingStatsBar sourceTablesCount={sourceTables.length} targetTablesCount={targetTables.length} mappingsCount={mappings.length} unmappedReq={unmappedReq} totalFilters={totalFilters} hasChanges={hasChanges} />
+              <MappingHeaderActions status={data.status} hasChanges={hasChanges} canEdit={canEdit} validating={validating} saving={saving} validateDisabled={validateDisabled} onValidate={handleValidate} onAutoMap={handleAutoMap} onCancel={handleCancel} onSave={handleSave} />
+            </div>}
+          />}
           <MappingValidationErrors errors={valErrors} onDismiss={() => setValErrors([])} />
-          <MappingStatsBar sourceTablesCount={sourceTables.length} targetTablesCount={targetTables.length} mappingsCount={mappings.length} unmappedReq={unmappedReq} totalFilters={totalFilters} hasChanges={hasChanges} />
           {sourceTables.length > 0 && targetTables.length > 0 ? (
             <DragMappingBoard sourceTables={sourceTables} targetTables={targetTables} mappings={mappings} onMappingsChange={handleChange} onMappingClick={(m, idx) => setTransformTarget({ mapping: m, idx })} onAddSystemValue={(t, c, fn, args) => handleChange([...mappings, { source: null, target: `${t}.${c}`, color: 'purple', transforms: [{ fn, args: args || '' }], targetOnly: true }])} onAddUdf={(t, c, cfg, pCol) => handleChange([...mappings, { source: pCol ? `${sourceTables[0]?.tableName}.${pCol}` : null, target: `${t}.${c}`, color: 'purple', transforms: [{ fn: 'UDF', args: JSON.stringify(cfg) }], targetOnly: !pCol }])} />
           ) : (

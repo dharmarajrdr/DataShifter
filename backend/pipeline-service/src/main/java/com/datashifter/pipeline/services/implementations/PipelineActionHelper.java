@@ -1,5 +1,15 @@
 package com.datashifter.pipeline.services.implementations;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Component;
+
 import com.datashifter.common.dtos.PipelineDtos.PipelineAction;
 import com.datashifter.common.dtos.PipelineDtos.PipelineActionRequest;
 import com.datashifter.common.dtos.PipelineDtos.PipelineResponse;
@@ -21,19 +31,15 @@ import com.datashifter.pipeline.models.DeploymentGroup;
 import com.datashifter.pipeline.models.WorkerNodeStatus;
 import com.datashifter.pipeline.repositories.DeploymentGroupRepository;
 import com.datashifter.pipeline.repositories.PipelineRepository;
+import com.datashifter.pipeline.repositories.WorkerNodeRepository;
+import com.datashifter.pipeline.services.interfaces.NodeSchedulerService;
 import com.datashifter.pipeline.services.interfaces.WorkflowService;
 import com.datashifter.pipeline.statemachine.PipelineStateMachine;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.stereotype.Component;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -53,7 +59,11 @@ public class PipelineActionHelper {
     private final EngineLivenessService engineLivenessService;
     private final PipelineAdapterValidator pipelineAdapterValidator;
     private final DeploymentGroupRepository deploymentGroupRepository;
+    private final WorkerNodeRepository workerNodeRepository;
     private final CommonErrorLogRepository errorLogRepository;
+
+    @Autowired(required = false)
+    private NodeSchedulerService nodeSchedulerService;
 
     public PipelineResponse performAction(String id, PipelineActionRequest action) {
         Pipeline entity = pipelineMapper.findEntity(id);
@@ -106,13 +116,13 @@ public class PipelineActionHelper {
             throw new DatashifterException("Pipeline is locked to workflow '"
                     + node.getWorkflow().getName() + "' and cannot be executed independently. Run the workflow instead.");
         });
-        if (entity.getStatus() != PipelineStatus.VALIDATED
-                && entity.getStatus() != PipelineStatus.PAUSED
-                && entity.getStatus() != PipelineStatus.COMPLETED
-                && entity.getStatus() != PipelineStatus.ERRORED) {
-            throw new DatashifterException("Pipeline must be validated before it can be started.");
+        Set<PipelineStatus> validStatusesToStartOrResume = Set.of(PipelineStatus.VALIDATED, PipelineStatus.DEPLOYED, PipelineStatus.PAUSED, PipelineStatus.ERRORED);
+        if (!validStatusesToStartOrResume.contains(entity.getStatus())) {
+            throw new DatashifterException("Pipeline must be deployed before it can be started.");
         }
-        if (action == PipelineAction.START && entity.getStatus() != PipelineStatus.VALIDATED) {
+        if (action == PipelineAction.START
+                && entity.getStatus() != PipelineStatus.VALIDATED
+                && entity.getStatus() != PipelineStatus.DEPLOYED) {
             List<String> valErrors = mappingService.validatePipeline(entity);
             if (!valErrors.isEmpty()) {
                 throw new DatashifterException("Pipeline must be validated before it can be started: " + String.join("; ", valErrors));
@@ -228,8 +238,16 @@ public class PipelineActionHelper {
             return;
         }
 
-        boolean hasOnlineNode = group.getNodes() != null && group.getNodes().stream()
-                .anyMatch(node -> node.getStatus() == WorkerNodeStatus.ONLINE);
+        boolean hasOnlineNode;
+        if (nodeSchedulerService != null) {
+            hasOnlineNode = nodeSchedulerService.selectBestNode(groupId).isPresent();
+        } else if (group.isDefault() && (group.getNodes() == null || group.getNodes().isEmpty())) {
+            hasOnlineNode = workerNodeRepository.findAll().stream()
+                    .anyMatch(node -> node.getStatus() == WorkerNodeStatus.ONLINE);
+        } else {
+            hasOnlineNode = group.getNodes() != null && group.getNodes().stream()
+                    .anyMatch(node -> node.getStatus() == WorkerNodeStatus.ONLINE);
+        }
         if (!hasOnlineNode) {
             failPipelineForOfflineGroup(entity,
                     "No ONLINE worker nodes available in Deployment Group " + group.getName());

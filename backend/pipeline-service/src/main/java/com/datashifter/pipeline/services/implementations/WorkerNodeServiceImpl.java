@@ -6,9 +6,13 @@ import com.datashifter.pipeline.models.WorkerNode;
 import com.datashifter.pipeline.models.WorkerNodeStatus;
 import com.datashifter.pipeline.repositories.WorkerNodeRepository;
 import com.datashifter.pipeline.services.interfaces.WorkerNodeService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +34,15 @@ public class WorkerNodeServiceImpl implements WorkerNodeService {
 
     private final WorkerNodeRepository workerNodeRepository;
     private final DeploymentMapper deploymentMapper;
+
+    @Autowired(required = false)
+    private StringRedisTemplate stringRedisTemplate;
+
+    @Autowired(required = false)
+    private ObjectMapper objectMapper;
+
+    @Autowired(required = false)
+    private com.datashifter.pipeline.repositories.PipelineRepository pipelineRepository;
 
     @Override
     @Transactional
@@ -60,7 +73,50 @@ public class WorkerNodeServiceImpl implements WorkerNodeService {
     public List<WorkerNodeResponse> listNodes() {
         return workerNodeRepository.findAll().stream()
                 .map(deploymentMapper::toWorkerNodeResponse)
+                .map(this::enrichFromRedisHeartbeat)
                 .toList();
+    }
+
+    public WorkerNodeResponse enrichFromRedisHeartbeat(WorkerNodeResponse res) {
+        if (stringRedisTemplate == null || objectMapper == null || res.getName() == null) {
+            return res;
+        }
+        try {
+            String raw = stringRedisTemplate.opsForValue().get("worker:heartbeat:" + res.getName());
+            if (raw == null) {
+                var keys = stringRedisTemplate.keys("worker:heartbeat:*");
+                if (keys != null && !keys.isEmpty()) {
+                    for (String k : keys) {
+                        String candidate = stringRedisTemplate.opsForValue().get(k);
+                        if (candidate != null) {
+                            raw = candidate;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (raw != null) {
+                JsonNode json = objectMapper.readTree(raw);
+                if (json.hasNonNull("cpuUsage")) res.setCpuUsage(json.get("cpuUsage").asDouble());
+                if (json.hasNonNull("freeMemoryMb")) res.setFreeMemoryMb(json.get("freeMemoryMb").asLong());
+                if (json.hasNonNull("totalMemoryMb")) res.setTotalMemoryMb(json.get("totalMemoryMb").asLong());
+                if (json.hasNonNull("activePipelines")) res.setActivePipelines(json.get("activePipelines").asInt());
+                if (json.hasNonNull("timestamp")) res.setLastHeartbeat(Instant.parse(json.get("timestamp").asText()));
+                res.setStatus(WorkerNodeStatus.ONLINE);
+            }
+        } catch (Exception e) {
+            log.debug("Failed to read Redis heartbeat for {}: {}", res.getName(), e.getMessage());
+        }
+        if (pipelineRepository != null && res.getId() != null) {
+            String nodeIdStr = res.getId().toString();
+            int assignedCount = (int) pipelineRepository.findAll().stream()
+                    .filter(p -> nodeIdStr.equals(p.getAssignedNodeId())
+                            && (p.getStatus() == com.datashifter.common.enums.PipelineStatus.DEPLOYED
+                            || p.getStatus() == com.datashifter.common.enums.PipelineStatus.RUNNING))
+                    .count();
+            res.setActivePipelines(Math.max(res.getActivePipelines() != null ? res.getActivePipelines() : 0, assignedCount));
+        }
+        return res;
     }
 
     @Override
@@ -108,21 +164,21 @@ public class WorkerNodeServiceImpl implements WorkerNodeService {
                 .connectTimeout(HEALTH_CHECK_TIMEOUT)
                 .build();
 
-        for (String path : List.of("/actuator/health", "/health")) {
-            try {
-                HttpRequest req = HttpRequest.newBuilder()
-                        .uri(URI.create("http://" + host + ":" + port + path))
-                        .timeout(HEALTH_CHECK_TIMEOUT)
-                        .GET()
-                        .build();
-                HttpResponse<Void> response = client.send(req, HttpResponse.BodyHandlers.discarding());
-                if (response.statusCode() >= 200 && response.statusCode() < 300) {
-                    return true;
-                }
-            } catch (Exception e) {
-                log.debug("Health check failed for {}:{}{}: {}", host, port, path, e.getMessage());
+        try {
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("http://" + host + ":" + port + "/api/v1/worker/identity"))
+                    .timeout(HEALTH_CHECK_TIMEOUT)
+                    .GET()
+                    .build();
+            HttpResponse<String> response = client.send(req, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 200 && response.statusCode() < 300
+                    && response.body() != null
+                    && response.body().contains("\"execution-engine\"")) {
+                return true;
             }
+        } catch (Exception e) {
+            log.debug("Worker identity check failed for {}:{}: {}", host, port, e.getMessage());
         }
-        return false;
+        throw new IllegalArgumentException("Target " + host + ":" + port + " is not a reachable execution-engine worker node");
     }
 }

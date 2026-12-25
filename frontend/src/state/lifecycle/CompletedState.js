@@ -5,10 +5,6 @@ export class CompletedState extends LifecycleState {
     super('COMPLETED', ['RUNNING', 'VALIDATED', 'DRAFT']);
   }
 
-  canEdit() {
-    return true;
-  }
-
   canUndeploy() {
     return true;
   }

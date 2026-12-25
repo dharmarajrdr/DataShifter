@@ -1,5 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getLogs, getLogsStreamUrl } from '../../services/statusApi';
+
+const LOG_PAGE_SIZE = 200;
+const MAX_LOG_TAIL = 2000;
 
 function detectLevel(line) {
   if (!line) return 'INFO';
@@ -29,6 +32,9 @@ export const StatusLogsDrawer = ({ service, isOpen, onClose, onRestart }) => {
   const [search, setSearch] = useState('');
   const [paused, setPaused] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [tailLimit, setTailLimit] = useState(LOG_PAGE_SIZE);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [hasMoreLogs, setHasMoreLogs] = useState(true);
   const [loading, setLoading] = useState(false);
   const [restarting, setRestarting] = useState(false);
 
@@ -51,7 +57,7 @@ export const StatusLogsDrawer = ({ service, isOpen, onClose, onRestart }) => {
     setLogs([]);
     setLoading(true);
     setPaused(false);
-    getLogs(service.name, 200)
+    getLogs(service.name, LOG_PAGE_SIZE)
       .then((res) => {
         if (!active) return;
         const list = Array.isArray(res) ? res : res?.logs || res?.data || [];
@@ -69,7 +75,7 @@ export const StatusLogsDrawer = ({ service, isOpen, onClose, onRestart }) => {
     let active = true;
     let eventSource = null;
 
-    getLogs(service.name, 200)
+    getLogs(service.name, LOG_PAGE_SIZE)
       .then((data) => {
         if (!active) return;
         const lines = Array.isArray(data) ? data : data?.logs || [];
@@ -133,6 +139,34 @@ export const StatusLogsDrawer = ({ service, isOpen, onClose, onRestart }) => {
   }, [filteredLogs, paused]);
 
   if (!isOpen || !service) return null;
+
+  const handleScroll = async () => {
+    const el = terminalRef.current;
+    if (!el || loadingOlder || !hasMoreLogs || !service?.name || el.scrollTop > 10 || tailLimit >= MAX_LOG_TAIL) return;
+    const nextTail = Math.min(tailLimit + LOG_PAGE_SIZE, MAX_LOG_TAIL);
+    const prevHeight = el.scrollHeight;
+    setLoadingOlder(true);
+    setPaused(true);
+    try {
+      const data = await getLogs(service.name, nextTail);
+      const older = Array.isArray(data?.logs) ? data.logs : [];
+      if (older.length > logs.length) {
+        setLogs(older);
+        setTailLimit(nextTail);
+        requestAnimationFrame(() => {
+          if (terminalRef.current) {
+            terminalRef.current.scrollTop = terminalRef.current.scrollHeight - prevHeight;
+          }
+        });
+      } else {
+        setHasMoreLogs(false);
+      }
+    } catch {
+      // Ignore transient log fetch errors
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
 
   const handleCopy = async () => {
     const text = filteredLogs.map((l) => l.line).join('\n');
@@ -252,6 +286,7 @@ export const StatusLogsDrawer = ({ service, isOpen, onClose, onRestart }) => {
 
         <div
           ref={terminalRef}
+          onScroll={handleScroll}
           className="flex-1 bg-[#0F172A] text-slate-200 p-4 font-mono text-[11.5px] leading-relaxed overflow-y-auto"
         >
           {loading && logs.length === 0 ? (

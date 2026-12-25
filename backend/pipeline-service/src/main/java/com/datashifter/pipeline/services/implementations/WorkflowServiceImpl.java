@@ -396,6 +396,7 @@ public class WorkflowServiceImpl implements WorkflowService {
         if (!pipelineIds.isEmpty()) {
             List<Pipeline> childPipelines = pipelineRepository.findAllById(pipelineIds);
             childPipelines.forEach(pipeline -> {
+                pipeline.setStatus(com.datashifter.common.enums.PipelineStatus.DEPLOYED);
                 pipeline.setDeploymentGroupId(deploymentGroupId);
                 pipeline.setLastDeploymentGroupId(deploymentGroupId);
             });
@@ -421,7 +422,10 @@ public class WorkflowServiceImpl implements WorkflowService {
                 .toList();
         if (!pipelineIds.isEmpty()) {
             List<Pipeline> childPipelines = pipelineRepository.findAllById(pipelineIds);
-            childPipelines.forEach(pipeline -> pipeline.setDeploymentGroupId(null));
+            childPipelines.forEach(pipeline -> {
+                pipeline.setStatus(com.datashifter.common.enums.PipelineStatus.VALIDATED);
+                pipeline.setDeploymentGroupId(null);
+            });
             pipelineRepository.saveAll(childPipelines);
         }
 
