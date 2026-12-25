@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { BarLoader, Button, PageHeader, SkeletonLoader } from '../components/common';
 import PipelineSettingsCdcCard from '../components/pipeline/settings/PipelineSettingsCdcCard';
 import PipelineSettingsDangerCard from '../components/pipeline/settings/PipelineSettingsDangerCard';
+import PipelineSettingsDlqCard from '../components/pipeline/settings/PipelineSettingsDlqCard';
 import PipelineSettingsErrorCard from '../components/pipeline/settings/PipelineSettingsErrorCard';
 import PipelineSettingsGeneralCard from '../components/pipeline/settings/PipelineSettingsGeneralCard';
 import PipelineSettingsProcessingCard from '../components/pipeline/settings/PipelineSettingsProcessingCard';
@@ -90,6 +91,7 @@ export const PipelineSettings = () => {
           />
           <PipelineSettingsProcessingCard settings={settings} update={update} />
           <PipelineSettingsErrorCard settings={settings} update={update} />
+          <PipelineSettingsDlqCard pipelineId={pipelineId} settings={settings} update={update} />
           {settings?.status && LifecycleStateFactory.getState(settings.status).canEdit() && <PipelineSettingsDangerCard pipelineId={pipelineId} settings={settings} />}
         </div>
       </div>
