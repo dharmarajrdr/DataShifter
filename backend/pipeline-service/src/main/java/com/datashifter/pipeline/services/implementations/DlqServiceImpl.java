@@ -1,18 +1,25 @@
 package com.datashifter.pipeline.services.implementations;
 
-import com.datashifter.common.enums.DlqStatus;
-import com.datashifter.common.models.DlqEvent;
-import com.datashifter.pipeline.repositories.DlqEventRepository;
-import com.datashifter.pipeline.services.interfaces.DlqService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.UUID;
+import com.datashifter.common.enums.DlqStatus;
+import com.datashifter.common.models.DlqEvent;
+import com.datashifter.pipeline.repositories.DlqEventRepository;
+import com.datashifter.pipeline.repositories.PipelineRepository;
+import com.datashifter.pipeline.services.interfaces.DlqService;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +27,40 @@ import java.util.UUID;
 public class DlqServiceImpl implements DlqService {
 
     private final DlqEventRepository dlqEventRepository;
+    private final PipelineRepository pipelineRepository;
+
+    @KafkaListener( topics = "datashifter.dlq", groupId = "pipeline-service-dlq",
+        properties = {
+                "spring.json.use.type.headers=false",
+                "spring.json.value.default.type=java.util.LinkedHashMap"
+        }
+    )
+    @Transactional
+    public void consumeDlqEvent(Map<String, Object> payload) {
+        if (payload == null || payload.get("pipelineId") == null) {
+            return;
+        }
+        String pipelineId = String.valueOf(payload.get("pipelineId"));
+        int ttlHours = pipelineRepository.findById(pipelineId)
+                .map(p -> p.getDlqTtlHours() != null && p.getDlqTtlHours() > 0 ? p.getDlqTtlHours() : 168)
+                .orElse(168);
+
+        DlqEvent event = DlqEvent.builder()
+                .pipelineId(pipelineId)
+                .executionId(payload.get("executionLogId") != null ? String.valueOf(payload.get("executionLogId")) : null)
+                .sourceTable(payload.get("sourceTable") != null ? String.valueOf(payload.get("sourceTable")) : null)
+                .targetTable(payload.get("targetTable") != null ? String.valueOf(payload.get("targetTable")) : null)
+                .payloadJson(payload.get("sourceRecord") != null ? String.valueOf(payload.get("sourceRecord")) : null)
+                .errorMessage(payload.get("errorMessage") != null ? String.valueOf(payload.get("errorMessage")) : null)
+                .status(DlqStatus.PENDING)
+                .retryCount(0)
+                .createdAt(Instant.now())
+                .expiresAt(Instant.now().plus(ttlHours, ChronoUnit.HOURS))
+                .build();
+
+        dlqEventRepository.save(event);
+        log.debug("Persisted DLQ event for pipeline={}, targetTable={}", pipelineId, event.getTargetTable());
+    }
 
     @Override
     @Transactional(readOnly = true)

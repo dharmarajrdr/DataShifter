@@ -143,7 +143,7 @@ export const SETTINGS = {
     title: 'Processing',
     subtitle: 'Control how data is read and written',
     chunkSize: 'Chunk size (rows per batch)',
-    chunkHint: 'Larger chunks = faster, but more memory. Recommended: 5,000–20,000',
+    chunkHint: 'Larger chunks = faster, but more memory. Recommended: 1,000-2,000',
     defaultWriteMode: 'Default write mode',
   },
   errorHandling: {
