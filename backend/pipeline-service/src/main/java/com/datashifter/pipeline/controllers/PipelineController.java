@@ -93,8 +93,11 @@ public class PipelineController {
 
     @PostMapping("/{id}/undeploy")
     @RequiresPermission(Permissions.PIPELINE_EDIT)
-    public ApiResponse<PipelineResponse> undeploy(@PathVariable String id) {
-        return ApiResponse.success(pipelineService.undeploy(id), "Pipeline undeployed");
+    public ApiResponse<PipelineResponse> undeploy(
+            @PathVariable String id,
+            @RequestParam(defaultValue = "false") boolean clearCheckpoint,
+            @RequestParam(defaultValue = "false") boolean clearDlq) {
+        return ApiResponse.success(pipelineService.undeploy(id, clearCheckpoint, clearDlq), "Pipeline undeployed");
     }
 
     @PostMapping("/{id}/clone")

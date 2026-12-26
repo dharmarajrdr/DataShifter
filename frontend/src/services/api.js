@@ -199,7 +199,9 @@ export const pipelineApi = {
       return apiClient.post(`/pipelines/${id}/deploy`, { deploymentGroupId: payload?.deploymentGroupId });
     }
     if (action === 'UNDEPLOY') {
-      return apiClient.post(`/pipelines/${id}/undeploy`);
+      const clearCheckpoint = Boolean(payload?.clearCheckpoint);
+      const clearDlq = Boolean(payload?.clearDlq);
+      return apiClient.post(`/pipelines/${id}/undeploy?clearCheckpoint=${clearCheckpoint}&clearDlq=${clearDlq}`);
     }
     return apiClient.post(`/pipelines/${id}/actions`, { action });
   },

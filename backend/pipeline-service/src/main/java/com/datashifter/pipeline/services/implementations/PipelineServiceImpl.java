@@ -485,21 +485,34 @@ public class PipelineServiceImpl implements PipelineService {
     @Override
     @Transactional
     public PipelineResponse undeploy(String id) {
+        return undeploy(id, false, false);
+    }
+
+    @Override
+    @Transactional
+    public PipelineResponse undeploy(String id, boolean clearCheckpoint, boolean clearDlq) {
         Pipeline entity = pipelineMapper.findEntity(id);
         LifecycleState nextState = LifecycleStateFactory.fromPipelineStatus(entity.getStatus()).undeploy();
-        if (cdcCheckpointService != null) {
-            cdcCheckpointService.clearCheckpoint(id);
+        if (clearCheckpoint) {
+            if (cdcCheckpointService != null) {
+                cdcCheckpointService.clearCheckpoint(id);
+            }
+            if (entityManager != null) {
+                entityManager.createQuery("DELETE FROM ChunkCursor c WHERE c.pipelineId = :pipelineId")
+                        .setParameter("pipelineId", id)
+                        .executeUpdate();
+            }
+            if (stringRedisTemplate != null) {
+                var keys = stringRedisTemplate.keys("checkpoint:fenced:" + id + ":*");
+                if (keys != null && !keys.isEmpty()) {
+                    stringRedisTemplate.delete(keys);
+                }
+            }
         }
-        if (entityManager != null) {
-            entityManager.createQuery("DELETE FROM ChunkCursor c WHERE c.pipelineId = :pipelineId")
+        if (clearDlq && entityManager != null) {
+            entityManager.createQuery("DELETE FROM DlqEvent d WHERE d.pipelineId = :pipelineId")
                     .setParameter("pipelineId", id)
                     .executeUpdate();
-        }
-        if (stringRedisTemplate != null) {
-            var keys = stringRedisTemplate.keys("checkpoint:fenced:" + id + ":*");
-            if (keys != null && !keys.isEmpty()) {
-                stringRedisTemplate.delete(keys);
-            }
         }
         entity.setStatus(LifecycleStateFactory.toPipelineStatus(nextState));
         entity.setDeploymentGroupId(null);

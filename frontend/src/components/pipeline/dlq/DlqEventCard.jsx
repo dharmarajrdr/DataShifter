@@ -6,10 +6,9 @@ import {
   Clock,
   Copy,
   ExternalLink,
-  MoreVertical,
   RefreshCw,
   Trash2,
-  XCircle,
+  XCircle
 } from 'lucide-react';
 import { COLORS, FONT, BORDER_RADIUS as RADIUS, SPACING } from '../../../constants/design';
 import { Button } from '../../common';
@@ -23,7 +22,6 @@ export const DlqEventCard = ({
   showPayload,
   isCopied,
   onToggleExpand,
-  onToggleMenu,
   onTogglePayload,
   onCopyPayload,
   onViewError,
@@ -206,31 +204,6 @@ export const DlqEventCard = ({
           </div>
         )}
       </div>
-
-      {!succeeded && !isExpanded && (
-        <div style={{ position: 'relative', flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={onToggleMenu}
-            aria-label="Event actions"
-            style={{ background: 'transparent', border: 'none', cursor: isBusy ? 'wait' : 'pointer', padding: 4, borderRadius: RADIUS.sm, color: COLORS.text.secondary, display: 'flex', alignItems: 'center' }}
-          >
-            <MoreVertical size={16} />
-          </button>
-
-          {isMenuOpen && (
-            <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, minWidth: 150, backgroundColor: '#ffffff', border: `1px solid ${COLORS.border.light}`, borderRadius: RADIUS.sm, boxShadow: '0 4px 12px rgba(15, 23, 42, 0.12)', zIndex: 1010, overflow: 'hidden' }}>
-              <button type="button" onClick={onReplay} style={{ width: '100%', padding: '8px 12px', border: 'none', background: 'transparent', textAlign: 'left', fontSize: FONT.size.xs, color: COLORS.text.primary, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <RefreshCw size={13} />Replay Event
-              </button>
-              <button type="button" onClick={onDelete} style={{ width: '100%', padding: '8px 12px', border: 'none', borderTop: `1px solid ${COLORS.border.light}`, background: 'transparent', textAlign: 'left', fontSize: FONT.size.xs, color: '#dc2626', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Trash2 size={13} />Delete
-              </button>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 };

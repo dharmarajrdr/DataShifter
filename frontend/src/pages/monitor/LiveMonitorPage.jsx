@@ -71,7 +71,7 @@ export const LiveMonitorPage = () => {
         notification.success('Pipeline deployed successfully');
         setDeployModalOpen(false);
       } else if (action === 'UNDEPLOY') {
-        notification.info('Pipeline undeployed and checkpoints cleared');
+        notification.info('Pipeline undeployed');
         setUndeployModalOpen(false);
       } else if (action === 'START' || action === 'RESUME') notification.success('Pipeline started successfully');
       else if (action === 'PAUSE') notification.info('Pipeline paused');
@@ -117,7 +117,9 @@ export const LiveMonitorPage = () => {
         <UndeployConfirmModal
           isOpen={undeployModalOpen}
           onClose={() => setUndeployModalOpen(false)}
-          onConfirm={() => handleAction('UNDEPLOY', { confirmed: true })}
+          onConfirm={({ clearCheckpoint, clearDlq } = {}) =>
+            handleAction('UNDEPLOY', { confirmed: true, clearCheckpoint, clearDlq })
+          }
           entityName={data.pipelineName}
           loading={actionLoading === 'UNDEPLOY'}
         />
