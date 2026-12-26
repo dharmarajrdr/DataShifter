@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiGuard, BarLoader, Button, Chip, ConfirmationModal, MetricCard, PageHeader, SkeletonLoader } from '../components/common';
 import ErrorDetailDrawer from '../components/monitor/ErrorDetailDrawer';
+import DlqDrawer from '../components/pipeline/dlq/DlqDrawer';
 import ErrorFilterEmptyState from '../components/monitor/ErrorFilterEmptyState';
 import ErrorLogEntry from '../components/monitor/ErrorLogEntry';
 import ErrorZeroState from '../components/monitor/ErrorZeroState';
@@ -176,7 +177,16 @@ const ErrorLogViewer = () => {
   const uniqueTables = [...new Set(allErrors.map(e => e.sourceTable).filter(Boolean))];
   const uniqueTypes = [...new Set(allErrors.map(e => e.type).filter(Boolean))];
 
+  const location = useLocation();
   const [confirmClear, setConfirmClear] = useState(false);
+  const dlqOpen = location.pathname.endsWith('/dlq');
+  const setDlqOpen = (open) => {
+    if (open) {
+      navigate(`/pipelines/${pipelineId}/errors/dlq`);
+    } else {
+      navigate(`/pipelines/${pipelineId}/errors`);
+    }
+  };
   const notification = useNotification();
 
   const handleClear = async () => {
@@ -256,6 +266,7 @@ const ErrorLogViewer = () => {
                 {totalErrors > 0 && (
                   <Button variant="secondary" size="s" onClick={() => setConfirmClear(true)}>Clear Logs</Button>
                 )}
+                <Button variant="secondary" size="s" onClick={() => setDlqOpen(true)}>DLQ</Button>
                 <ExportDropdown errors={filteredErrors} pipelineName={data.pipelineName} />
               </div>
             }
@@ -395,6 +406,13 @@ const ErrorLogViewer = () => {
       <ErrorDetailDrawer
         error={selectedError}
         onClose={() => setSelectedError(null)}
+      />
+
+      {/* DLQ Drawer */}
+      <DlqDrawer
+        open={dlqOpen}
+        onClose={() => setDlqOpen(false)}
+        pipelineId={pipelineId}
       />
     </ApiGuard>
   );

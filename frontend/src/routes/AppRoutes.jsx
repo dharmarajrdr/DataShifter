@@ -66,6 +66,7 @@ export const AppRoutes = () => (
           <Route path=":pipelineId/monitor" element={<ProtectedRoute permission="monitor:view"><LiveMonitor /></ProtectedRoute>} />
           <Route path=":pipelineId/mapping" element={<ProtectedRoute anyOf={['pipeline:column-mapping', 'pipeline:edit']}><ColumnMappingBoard /></ProtectedRoute>} />
           <Route path=":pipelineId/errors" element={<ProtectedRoute permission="monitor:view_errors"><ErrorLogViewer /></ProtectedRoute>} />
+          <Route path=":pipelineId/errors/dlq" element={<ProtectedRoute permission="monitor:view_errors"><ErrorLogViewer /></ProtectedRoute>} />
           <Route path=":pipelineId/settings" element={<ProtectedRoute permission="pipeline:settings"><PipelineSettings /></ProtectedRoute>} />
         </Route>
 
