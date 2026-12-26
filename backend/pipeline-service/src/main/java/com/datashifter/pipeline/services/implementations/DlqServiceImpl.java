@@ -6,6 +6,8 @@ import com.datashifter.pipeline.repositories.DlqEventRepository;
 import com.datashifter.pipeline.services.interfaces.DlqService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +25,17 @@ public class DlqServiceImpl implements DlqService {
     @Transactional(readOnly = true)
     public List<DlqEvent> listEvents(String pipelineId) {
         return dlqEventRepository.findByPipelineIdOrderByCreatedAtDesc(pipelineId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<DlqEvent> listEvents(String pipelineId, int page, int size, DlqStatus status) {
+        PageRequest pageable = PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 100)));
+        if (status != null) {
+            return dlqEventRepository.findByPipelineIdAndStatusOrderByCreatedAtDesc(pipelineId, status, pageable);
+        }
+        return dlqEventRepository.findByPipelineIdAndStatusNotInOrderByCreatedAtDesc(
+                pipelineId, List.of(DlqStatus.DISCARDED, DlqStatus.EXPIRED), pageable);
     }
 
     @Override

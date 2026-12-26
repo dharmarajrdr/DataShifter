@@ -1,6 +1,8 @@
 package com.datashifter.pipeline.services.interfaces;
 
+import com.datashifter.common.enums.DlqStatus;
 import com.datashifter.common.models.DlqEvent;
+import org.springframework.data.domain.Page;
 
 import java.util.List;
 import java.util.UUID;
@@ -8,6 +10,8 @@ import java.util.UUID;
 public interface DlqService {
 
     List<DlqEvent> listEvents(String pipelineId);
+
+    Page<DlqEvent> listEvents(String pipelineId, int page, int size, DlqStatus status);
 
     int reprocessEvents(String pipelineId, List<UUID> eventIds);
 

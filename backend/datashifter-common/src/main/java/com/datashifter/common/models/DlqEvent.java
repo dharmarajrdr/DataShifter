@@ -29,6 +29,9 @@ public class DlqEvent {
     @Column(name = "execution_id", length = 36)
     private String executionId;
 
+    @Column(name = "error_id", length = 36)
+    private String errorId;
+
     @Column(name = "source_table")
     private String sourceTable;
 
