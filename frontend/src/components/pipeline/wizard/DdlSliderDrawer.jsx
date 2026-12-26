@@ -22,7 +22,7 @@ export const DdlSliderDrawer = ({ isOpen, onClose, entityName, ddlSql, onSave })
         onClick={onClose}
         style={{
           position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.3)',
-          backdropFilter: 'blur(2px)', zIndex: 1040, opacity: isOpen ? 1 : 0,
+          backdropFilter: 'blur(3px)', zIndex: 1040, opacity: isOpen ? 1 : 0,
           pointerEvents: isOpen ? 'auto' : 'none', transition: 'opacity 0.3s ease',
         }}
       />

@@ -46,7 +46,7 @@ export const BeetelDrawerPanel = ({
           inset: 0,
           background: 'rgba(15, 23, 42, 0.25)',
           zIndex: 1040,
-          backdropFilter: 'blur(2px)',
+          backdropFilter: 'blur(3px)',
           opacity: isOpen ? 1 : 0,
           pointerEvents: isOpen ? 'auto' : 'none',
           transition: 'opacity 0.3s ease',

@@ -422,7 +422,7 @@ const UdfPickerModal = ({
           right: 0,
           bottom: 0,
           background: 'rgba(0, 0, 0, 0.4)',
-          backdropFilter: 'blur(1px)',
+          backdropFilter: 'blur(3px)',
           zIndex: 1000,
           animation: 'fadeIn 0.15s ease',
         }}
