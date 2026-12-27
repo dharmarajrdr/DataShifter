@@ -146,7 +146,7 @@ public class MonitorServiceImpl implements MonitorService {
     @Override
     @Transactional(readOnly = true)
     public ErrorLogResponse getErrorDetail(String pipelineId, String errorId) {
-        ErrorLog errorLog = errorLogRepo.findByIdAndPipelineId(errorId, pipelineId)
+        ErrorLog errorLog = errorLogRepo.findByIdOrErrorIdAndPipelineId(errorId, pipelineId)
                 .orElseThrow(() -> new com.datashifter.common.exceptions.ResourceNotFoundException("ErrorLog", errorId));
 
         String pipelineName = pipelineRepo.findById(pipelineId)

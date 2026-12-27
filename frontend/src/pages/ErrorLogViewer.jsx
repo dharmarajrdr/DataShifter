@@ -135,6 +135,7 @@ const ErrorLogViewer = () => {
 
   useEffect(() => {
     if (!errorIdParam || !canViewPipeline || !canViewErrors) {
+      setSelectedErrorState(null);
       setDetailNotFound(false);
       return;
     }
