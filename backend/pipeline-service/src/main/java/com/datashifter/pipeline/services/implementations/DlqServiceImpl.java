@@ -45,13 +45,18 @@ public class DlqServiceImpl implements DlqService {
                 .map(p -> p.getDlqTtlHours() != null && p.getDlqTtlHours() > 0 ? p.getDlqTtlHours() : 168)
                 .orElse(168);
 
+        String errorMessage = payload.get("errorMessage") != null ? String.valueOf(payload.get("errorMessage")) : null;
+
         DlqEvent event = DlqEvent.builder()
                 .pipelineId(pipelineId)
                 .executionId(payload.get("executionLogId") != null ? String.valueOf(payload.get("executionLogId")) : null)
                 .sourceTable(payload.get("sourceTable") != null ? String.valueOf(payload.get("sourceTable")) : null)
                 .targetTable(payload.get("targetTable") != null ? String.valueOf(payload.get("targetTable")) : null)
                 .payloadJson(payload.get("sourceRecord") != null ? String.valueOf(payload.get("sourceRecord")) : null)
-                .errorMessage(payload.get("errorMessage") != null ? String.valueOf(payload.get("errorMessage")) : null)
+                .errorMessage(errorMessage)
+                .errorType(payload.get("errorType") != null
+                        ? String.valueOf(payload.get("errorType"))
+                        : com.datashifter.common.util.ErrorTypeResolver.resolveErrorType(errorMessage).name())
                 .status(DlqStatus.PENDING)
                 .retryCount(0)
                 .createdAt(Instant.now())

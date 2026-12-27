@@ -88,6 +88,29 @@ export const PipelineSettingsCdcFields = ({ settings, update, isRunning }) => {
           />
         </div>
       </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: SPACING.sm, marginTop: SPACING.sm }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', color: COLORS.text.secondary, cursor: isRunning ? 'not-allowed' : 'pointer' }}>
+          <input
+            data-testid="settings-cdc-filter-tx-boundary"
+            type="checkbox"
+            checked={Boolean(settings.filterTransactionBoundary)}
+            onChange={(e) => update('filterTransactionBoundary', e.target.checked)}
+            disabled={isRunning}
+          />
+          <span>Filter Transaction Boundary (Source)</span>
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', color: COLORS.text.secondary, cursor: isRunning ? 'not-allowed' : 'pointer' }}>
+          <input
+            data-testid="settings-cdc-preserve-tx-boundary"
+            type="checkbox"
+            checked={Boolean(settings.preserveTransactionBoundary)}
+            onChange={(e) => update('preserveTransactionBoundary', e.target.checked)}
+            disabled={isRunning}
+          />
+          <span>Preserve Transaction Boundary (Target)</span>
+        </label>
+      </div>
     </>
   );
 };

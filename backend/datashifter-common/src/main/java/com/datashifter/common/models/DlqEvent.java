@@ -44,6 +44,9 @@ public class DlqEvent {
     @Column(name = "error_message", columnDefinition = "TEXT")
     private String errorMessage;
 
+    @Column(name = "error_type", length = 64)
+    private String errorType;
+
     @Column(name = "retry_count", nullable = false)
     @Builder.Default
     private int retryCount = 0;

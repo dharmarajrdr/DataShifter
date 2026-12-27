@@ -177,12 +177,25 @@ public class ExecutionBatchRunner {
                 continue;
             }
 
-            List<Map<String, Object>> lastTargetRecords = mapAndWriteTargets(ctx, pt, filteredRecords, chunkNumber);
+            long rowsInChunk = filteredRecords.size();
+            List<Map<String, Object>> lastTargetRecords = List.of();
+            boolean succeeded = false;
+            try {
+                lastTargetRecords = mapAndWriteTargets(ctx, pt, filteredRecords, chunkNumber);
+                succeeded = true;
+            } finally {
+                ctx.incrementRowsProcessed(rowsInChunk);
+                if (!succeeded) {
+                    try {
+                        checkpointHelper.publishProgress(ctx, pt, chunkNumber, rowsInChunk, totalRowsInTable, totalRowsAllTables, lastTargetRecords);
+                    } catch (Exception e) {
+                        log.warn("Failed to publish final progress on chunk {} failure: {}", chunkNumber, e.getMessage());
+                    }
+                }
+            }
             long t3 = System.currentTimeMillis();
 
             lastPkValue = currentLastPk;
-            long rowsInChunk = filteredRecords.size();
-            ctx.incrementRowsProcessed(rowsInChunk);
 
             checkpointHelper.saveCurrentCheckpoint(ctx, pt.getSourceTable(), chunkNumber, lastPkValue);
             long t4 = System.currentTimeMillis();
@@ -292,8 +305,8 @@ public class ExecutionBatchRunner {
             long tw1 = System.currentTimeMillis();
 
             WriteResult result;
+            com.datashifter.adapter.sdk.AdapterConfig adapterConfig = adapterExecutionManager.parseConfig(ctx.getPipeline().getTargetConfig());
             try {
-                com.datashifter.adapter.sdk.AdapterConfig adapterConfig = adapterExecutionManager.parseConfig(ctx.getPipeline().getTargetConfig());
                 if (ctx.getTargetConfig() != null) {
                     Map<String, Object> enriched = new java.util.HashMap<>(adapterConfig.getProperties());
                     if (ctx.getTargetConfig().getHost() != null) enriched.put("host", ctx.getTargetConfig().getHost());
@@ -319,15 +332,33 @@ public class ExecutionBatchRunner {
             } catch (Exception ex) {
                 log.error("Target adapter write error on {}: {}", ttc.getTargetTable(), ex.getMessage(), ex);
                 if (Boolean.TRUE.equals(ctx.getPipeline().getIgnoreExceptions())) {
+                    int rowSuccess = 0;
+                    List<WriteResult.FailedRecord> rowFailures = new java.util.ArrayList<>();
+                    com.datashifter.adapter.sdk.DataWriter rowWriter = adapterExecutionManager.getWriter(ctx.getPipeline().getTargetAdapterId(), adapterConfig);
+                    com.datashifter.adapter.sdk.WriteMode rowWriteMode = resolveWriteMode(ttc.getWriteMode());
+                    for (Map<String, Object> rec : targetRecords) {
+                        try {
+                            com.datashifter.adapter.sdk.WriteResult rowSdkResult = adapterExecutionBridge.writeBatch(
+                                    rowWriter, adapterConfig, ttc.getTargetTable(), List.of(rec), rowWriteMode, ttc.getPrimaryKeyColumn());
+                            WriteResult rowResult = adapterExecutionBridge.toConnectorWriteResult(rowSdkResult);
+                            if (rowResult.getFailureCount() > 0 && rowResult.getFailedRecords() != null && !rowResult.getFailedRecords().isEmpty()) {
+                                rowFailures.addAll(rowResult.getFailedRecords());
+                            } else {
+                                rowSuccess++;
+                            }
+                        } catch (Exception rowEx) {
+                            rowFailures.add(WriteResult.FailedRecord.builder()
+                                    .record(rec)
+                                    .errorMessage("Target adapter write failed on " + ttc.getTargetTable() + ": " + rowEx.getMessage())
+                                    .errorType(rowEx.getClass().getSimpleName())
+                                    .build());
+                        }
+                    }
                     result = WriteResult.builder()
                             .totalRecords(targetRecords.size())
-                            .successCount(0)
-                            .failureCount(targetRecords.size())
-                            .failedRecords(List.of(WriteResult.FailedRecord.builder()
-                                    .record(targetRecords.isEmpty() ? Map.of() : targetRecords.get(0))
-                                    .errorMessage("Target adapter write failed on " + ttc.getTargetTable() + ": " + ex.getMessage())
-                                    .errorType(ex.getClass().getSimpleName())
-                                    .build()))
+                            .successCount(rowSuccess)
+                            .failureCount(rowFailures.size())
+                            .failedRecords(rowFailures)
                             .build();
                 } else {
                     throw new DatashifterException("Target adapter write failed on " + ttc.getTargetTable() + ": " + ex.getMessage(), ex);

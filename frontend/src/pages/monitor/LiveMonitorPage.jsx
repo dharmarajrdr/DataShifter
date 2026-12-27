@@ -48,6 +48,7 @@ export const LiveMonitorPage = () => {
       if (d) { setData((p) => ({ ...p, ...d, rowsProcessed: d.totalRowsProcessed ?? p.rowsProcessed })); setUpdateCount((c) => c + 1); }
     },
     onStatusChange: (ev) => { setData((p) => (p ? { ...p, status: ev.payload?.newStatus ?? p.status } : p)); },
+    onError: () => { setData((p) => (p ? { ...p, errorsSkipped: (p.errorsSkipped || 0) + 1 } : p)); },
   });
 
   const handleAction = async (action, payload) => {

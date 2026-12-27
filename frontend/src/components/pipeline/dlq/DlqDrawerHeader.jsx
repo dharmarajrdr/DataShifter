@@ -36,6 +36,8 @@ export const DlqDrawerHeader = ({
             <button
               type="button"
               onClick={() => setShowInfo((prev) => !prev)}
+              onMouseEnter={() => setShowInfo(true)}
+              onMouseLeave={() => setShowInfo(false)}
               aria-label="DLQ info"
               style={{
                 background: 'transparent',
