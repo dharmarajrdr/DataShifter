@@ -2,7 +2,6 @@ package com.datashifter.monitor.services.implementations;
 
 import com.datashifter.common.dtos.MonitorDtos.*;
 import com.datashifter.common.enums.ErrorType;
-import com.datashifter.common.enums.PipelineStatus;
 import com.datashifter.common.models.ErrorLog;
 import com.datashifter.common.models.ExecutionLog;
 import com.datashifter.common.models.Pipeline;
@@ -133,7 +132,7 @@ public class MonitorServiceImpl implements MonitorService {
         Map<String, String> nameMap = pipelineName != null ? Map.of(pipelineId, pipelineName) : Map.of();
 
         List<ErrorLogResponse> errors = errorPage.getContent().stream()
-                .map(e -> toErrorResponse(e, nameMap))
+                .map(e -> toErrorResponse(e, nameMap, false))
                 .collect(Collectors.toList());
 
         return ErrorSummaryResponse.builder()
@@ -142,6 +141,19 @@ public class MonitorServiceImpl implements MonitorService {
                 .errors(errors)
                 .pipelineName(pipelineName)
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ErrorLogResponse getErrorDetail(String pipelineId, String errorId) {
+        ErrorLog errorLog = errorLogRepo.findByIdAndPipelineId(errorId, pipelineId)
+                .orElseThrow(() -> new com.datashifter.common.exceptions.ResourceNotFoundException("ErrorLog", errorId));
+
+        String pipelineName = pipelineRepo.findById(pipelineId)
+                .map(Pipeline::getName).orElse(null);
+        Map<String, String> nameMap = pipelineName != null ? Map.of(pipelineId, pipelineName) : Map.of();
+
+        return toErrorResponse(errorLog, nameMap, true);
     }
 
     @Override
@@ -223,6 +235,10 @@ public class MonitorServiceImpl implements MonitorService {
     }
 
     private ErrorLogResponse toErrorResponse(ErrorLog e, Map<String, String> pipelineNames) {
+        return toErrorResponse(e, pipelineNames, true);
+    }
+
+    private ErrorLogResponse toErrorResponse(ErrorLog e, Map<String, String> pipelineNames, boolean includeSourceRowData) {
         return ErrorLogResponse.builder()
                 .id(e.getId())
                 .pipelineId(e.getPipelineId())
@@ -230,7 +246,8 @@ public class MonitorServiceImpl implements MonitorService {
                 .errorType(e.getErrorType())
                 .sourceTable(e.getSourceTable()).targetTable(e.getTargetTable())
                 .chunkNumber(e.getChunkNumber()).rowNumber(e.getRowNumber())
-                .errorMessage(e.getErrorMessage()).sourceRowData(e.getSourceRowData())
+                .errorMessage(e.getErrorMessage())
+                .sourceRowData(includeSourceRowData ? e.getSourceRowData() : null)
                 .createdAt(e.getCreatedAt()).build();
     }
 

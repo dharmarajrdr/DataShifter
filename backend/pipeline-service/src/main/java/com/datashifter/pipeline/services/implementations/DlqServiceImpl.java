@@ -50,6 +50,7 @@ public class DlqServiceImpl implements DlqService {
         DlqEvent event = DlqEvent.builder()
                 .pipelineId(pipelineId)
                 .executionId(payload.get("executionLogId") != null ? String.valueOf(payload.get("executionLogId")) : null)
+                .errorId(payload.get("errorId") != null ? String.valueOf(payload.get("errorId")) : null)
                 .sourceTable(payload.get("sourceTable") != null ? String.valueOf(payload.get("sourceTable")) : null)
                 .targetTable(payload.get("targetTable") != null ? String.valueOf(payload.get("targetTable")) : null)
                 .payloadJson(payload.get("sourceRecord") != null ? String.valueOf(payload.get("sourceRecord")) : null)

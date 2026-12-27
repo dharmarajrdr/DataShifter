@@ -8,9 +8,11 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ErrorLogRepository extends JpaRepository<ErrorLog, String> {
+    Optional<ErrorLog> findByIdAndPipelineId(String id, String pipelineId);
     Page<ErrorLog> findByPipelineId(String pipelineId, Pageable pageable);
     long countByPipelineId(String pipelineId);
     void deleteByPipelineId(String pipelineId);

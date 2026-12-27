@@ -80,6 +80,9 @@ public class PipelineEventConsumer {
                 .errorMessage(event.getErrorMessage())
                 .sourceRowData(event.getSourceRowData())
                 .build();
+        if (event.getErrorId() != null) {
+            errorLog.setId(event.getErrorId());
+        }
         errorLogRepository.save(errorLog);
 
         // Update error count in Redis

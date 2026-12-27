@@ -181,7 +181,6 @@ export const DlqEventCard = ({
               </div>
             )}
 
-            {!succeeded && (
               <div style={{ display: 'flex', justifyContent: 'flex-start', gap: SPACING.xs, marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
                 {ev.payloadJson && (
                   <Button variant="secondary" size="sm" onClick={onTogglePayload}>
@@ -193,14 +192,15 @@ export const DlqEventCard = ({
                     <ExternalLink size={12} style={{ marginRight: 4 }} />View Error
                   </Button>
                 )}
-                <Button variant="secondary" size="sm" disabled={isBusy} onClick={onReplay}>
-                  <RefreshCw size={12} style={{ marginRight: 4 }} />Replay
-                </Button>
-                <Button variant="danger" size="sm" disabled={isBusy} onClick={onDelete}>
-                  <Trash2 size={12} style={{ marginRight: 4 }} />Delete
-                </Button>
+                {!succeeded && <>
+                  <Button variant="secondary" size="sm" disabled={isBusy} onClick={onReplay}>
+                    <RefreshCw size={12} style={{ marginRight: 4 }} />Replay
+                  </Button>
+                  <Button variant="danger" size="sm" disabled={isBusy} onClick={onDelete}>
+                    <Trash2 size={12} style={{ marginRight: 4 }} />Delete
+                  </Button>
+                </>}
               </div>
-            )}
           </div>
         )}
       </div>

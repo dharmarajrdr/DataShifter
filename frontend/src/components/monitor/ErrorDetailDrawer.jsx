@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { parseErrorDetails, formatErrorTimestamp } from '../../utils/errorLogParser';
+import { useEffect, useState } from 'react';
+import { NotFoundPage } from '../../pages/ErrorPage';
+import { formatErrorTimestamp, parseErrorDetails } from '../../utils/errorLogParser';
+import { BarLoader, SkeletonLoader } from '../common';
 import ErrorRemediationCard from './ErrorRemediationCard';
 import ErrorSourcePayload from './ErrorSourcePayload';
 
-export const ErrorDetailDrawer = ({ error, onClose }) => {
+export const ErrorDetailDrawer = ({ error, loading = false, notFound = false, onClose }) => {
   const [displayedError, setDisplayedError] = useState(error);
-  const isOpen = Boolean(error);
+  const isOpen = Boolean(error) || Boolean(loading) || Boolean(notFound);
 
   useEffect(() => {
     if (error) setDisplayedError(error);
@@ -64,6 +66,15 @@ export const ErrorDetailDrawer = ({ error, onClose }) => {
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          {loading ? (
+            <div className="flex flex-col gap-3">
+              <BarLoader />
+              <SkeletonLoader rows={5} height={56} />
+            </div>
+          ) : notFound ? (
+            <NotFoundPage title="Error Not Found" message="The requested error details were not found." />
+          ) : (
+            <>
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
             <div className="flex items-center justify-between text-slate-600">
               <span className="font-semibold text-slate-800">Entity Mapping</span>
@@ -87,6 +98,8 @@ export const ErrorDetailDrawer = ({ error, onClose }) => {
           </div>
 
           <ErrorSourcePayload sourceData={displayedError?.sourceData} />
+            </>
+          )}
         </div>
       </div>
     </>

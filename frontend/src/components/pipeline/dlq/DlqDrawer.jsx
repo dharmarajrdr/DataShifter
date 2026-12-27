@@ -195,7 +195,9 @@ export const DlqDrawer = ({ open, onClose, pipelineId }) => {
                     setCopiedId(ev.id);
                     setTimeout(() => setCopiedId((prev) => (prev === ev.id ? null : prev)), 1500);
                   }}
-                  onViewError={() => navigate(`/pipelines/${pipelineId}/errors?errorId=${ev.errorId}`)}
+                  onViewError={() =>
+                    navigate(`/pipelines/${pipelineId}/errors?errorId=${ev.errorId}`)
+                  }
                   onReplay={() => handleReplayEvent(ev.id)}
                   onDelete={() => handleDeleteEvent(ev.id)}
                 />

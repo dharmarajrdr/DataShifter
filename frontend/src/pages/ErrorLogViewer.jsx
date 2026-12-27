@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiGuard, BarLoader, Button, Chip, ConfirmationModal, MetricCard, PageHeader, SkeletonLoader } from '../components/common';
 import ErrorDetailDrawer from '../components/monitor/ErrorDetailDrawer';
 import DlqDrawer from '../components/pipeline/dlq/DlqDrawer';
@@ -107,6 +107,8 @@ const ErrorLogViewer = () => {
   const [page, setPage] = useState(0);
   const [pageSize] = useState(20);
   const [selectedErrorState, setSelectedErrorState] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailNotFound, setDetailNotFound] = useState(false);
   const { pipelineId } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -130,6 +132,39 @@ const ErrorLogViewer = () => {
     (errorIdParam
       ? (data?.content || data?.errors || []).find((e) => String(e.id) === String(errorIdParam)) || null
       : null);
+
+  useEffect(() => {
+    if (!errorIdParam || !canViewPipeline || !canViewErrors) {
+      setDetailNotFound(false);
+      return;
+    }
+    if (String(selectedErrorState?.id) === String(errorIdParam) && selectedErrorState?.sourceData != null) return;
+    let cancelled = false;
+    setDetailLoading(true);
+    setDetailNotFound(false);
+    errorApi.getErrorById(pipelineId, errorIdParam).then((res) => {
+      if (cancelled || !res?.data) return;
+      const e = res.data;
+      setSelectedErrorState({
+        id: e.id,
+        type: e.errorType || e.type,
+        sourceTable: e.sourceTable || e.tableName || e.table || '',
+        targetTable: e.targetTable || '',
+        chunk: e.chunkNumber ?? e.chunk ?? 0,
+        row: e.rowNumber ?? e.row ?? 1,
+        message: e.errorMessage || e.message || e.reason || '',
+        sourceData: e.sourceRowData || e.sourceData,
+        timestamp: e.createdAt || e.timestamp,
+      });
+    }).catch((err) => {
+      if (!cancelled && (err?.status === 404 || err?.response?.status === 404)) {
+        setDetailNotFound(true);
+      }
+    }).finally(() => {
+      if (!cancelled) setDetailLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [errorIdParam, pipelineId, canViewPipeline, canViewErrors, selectedErrorState?.id]);
 
   const fetchErrors = useCallback(() => {
     if (!canViewPipeline || !canViewErrors) {
@@ -177,7 +212,6 @@ const ErrorLogViewer = () => {
   const uniqueTables = [...new Set(allErrors.map(e => e.sourceTable).filter(Boolean))];
   const uniqueTypes = [...new Set(allErrors.map(e => e.type).filter(Boolean))];
 
-  const location = useLocation();
   const [confirmClear, setConfirmClear] = useState(false);
   const dlqOpen = location.pathname.endsWith('/dlq');
   const setDlqOpen = (open) => {
@@ -405,7 +439,12 @@ const ErrorLogViewer = () => {
       {/* Detail Slider Drawer Modal */}
       <ErrorDetailDrawer
         error={selectedError}
-        onClose={() => setSelectedError(null)}
+        loading={detailLoading}
+        notFound={detailNotFound}
+        onClose={() => {
+          setDetailNotFound(false);
+          setSelectedError(null);
+        }}
       />
 
       {/* DLQ Drawer */}

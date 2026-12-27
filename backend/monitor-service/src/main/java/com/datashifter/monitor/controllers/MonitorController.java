@@ -31,6 +31,13 @@ public class MonitorController {
         return ApiResponse.success(monitorService.getErrorSummary(pipelineId, page, size));
     }
 
+    @GetMapping("/errors/{errorId}")
+    @RequiresPermission(Permissions.MONITOR_VIEW_ERRORS)
+    public ApiResponse<ErrorLogResponse> getErrorDetail(@PathVariable String pipelineId,
+                                                        @PathVariable String errorId) {
+        return ApiResponse.success(monitorService.getErrorDetail(pipelineId, errorId));
+    }
+
     @DeleteMapping("/errors")
     @RequiresPermission(Permissions.MONITOR_VIEW_ERRORS)
     public ApiResponse<Void> clearErrors(@PathVariable String pipelineId) {

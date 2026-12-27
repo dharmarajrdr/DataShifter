@@ -2,6 +2,7 @@ package com.datashifter.execution.services.implementations;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
@@ -113,10 +114,12 @@ public class ExecutionErrorHandler {
 
             ErrorType resolvedType = ErrorTypeResolver.resolveErrorType(failed.getErrorType(), failed.getErrorMessage());
             String serializedRecord = serializeRecord(failed.getRecord());
+            String errorId = UUID.randomUUID().toString();
             publishErrorEvent(ctx, pt, ttm, chunkNumber, resolvedType, enrichedMessage,
-                    logSourceRow ? serializedRecord : null, thresholdExceeded);
+                    logSourceRow ? serializedRecord : null, thresholdExceeded, errorId);
 
             dlqFailureHandler.handleFailure(ctx.getPipeline(), DlqEventMessage.builder()
+                    .errorId(errorId)
                     .pipelineId(ctx.getPipelineId())
                     .executionLogId(ctx.getExecutionLogId())
                     .sourceTable(pt.getSourceTable())
@@ -139,7 +142,14 @@ public class ExecutionErrorHandler {
     private void publishErrorEvent(ExecutionContext ctx, PipelineTable pt, TargetTableMapping ttm,
                                    long chunkNumber, ErrorType errorType, String errorMessage,
                                    String sourceRowData, boolean pipelineStopped) {
+        publishErrorEvent(ctx, pt, ttm, chunkNumber, errorType, errorMessage, sourceRowData, pipelineStopped, null);
+    }
+
+    private void publishErrorEvent(ExecutionContext ctx, PipelineTable pt, TargetTableMapping ttm,
+                                   long chunkNumber, ErrorType errorType, String errorMessage,
+                                   String sourceRowData, boolean pipelineStopped, String errorId) {
         kafkaTemplate.send(KafkaTopics.PIPELINE_ERRORS, ErrorEvent.builder()
+                .errorId(errorId)
                 .pipelineId(ctx.getPipelineId())
                 .executionLogId(ctx.getExecutionLogId())
                 .errorType(errorType)

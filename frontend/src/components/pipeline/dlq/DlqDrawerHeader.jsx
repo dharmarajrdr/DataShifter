@@ -73,8 +73,8 @@ export const DlqDrawerHeader = ({
               Undeploying this pipeline will permanently clear all queued DLQ events.
             </div>
           )}
-          <span style={{ fontSize: FONT.size.xs, color: COLORS.text.tertiary }}>
-            {totalElements} event{totalElements !== 1 ? 's' : ''}
+          <span style={{ fontSize: FONT.size.xs, color: COLORS.text.tertiary, lineHeight: '25px' }}>
+            {!loading && `${totalElements} event${totalElements !== 1 ? 's' : ''}`}
           </span>
         </div>
 

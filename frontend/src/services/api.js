@@ -357,6 +357,9 @@ export const errorApi = {
     ? mockResponse(MOCK_ERRORS)
     : apiClient.get(`/pipelines/${id}/errors?page=${page}&size=${size}`),
 
+  getErrorById: (pipelineId, errorId) =>
+    apiClient.get(`/pipelines/${pipelineId}/errors/${errorId}`),
+
   clear: (id) => USE_MOCK
     ? mockResponse(null)
     : apiClient.delete(`/pipelines/${id}/errors`),
