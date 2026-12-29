@@ -14,7 +14,7 @@ public interface DlqService {
 
     Page<DlqEvent> listEvents(String pipelineId, int page, int size, DlqStatus status);
 
-    Map<String, Long> getCounts(String pipelineId);
+    Map<String, Object> getCounts(String pipelineId);
 
     Map<String, Object> reprocessEvents(String pipelineId, List<UUID> eventIds);
 

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { COLORS, FONT, BORDER_RADIUS as RADIUS, SPACING } from '../../../constants/design';
 import { discardDlqEvent, getDlqCounts, getDlqEvents, reprocessDlqEvents } from '../../../services/dlqApi';
 import { BarLoader, Button, ConfirmationModal, SkeletonLoader } from '../../common';
+import { ServerErrorPage } from '../../../pages/ErrorPage';
 import DlqDrawerHeader from './DlqDrawerHeader';
 import DlqEventCard from './DlqEventCard';
 import { TABS, isFailedStatus, isSucceededStatus } from './dlqUtils';
@@ -24,6 +25,8 @@ export const DlqDrawer = ({ open, onClose, pipelineId }) => {
   const [replayingAll, setReplayingAll] = useState(false);
   const [confirmReplayAll, setConfirmReplayAll] = useState(false);
   const [infoMessage, setInfoMessage] = useState(null);
+  const [asyncReplaying, setAsyncReplaying] = useState(false);
+  const prevAsyncReplayingRef = useRef(false);
 
   const rawTab = searchParams.get('dlqStatus');
   const activeTab = TABS.some((t) => t.key === rawTab) ? rawTab : 'ALL';
@@ -85,6 +88,11 @@ export const DlqDrawer = ({ open, onClose, pipelineId }) => {
         SUCCEEDED: counts?.SUCCEEDED ?? 0,
         FAILED: counts?.FAILED ?? 0,
       });
+      const isReplaying = Boolean(counts?.replaying);
+      setAsyncReplaying(isReplaying);
+      if (isReplaying) {
+        setInfoMessage(`Queued ${counts?.replayQueuedCount ?? 0} events for asynchronous replay in the background.`);
+      }
     } catch {
       // Keep existing counts on transient failure
     }
@@ -103,10 +111,26 @@ export const DlqDrawer = ({ open, onClose, pipelineId }) => {
     }
   }, [open, loadCounts]);
 
+  useEffect(() => {
+    if (!open || !asyncReplaying) return undefined;
+    const timer = setInterval(() => {
+      loadCounts();
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [open, asyncReplaying, loadCounts]);
+
+  useEffect(() => {
+    if (prevAsyncReplayingRef.current && !asyncReplaying) {
+      loadEvents();
+      setInfoMessage(null);
+    }
+    prevAsyncReplayingRef.current = asyncReplaying;
+  }, [asyncReplaying, loadEvents]);
+
   const counts = tabCounts;
   const replayableCount = tabCounts.PENDING + tabCounts.FAILED;
   const isAsyncReplay = replayableCount >= 50;
-  const isProcessing = replayingAll || busyId !== null;
+  const isProcessing = replayingAll || busyId !== null || asyncReplaying;
 
   const filteredEvents = useMemo(() => {
     if (activeTab === 'ALL') return events;
@@ -172,7 +196,7 @@ export const DlqDrawer = ({ open, onClose, pipelineId }) => {
 
   if (!open) return null;
 
-  return (
+  return error ? <ServerErrorPage error={error} /> : (
     <>
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.35)', backdropFilter: 'blur(3px)', zIndex: 1000 }} />
       <div style={{ position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(560px, 92vw)', backgroundColor: COLORS.surface || '#ffffff', boxShadow: '-8px 0 24px rgba(15, 23, 42, 0.14)', zIndex: 1001, display: 'flex', flexDirection: 'column', borderLeft: `1px solid ${COLORS.border.light}` }}>
@@ -187,12 +211,6 @@ export const DlqDrawer = ({ open, onClose, pipelineId }) => {
           onReplayAllClick={() => setConfirmReplayAll(true)}
           onClose={onClose}
         />
-
-        {error && (
-          <div style={{ margin: `${SPACING.sm} ${SPACING.lg} 0`, padding: `${SPACING.xs} ${SPACING.sm}`, borderRadius: RADIUS.sm, backgroundColor: '#fef2f2', color: '#b91c1c', fontSize: FONT.size.xs, border: '1px solid #fecaca' }}>
-            {error}
-          </div>
-        )}
 
         {infoMessage && (
           <div style={{ margin: `${SPACING.sm} ${SPACING.lg} 0`, padding: `${SPACING.xs} ${SPACING.sm}`, borderRadius: RADIUS.sm, backgroundColor: '#eff6ff', color: '#1d4ed8', fontSize: FONT.size.xs, border: '1px solid #bfdbfe' }}>

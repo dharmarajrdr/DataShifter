@@ -23,6 +23,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +50,7 @@ public class DlqReplayService {
     private final AdapterExecutionManager adapterExecutionManager;
     private final AdapterExecutionBridge adapterExecutionBridge;
     private final ObjectMapper objectMapper;
+    private final StringRedisTemplate stringRedisTemplate;
 
     /**
      * Replays a batch of DLQ events synchronously against the target database.
@@ -105,9 +107,19 @@ public class DlqReplayService {
      */
     @KafkaListener(topics = "datashifter.dlq.replay", groupId = "execution-engine-dlq-replay")
     @Transactional
-    public void onReplayBatch(String payload) {
+    @KafkaListener(
+            topics = "datashifter.dlq.replay",
+            groupId = "execution-engine-dlq-replay",
+            properties = {
+                    "spring.json.use.type.headers=false",
+                    "spring.json.value.default.type=java.util.LinkedHashMap"
+            }
+    )
+    public void onReplayBatch(Map<String, Object> payload) {
+        String pipelineId = null;
         try {
-            ReplayRequest request = objectMapper.readValue(payload, ReplayRequest.class);
+            ReplayRequest request = objectMapper.convertValue(payload, ReplayRequest.class);
+            pipelineId = request != null ? request.getPipelineId() : null;
             ReplayResponse response = replay(request);
 
             for (UUID id : response.getSucceededIds()) {
@@ -127,6 +139,10 @@ public class DlqReplayService {
             }
         } catch (Exception ex) {
             log.error("Failed to process DLQ replay batch from Kafka: {}", ex.getMessage(), ex);
+        } finally {
+            if (pipelineId != null) {
+                stringRedisTemplate.delete("dlq:replay:active:" + pipelineId);
+            }
         }
     }
 

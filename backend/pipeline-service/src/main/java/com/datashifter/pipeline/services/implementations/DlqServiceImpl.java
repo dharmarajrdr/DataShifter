@@ -1,5 +1,6 @@
 package com.datashifter.pipeline.services.implementations;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
@@ -12,6 +13,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
@@ -33,11 +35,13 @@ import lombok.extern.slf4j.Slf4j;
 public class DlqServiceImpl implements DlqService {
 
     private static final String DLQ_REPLAY_TOPIC = "datashifter.dlq.replay";
+    private static final String DLQ_REPLAY_ACTIVE_KEY_PREFIX = "dlq:replay:active:";
     private static final String EXECUTION_ENGINE_REPLAY_URL = "http://execution-engine:8084/api/v1/internal/dlq/replay";
 
     private final DlqEventRepository dlqEventRepository;
     private final PipelineRepository pipelineRepository;
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final StringRedisTemplate stringRedisTemplate;
     private RestTemplate restTemplate = new RestTemplate();
 
     @Value("${datashifter.dlq.sync-threshold:50}")
@@ -101,7 +105,7 @@ public class DlqServiceImpl implements DlqService {
 
     @Override
     @Transactional(readOnly = true)
-    public Map<String, Long> getCounts(String pipelineId) {
+    public Map<String, Object> getCounts(String pipelineId) {
         List<Object[]> rows = dlqEventRepository.countGroupedByStatus(
                 pipelineId, List.of(DlqStatus.DISCARDED, DlqStatus.EXPIRED));
         long pending = 0L;
@@ -120,11 +124,23 @@ public class DlqServiceImpl implements DlqService {
                 failed = count;
             }
         }
+        String activeQueued = stringRedisTemplate.opsForValue().get(DLQ_REPLAY_ACTIVE_KEY_PREFIX + pipelineId);
+        boolean replaying = activeQueued != null;
+        long replayQueuedCount = 0L;
+        if (activeQueued != null) {
+            try {
+                replayQueuedCount = Long.parseLong(activeQueued);
+            } catch (NumberFormatException ignored) {
+                replayQueuedCount = 0L;
+            }
+        }
         return Map.of(
                 "ALL", total,
                 "PENDING", pending,
                 "SUCCEEDED", succeeded,
-                "FAILED", failed
+                "FAILED", failed,
+                "replaying", replaying,
+                "replayQueuedCount", replayQueuedCount
         );
     }
 
@@ -183,7 +199,17 @@ public class DlqServiceImpl implements DlqService {
             return Map.of("reprocessedCount", reprocessedCount, "mode", "SYNC", "totalQueued", 0);
         }
 
-        kafkaTemplate.send(DLQ_REPLAY_TOPIC, pipelineId, Map.of("pipelineId", pipelineId, "eventIds", targetIds));
+        stringRedisTemplate.opsForValue().set(
+                DLQ_REPLAY_ACTIVE_KEY_PREFIX + pipelineId,
+                String.valueOf(toReprocess.size()),
+                Duration.ofMinutes(30));
+        List<Map<String, Object>> asyncEvents = toReprocess.stream()
+                .map(e -> Map.<String, Object>of(
+                        "id", e.getId(),
+                        "targetTable", e.getTargetTable() != null ? e.getTargetTable() : "",
+                        "payloadJson", e.getPayloadJson() != null ? e.getPayloadJson() : ""))
+                .toList();
+        kafkaTemplate.send(DLQ_REPLAY_TOPIC, pipelineId, Map.of("pipelineId", pipelineId, "events", asyncEvents));
         log.info("Queued {} DLQ events for async replay on pipeline {}", toReprocess.size(), pipelineId);
         return Map.of("reprocessedCount", 0, "mode", "ASYNC", "totalQueued", toReprocess.size());
     }

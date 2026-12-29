@@ -47,6 +47,8 @@ class DlqReplayServiceTest {
     private AdapterExecutionManager adapterExecutionManager;
     @Mock
     private AdapterExecutionBridge adapterExecutionBridge;
+    @Mock
+    private org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
 
     private ObjectMapper objectMapper;
     private DlqReplayService dlqReplayService;
@@ -63,7 +65,8 @@ class DlqReplayServiceTest {
                 dlqEventRepository,
                 adapterExecutionManager,
                 adapterExecutionBridge,
-                objectMapper
+                objectMapper,
+                stringRedisTemplate
         );
 
         TargetTableMapping ttm = new TargetTableMapping();
@@ -175,7 +178,8 @@ class DlqReplayServiceTest {
                 ))
                 .build();
 
-        dlqReplayService.onReplayBatch(objectMapper.writeValueAsString(request));
+        dlqReplayService.onReplayBatch(objectMapper.convertValue(
+                request, new com.fasterxml.jackson.core.type.TypeReference<java.util.Map<String, Object>>() {}));
 
         assertThat(successEvent.getStatus()).isEqualTo(DlqStatus.REPROCESSED);
         assertThat(successEvent.getRetryCount()).isEqualTo(2);

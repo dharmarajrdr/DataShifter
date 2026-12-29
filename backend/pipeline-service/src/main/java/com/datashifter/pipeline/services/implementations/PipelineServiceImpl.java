@@ -509,10 +509,15 @@ public class PipelineServiceImpl implements PipelineService {
                 }
             }
         }
-        if (clearDlq && entityManager != null) {
-            entityManager.createQuery("DELETE FROM DlqEvent d WHERE d.pipelineId = :pipelineId")
-                    .setParameter("pipelineId", id)
-                    .executeUpdate();
+        if (clearDlq) {
+            if (entityManager != null) {
+                entityManager.createQuery("DELETE FROM DlqEvent d WHERE d.pipelineId = :pipelineId")
+                        .setParameter("pipelineId", id)
+                        .executeUpdate();
+            }
+            if (stringRedisTemplate != null) {
+                stringRedisTemplate.delete("dlq:replay:active:" + id);
+            }
         }
         entity.setStatus(LifecycleStateFactory.toPipelineStatus(nextState));
         entity.setDeploymentGroupId(null);

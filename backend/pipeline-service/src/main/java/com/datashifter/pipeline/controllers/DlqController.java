@@ -34,7 +34,7 @@ public class DlqController {
 
     @GetMapping("/counts")
     @RequiresPermission(Permissions.PIPELINE_VIEW)
-    public ApiResponse<Map<String, Long>> getCounts(@PathVariable String pipelineId) {
+    public ApiResponse<Map<String, Object>> getCounts(@PathVariable String pipelineId) {
         return ApiResponse.success(dlqService.getCounts(pipelineId));
     }
 
