@@ -38,12 +38,17 @@ public final class ErrorTypeResolver {
      * Resolves an {@link Exception} into a classified {@link ErrorType}.
      */
     public static ErrorType resolveErrorType(Exception e) {
-
+        if (e == null) {
+            return ErrorType.UNKNOWN;
+        }
+        ErrorType byMessage = resolveErrorType(e.getMessage());
+        if (byMessage != ErrorType.UNKNOWN) {
+            return byMessage;
+        }
         if (isConfigurationError(e)) {
             return ErrorType.CONFIGURATION_ERROR;
         }
-        
-        return resolveErrorType(e.getMessage());
+        return ErrorType.UNKNOWN;
     }
 
     public static ErrorType resolveErrorType(String errorType, String errorMessage) {
