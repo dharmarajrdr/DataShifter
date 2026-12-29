@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 export const UndeployConfirmModal = ({
   isOpen,
@@ -7,6 +7,16 @@ export const UndeployConfirmModal = ({
   entityName = '',
   loading = false,
 }) => {
+  const [clearCheckpoint, setClearCheckpoint] = useState(false);
+  const [clearDlq, setClearDlq] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setClearCheckpoint(false);
+      setClearDlq(false);
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   return (
@@ -35,8 +45,33 @@ export const UndeployConfirmModal = ({
 
         <div className="p-5 flex flex-col gap-4">
           <p className="text-sm text-slate-700">
-            The checkpoints will be cleared. Do you want to clear the checkpoints and undeploy?
+            Are you sure you want to undeploy {entityName ? `"${entityName}"` : 'this resource'}?
           </p>
+
+          <div className="flex flex-col gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer select-none">
+              <input
+                id="undeploy-clear-checkpoint"
+                type="checkbox"
+                checked={clearCheckpoint}
+                onChange={(e) => setClearCheckpoint(e.target.checked)}
+                disabled={loading}
+                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span>Clear execution checkpoint</span>
+            </label>
+            <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer select-none">
+              <input
+                id="undeploy-clear-dlq"
+                type="checkbox"
+                checked={clearDlq}
+                onChange={(e) => setClearDlq(e.target.checked)}
+                disabled={loading}
+                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span>Clear DLQ events</span>
+            </label>
+          </div>
 
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
             <button
@@ -51,11 +86,11 @@ export const UndeployConfirmModal = ({
             <button
               id="undeploy-modal-confirm"
               type="button"
-              onClick={onConfirm}
+              onClick={() => onConfirm({ clearCheckpoint, clearDlq })}
               disabled={loading}
               className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold disabled:opacity-50"
             >
-              {loading ? 'Undeploying...' : 'Clear Checkpoints & Undeploy'}
+              {loading ? 'Undeploying...' : 'Undeploy'}
             </button>
           </div>
         </div>

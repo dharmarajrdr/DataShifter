@@ -143,7 +143,7 @@ export const SETTINGS = {
     title: 'Processing',
     subtitle: 'Control how data is read and written',
     chunkSize: 'Chunk size (rows per batch)',
-    chunkHint: 'Larger chunks = faster, but more memory. Recommended: 5,000–20,000',
+    chunkHint: 'Larger chunks = faster, but more memory. Recommended: 1,000-2,000',
     defaultWriteMode: 'Default write mode',
   },
   errorHandling: {
@@ -152,7 +152,7 @@ export const SETTINGS = {
     ignoreExceptions: 'Ignore exceptions',
     ignoreExceptionsDesc: 'Skip failed rows and continue. Errors are logged.',
     maxThreshold: 'Max error threshold',
-    maxThresholdDesc: 'Stop pipeline after N errors even if ignoring exceptions',
+    maxThresholdDesc: 'Stop pipeline after N errors even if "Ignore exceptions" is enabled.',
     logSourceRow: 'Log source row on error',
     logSourceRowDesc: 'Store the full source row data for every failed record',
   },

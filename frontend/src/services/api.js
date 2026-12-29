@@ -199,7 +199,9 @@ export const pipelineApi = {
       return apiClient.post(`/pipelines/${id}/deploy`, { deploymentGroupId: payload?.deploymentGroupId });
     }
     if (action === 'UNDEPLOY') {
-      return apiClient.post(`/pipelines/${id}/undeploy`);
+      const clearCheckpoint = Boolean(payload?.clearCheckpoint);
+      const clearDlq = Boolean(payload?.clearDlq);
+      return apiClient.post(`/pipelines/${id}/undeploy?clearCheckpoint=${clearCheckpoint}&clearDlq=${clearDlq}`);
     }
     return apiClient.post(`/pipelines/${id}/actions`, { action });
   },
@@ -354,6 +356,9 @@ export const errorApi = {
   getByPipelineId: (id, page = 0, size = 20) => USE_MOCK
     ? mockResponse(MOCK_ERRORS)
     : apiClient.get(`/pipelines/${id}/errors?page=${page}&size=${size}`),
+
+  getErrorById: (pipelineId, errorId) =>
+    apiClient.get(`/pipelines/${pipelineId}/errors/${errorId}`),
 
   clear: (id) => USE_MOCK
     ? mockResponse(null)

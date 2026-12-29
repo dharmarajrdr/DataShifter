@@ -1,15 +1,19 @@
 package com.datashifter.execution.strategies.writers;
 
-import com.datashifter.common.enums.WriteMode;
-import com.datashifter.connector.spi.interfaces.ConnectionConfig;
-import com.datashifter.connector.spi.interfaces.DatabaseConnector;
-import com.datashifter.connector.spi.interfaces.WriteResult;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
-
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Component;
+
+import com.datashifter.common.enums.ErrorType;
+import com.datashifter.common.enums.WriteMode;
+import com.datashifter.common.util.ErrorTypeResolver;
+import com.datashifter.connector.spi.interfaces.ConnectionConfig;
+import com.datashifter.connector.spi.interfaces.DatabaseConnector;
+import com.datashifter.connector.spi.interfaces.WriteResult;
+
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * INSERT_ONLY — inserts all records. Fails on PK conflict.
@@ -29,19 +33,13 @@ class InsertOnlyStrategy implements WriteStrategy {
     }
 
     @Override
-    public WriteResult write(DatabaseConnector connector, ConnectionConfig config,
-                              String targetTable, List<Map<String, Object>> records,
-                              String pkColumn) {
+    public WriteResult write(DatabaseConnector connector, ConnectionConfig config, String targetTable, List<Map<String, Object>> records, String pkColumn) {
         log.debug("INSERT_ONLY: writing {} records to {}", records.size(), targetTable);
         WriteResult result = connector.writeBatch(config, targetTable, records, "INSERT_ONLY", pkColumn);
 
         // Reclassify errors — any duplicate key error is PK_DUPLICATE
         result.getFailedRecords().forEach(f -> {
-            String msg = f.getErrorMessage() != null ? f.getErrorMessage().toUpperCase() : "";
-            if (msg.contains("UNIQUE") || msg.contains("DUPLICATE") || msg.contains("PRIMARY")
-                    || msg.contains("ORA-00001") || msg.contains("ALREADY_EXISTS")) {
-                f.setErrorType("PK_DUPLICATE");
-            }
+            f.setErrorType(ErrorTypeResolver.resolveErrorType(f.getErrorMessage()).toString());
         });
 
         return result;
@@ -74,9 +72,7 @@ class InsertIgnoreStrategy implements WriteStrategy {
         // Filter out duplicate key errors — for INSERT_IGNORE, duplicates are treated as skipped / ignored
         List<WriteResult.FailedRecord> realFailures = result.getFailedRecords().stream()
                 .filter(f -> {
-                    String msg = f.getErrorMessage() != null ? f.getErrorMessage().toUpperCase() : "";
-                    boolean isDuplicate = msg.contains("UNIQUE") || msg.contains("DUPLICATE") || msg.contains("PRIMARY")
-                            || msg.contains("ORA-00001") || msg.contains("ALREADY_EXISTS");
+                    boolean isDuplicate = ErrorTypeResolver.resolveErrorType(f.getErrorMessage()) == ErrorType.PK_DUPLICATE;
                     if (isDuplicate) {
                         log.trace("INSERT_IGNORE: ignored duplicate record on PK/unique key in target {}", targetTable);
                     }

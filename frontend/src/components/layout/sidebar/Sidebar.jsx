@@ -48,8 +48,6 @@ export const Sidebar = ({
   onToggleCollapse: controlledToggle,
 }) => {
   const [internalCollapsed, setInternalCollapsed] = useState(getInitialCollapsed);
-  const navigate = useNavigate();
-  const location = useLocation();
 
   const isCollapsed = controlledCollapsed !== undefined ? controlledCollapsed : internalCollapsed;
   const toggleCollapse = controlledToggle || (() => {
@@ -68,7 +66,6 @@ export const Sidebar = ({
       aria-label="Application Sidebar"
       className={`fixed left-0 top-0 h-screen z-40 bg-white border-r border-surface-200 flex flex-col transition-all duration-200 ease-in-out
         ${isCollapsed ? 'w-16' : 'w-60'} ${className}`}
-      style={{ overflow: 'hidden' }}
     >
       <SidebarHeader
         isCollapsed={isCollapsed}

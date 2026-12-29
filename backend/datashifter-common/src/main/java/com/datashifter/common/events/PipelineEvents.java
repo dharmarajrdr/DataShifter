@@ -73,6 +73,7 @@ public class PipelineEvents {
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
     public static class ErrorEvent {
+        private String errorId;
         private String pipelineId;
         private String executionLogId;
         private ErrorType errorType;

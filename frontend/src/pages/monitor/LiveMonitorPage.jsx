@@ -48,6 +48,7 @@ export const LiveMonitorPage = () => {
       if (d) { setData((p) => ({ ...p, ...d, rowsProcessed: d.totalRowsProcessed ?? p.rowsProcessed })); setUpdateCount((c) => c + 1); }
     },
     onStatusChange: (ev) => { setData((p) => (p ? { ...p, status: ev.payload?.newStatus ?? p.status } : p)); },
+    onError: () => { setData((p) => (p ? { ...p, errorsSkipped: (p.errorsSkipped || 0) + 1 } : p)); },
   });
 
   const handleAction = async (action, payload) => {
@@ -71,7 +72,7 @@ export const LiveMonitorPage = () => {
         notification.success('Pipeline deployed successfully');
         setDeployModalOpen(false);
       } else if (action === 'UNDEPLOY') {
-        notification.info('Pipeline undeployed and checkpoints cleared');
+        notification.info('Pipeline undeployed');
         setUndeployModalOpen(false);
       } else if (action === 'START' || action === 'RESUME') notification.success('Pipeline started successfully');
       else if (action === 'PAUSE') notification.info('Pipeline paused');
@@ -117,7 +118,9 @@ export const LiveMonitorPage = () => {
         <UndeployConfirmModal
           isOpen={undeployModalOpen}
           onClose={() => setUndeployModalOpen(false)}
-          onConfirm={() => handleAction('UNDEPLOY', { confirmed: true })}
+          onConfirm={({ clearCheckpoint, clearDlq } = {}) =>
+            handleAction('UNDEPLOY', { confirmed: true, clearCheckpoint, clearDlq })
+          }
           entityName={data.pipelineName}
           loading={actionLoading === 'UNDEPLOY'}
         />

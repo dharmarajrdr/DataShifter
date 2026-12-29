@@ -1,10 +1,29 @@
 package com.datashifter.execution.cdc;
 
-import com.datashifter.common.cdc.*;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
+
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Component;
+
+import com.datashifter.common.cdc.CdcEvent;
+import com.datashifter.common.cdc.CdcPosition;
+import com.datashifter.common.cdc.CdcWriteResult;
 import com.datashifter.common.enums.CdcOperationType;
 import com.datashifter.common.enums.PipelineStatus;
 import com.datashifter.common.events.KafkaTopics;
-import com.datashifter.common.events.PipelineEvents.*;
+import com.datashifter.common.events.PipelineEvents.ProgressEvent;
+import com.datashifter.common.events.PipelineEvents.StatusChangeEvent;
 import com.datashifter.common.models.ColumnMapping;
 import com.datashifter.common.models.Connection;
 import com.datashifter.common.models.Pipeline;
@@ -14,18 +33,16 @@ import com.datashifter.common.utils.EncryptionUtil;
 import com.datashifter.connector.cdc.checkpoint.CdcCheckpointManager;
 import com.datashifter.connector.cdc.replay.CdcMicroBatchAggregator;
 import com.datashifter.connector.cdc.replay.CdcReplayCoordinator;
-import com.datashifter.connector.cdc.segregation.*;
+import com.datashifter.connector.cdc.segregation.CdcColumnTransformation;
+import com.datashifter.connector.cdc.segregation.CdcOperationFilter;
+import com.datashifter.connector.cdc.segregation.CdcSegregationEngine;
+import com.datashifter.connector.cdc.segregation.CdcTableFilter;
+import com.datashifter.connector.cdc.segregation.CdcTableMappingConfig;
 import com.datashifter.connector.spi.interfaces.ConnectionConfig;
 import com.datashifter.execution.adapters.AdapterExecutionBridge;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.stereotype.Component;
-
-import java.time.Instant;
-import java.util.*;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.stream.Collectors;
 
 /**
  * Helper component for CDC event segregation, micro-batch flushing,
@@ -291,7 +308,7 @@ public class CdcEventProcessor {
                 .schemaName(conn.getSchemaName())
                 .username(conn.getUsername())
                 .password(decryptPasswordSafe(conn.getEncryptedPassword()))
-                .maxPoolSize(poolSize != null ? poolSize : 10)
+                .maxPoolSize(poolSize != null ? poolSize : 1)
                 .ignoreExceptions(pipeline != null && Boolean.TRUE.equals(pipeline.getIgnoreExceptions()))
                 .maxErrorThreshold(pipeline != null && pipeline.getMaxErrorThreshold() != null ? pipeline.getMaxErrorThreshold() : 1000)
                 .build();

@@ -51,13 +51,6 @@ const WorkflowBuilderHeader = ({
 
       {canEdit && (
         <div id="workflow-builder-header-actions" className="flex items-center gap-2.5">
-          {isEditMode && (
-            <button id="workflow-builder-monitor-btn" type="button" onClick={onNavigateMonitor} className="px-3.5 py-1.5 rounded-lg border border-slate-300 hover:border-slate-400 bg-white text-slate-700 text-xs font-medium cursor-pointer inline-flex items-center gap-1.5 transition-colors">
-              <i className="fa-solid fa-chart-line text-[11px]" aria-hidden="true" />
-              <span>Monitor</span>
-            </button>
-          )}
-
           <button id="workflow-builder-cancel-btn" type="button" onClick={onCancel} className="px-4 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium cursor-pointer transition-colors">
             Cancel
           </button>

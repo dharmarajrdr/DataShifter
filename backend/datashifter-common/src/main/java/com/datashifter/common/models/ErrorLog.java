@@ -19,6 +19,9 @@ public class ErrorLog extends BaseEntity {
     @Column(name = "pipeline_id", nullable = false, length = 36)
     private String pipelineId;
 
+    @Column(name = "error_id", length = 36)
+    private String errorId;
+
     @Column(name = "execution_log_id", length = 36)
     private String executionLogId;
 

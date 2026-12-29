@@ -15,6 +15,7 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 public class DlqEventMessage {
+    private String errorId;
     private String pipelineId;
     private String executionLogId;
     private String sourceTable;

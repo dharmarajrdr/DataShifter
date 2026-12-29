@@ -1,9 +1,24 @@
 package com.datashifter.execution.services.implementations;
 
+import java.time.Instant;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Component;
+
 import com.datashifter.common.enums.PipelineStatus;
 import com.datashifter.common.events.KafkaTopics;
-import com.datashifter.common.events.PipelineEvents.*;
-import com.datashifter.common.models.*;
+import com.datashifter.common.events.PipelineEvents.ProgressEvent;
+import com.datashifter.common.events.PipelineEvents.StatusChangeEvent;
+import com.datashifter.common.models.Connection;
+import com.datashifter.common.models.Filter;
+import com.datashifter.common.models.Pipeline;
+import com.datashifter.common.models.PipelineTable;
+import com.datashifter.common.models.TargetTableMapping;
 import com.datashifter.common.utils.EncryptionUtil;
 import com.datashifter.connector.factories.ConnectorFactory;
 import com.datashifter.connector.spi.interfaces.ConnectionConfig;
@@ -16,14 +31,9 @@ import com.datashifter.execution.repositories.ExecutionConnectionRepository;
 import com.datashifter.execution.strategies.filters.FilterChain;
 import com.datashifter.execution.strategies.filters.RowFilter;
 import com.datashifter.execution.strategies.writers.WriteStrategyExecutor;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.stereotype.Component;
-
-import java.time.Instant;
-import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Helper component for building execution context, managing checkpoints,
@@ -65,8 +75,8 @@ public class ExecutionCheckpointHelper {
                 .startedAt(Instant.now())
                 .build();
 
-        int srcPool = pipeline.getSourcePoolSize() != null ? pipeline.getSourcePoolSize() : 10;
-        int tgtPool = pipeline.getTargetPoolSize() != null ? pipeline.getTargetPoolSize() : 10;
+        int srcPool = pipeline.getSourcePoolSize() != null ? pipeline.getSourcePoolSize() : 1;
+        int tgtPool = pipeline.getTargetPoolSize() != null ? pipeline.getTargetPoolSize() : 1;
         log.info("Connection pools: Source DB = {} connections, Target DB = {} connections", srcPool, tgtPool);
 
         DatabaseConnector sourceConnector = (ctx.getSourceConfig() != null && ctx.getSourceConfig().getDbType() != null)

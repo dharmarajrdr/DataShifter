@@ -1,4 +1,3 @@
-import React from 'react';
 import { COLORS, FONT, SPACING } from '../../../constants/design';
 import { FRSC } from '../../../constants/layouts';
 import { SETTINGS } from '../../../constants/literals';
@@ -15,9 +14,9 @@ export const PipelineSettingsProcessingCard = ({ settings, update }) => (
         <div style={{ ...FRSC, gap: SPACING.sm }}>
           <input
             type="range"
-            min="1000"
-            max="100000"
-            step="1000"
+            min="100"
+            max="10000"
+            step="50"
             value={settings.chunkSize || 10000}
             onChange={(e) => update('chunkSize', Number(e.target.value))}
             style={{ flex: 1 }}

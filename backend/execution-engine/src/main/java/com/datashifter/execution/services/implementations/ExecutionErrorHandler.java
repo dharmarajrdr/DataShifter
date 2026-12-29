@@ -1,22 +1,28 @@
 package com.datashifter.execution.services.implementations;
 
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Component;
+
 import com.datashifter.common.enums.ErrorType;
 import com.datashifter.common.events.KafkaTopics;
 import com.datashifter.common.events.PipelineEvents.ErrorEvent;
 import com.datashifter.common.exceptions.DatashifterException;
 import com.datashifter.common.models.PipelineTable;
 import com.datashifter.common.models.TargetTableMapping;
+import com.datashifter.common.util.ErrorTypeResolver;
 import com.datashifter.connector.spi.interfaces.WriteResult;
 import com.datashifter.execution.contexts.ExecutionContext;
+import com.datashifter.execution.dlq.DlqEventMessage;
+import com.datashifter.execution.dlq.DlqFailureHandler;
 import com.datashifter.execution.utils.ErrorMessageEnricher;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.stereotype.Component;
-
-import java.time.Instant;
-import java.util.Map;
 
 /**
  * Handles mapping and write errors during batch execution, including
@@ -29,6 +35,7 @@ public class ExecutionErrorHandler {
 
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final ObjectMapper objectMapper;
+    private final DlqFailureHandler dlqFailureHandler;
 
     public void handleMappingErrors(ExecutionContext ctx, PipelineTable pt,
                                     TargetTableMapping ttm, ColumnMapperService.BatchMappingResult mappingResult,
@@ -86,7 +93,7 @@ public class ExecutionErrorHandler {
                     ctx.getPipelineId(), pt.getSourceTable(), ttm.getTargetTable(), chunkNumber, result.getFailureCount(), firstError);
 
             publishErrorEvent(ctx, pt, ttm, chunkNumber,
-                    first != null ? resolveErrorType(first.getErrorType()) : ErrorType.WRITE_FAILED,
+                    first != null ? ErrorTypeResolver.resolveErrorType(first.getErrorType(), first.getErrorMessage()) : ErrorType.WRITE_FAILED,
                     String.format("%d rows failed in chunk %d. First error: %s", result.getFailureCount(), chunkNumber, firstError),
                     logSourceRow && first != null ? serializeRecord(first.getRecord()) : null, true);
 
@@ -105,8 +112,24 @@ public class ExecutionErrorHandler {
             log.error("WRITE ERROR: pipeline={}, table={} → {}, chunk={}, errorCount={}/{}, error={}",
                     ctx.getPipelineId(), pt.getSourceTable(), ttm.getTargetTable(), chunkNumber, errorCount, maxThreshold, enrichedMessage);
 
-            publishErrorEvent(ctx, pt, ttm, chunkNumber, resolveErrorType(failed.getErrorType()), enrichedMessage,
-                    logSourceRow ? serializeRecord(failed.getRecord()) : null, thresholdExceeded);
+            ErrorType resolvedType = ErrorTypeResolver.resolveErrorType(failed.getErrorType(), failed.getErrorMessage());
+            String serializedRecord = serializeRecord(failed.getRecord());
+            String errorId = UUID.randomUUID().toString();
+            publishErrorEvent(ctx, pt, ttm, chunkNumber, resolvedType, enrichedMessage,
+                    logSourceRow ? serializedRecord : null, thresholdExceeded, errorId);
+
+            dlqFailureHandler.handleFailure(ctx.getPipeline(), DlqEventMessage.builder()
+                    .errorId(errorId)
+                    .pipelineId(ctx.getPipelineId())
+                    .executionLogId(ctx.getExecutionLogId())
+                    .sourceTable(pt.getSourceTable())
+                    .targetTable(ttm.getTargetTable())
+                    .sourceRecord(serializedRecord)
+                    .errorType(resolvedType.name())
+                    .errorMessage(enrichedMessage)
+                    .chunkNumber(chunkNumber)
+                    .timestamp(Instant.now())
+                    .build());
 
             if (thresholdExceeded) {
                 throw new DatashifterException(String.format(
@@ -119,7 +142,14 @@ public class ExecutionErrorHandler {
     private void publishErrorEvent(ExecutionContext ctx, PipelineTable pt, TargetTableMapping ttm,
                                    long chunkNumber, ErrorType errorType, String errorMessage,
                                    String sourceRowData, boolean pipelineStopped) {
+        publishErrorEvent(ctx, pt, ttm, chunkNumber, errorType, errorMessage, sourceRowData, pipelineStopped, null);
+    }
+
+    private void publishErrorEvent(ExecutionContext ctx, PipelineTable pt, TargetTableMapping ttm,
+                                   long chunkNumber, ErrorType errorType, String errorMessage,
+                                   String sourceRowData, boolean pipelineStopped, String errorId) {
         kafkaTemplate.send(KafkaTopics.PIPELINE_ERRORS, ErrorEvent.builder()
+                .errorId(errorId)
                 .pipelineId(ctx.getPipelineId())
                 .executionLogId(ctx.getExecutionLogId())
                 .errorType(errorType)
@@ -131,14 +161,6 @@ public class ExecutionErrorHandler {
                 .pipelineStopped(pipelineStopped)
                 .timestamp(Instant.now())
                 .build());
-    }
-
-    private ErrorType resolveErrorType(String errorType) {
-        try {
-            return ErrorType.valueOf(errorType);
-        } catch (Exception e) {
-            return ErrorType.UNKNOWN;
-        }
     }
 
     private String serializeRecord(Map<String, Object> record) {

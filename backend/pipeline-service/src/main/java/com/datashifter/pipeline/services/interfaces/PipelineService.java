@@ -40,6 +40,8 @@ public interface PipelineService {
 
     PipelineResponse undeploy(String id);
 
+    PipelineResponse undeploy(String id, boolean clearCheckpoint, boolean clearDlq);
+
     /** Clone an existing pipeline into a new DRAFT pipeline */
     PipelineResponse clonePipeline(String id);
 }

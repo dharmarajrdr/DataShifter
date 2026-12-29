@@ -1,12 +1,31 @@
 package com.datashifter.execution.parallel;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentSkipListSet;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Service;
+
 import com.datashifter.common.enums.ErrorType;
-import com.datashifter.common.exceptions.DatashifterException;
 import com.datashifter.common.events.KafkaTopics;
-import com.datashifter.common.events.PipelineEvents.*;
+import com.datashifter.common.events.PipelineEvents.ErrorEvent;
+import com.datashifter.common.events.PipelineEvents.ProgressEvent;
+import com.datashifter.common.exceptions.DatashifterException;
 import com.datashifter.common.models.PipelineTable;
 import com.datashifter.common.models.TargetTableMapping;
-import com.datashifter.connector.spi.interfaces.ConnectionConfig;
+import com.datashifter.common.util.ErrorTypeResolver;
 import com.datashifter.connector.spi.interfaces.DatabaseConnector;
 import com.datashifter.connector.spi.interfaces.WriteResult;
 import com.datashifter.execution.checkpoint.CheckpointManager;
@@ -14,21 +33,14 @@ import com.datashifter.execution.checkpoint.CheckpointManager.Checkpoint;
 import com.datashifter.execution.consumers.CommandRegistry;
 import com.datashifter.execution.contexts.ExecutionContext;
 import com.datashifter.execution.contexts.ExecutionContext.TargetTableContext;
-import com.datashifter.execution.services.implementations.ColumnMapperService;
-import com.datashifter.execution.strategies.filters.FilterChain;
 import com.datashifter.execution.contexts.TransformationExecutionContext;
 import com.datashifter.execution.contexts.TransformationExecutionContextHolder;
+import com.datashifter.execution.services.implementations.ColumnMapperService;
+import com.datashifter.execution.strategies.filters.FilterChain;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.stereotype.Service;
-
-import java.time.Instant;
-import java.util.*;
-import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Parallel chunk processor — producer-consumer pattern.
@@ -374,7 +386,7 @@ public class ParallelChunkProcessor {
                     : "Write failed";
             kafkaTemplate.send(KafkaTopics.PIPELINE_ERRORS, ErrorEvent.builder()
                     .pipelineId(ctx.getPipelineId()).executionLogId(ctx.getExecutionLogId())
-                    .errorType(first != null ? resolveErrorType(first.getErrorType()) : ErrorType.WRITE_FAILED)
+                    .errorType(first != null ? ErrorTypeResolver.resolveErrorType(first.getErrorType(), first.getErrorMessage()) : ErrorType.WRITE_FAILED)
                     .sourceTable(pt.getSourceTable()).targetTable(ttm.getTargetTable())
                     .chunkNumber(chunkNumber).errorMessage(firstError)
                     .sourceRowData(logSourceRow && first != null ? serializeRecord(first.getRecord()) : null)
@@ -395,7 +407,7 @@ public class ParallelChunkProcessor {
 
             kafkaTemplate.send(KafkaTopics.PIPELINE_ERRORS, ErrorEvent.builder()
                     .pipelineId(ctx.getPipelineId()).executionLogId(ctx.getExecutionLogId())
-                    .errorType(resolveErrorType(failed.getErrorType()))
+                    .errorType(ErrorTypeResolver.resolveErrorType(failed.getErrorType(), failed.getErrorMessage()))
                     .sourceTable(pt.getSourceTable()).targetTable(ttm.getTargetTable())
                     .chunkNumber(chunkNumber).errorMessage(enriched)
                     .sourceRowData(logSourceRow ? serializeRecord(failed.getRecord()) : null)
@@ -424,10 +436,6 @@ public class ParallelChunkProcessor {
             }
         }
         return val != null ? val.toString() : null;
-    }
-
-    private ErrorType resolveErrorType(String type) {
-        try { return ErrorType.valueOf(type); } catch (Exception e) { return ErrorType.UNKNOWN; }
     }
 
     private String serializeRecord(Map<String, Object> record) {

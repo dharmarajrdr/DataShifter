@@ -161,7 +161,7 @@ export const ImportPipelineModal = ({ isOpen, onClose, onImportSuccess }) => {
           alignItems: 'center',
           justifyContent: 'center',
           zIndex: 1000,
-          backdropFilter: 'blur(2px)',
+          backdropFilter: 'blur(3px)',
         }}
         onClick={(e) => {
           if (e.target === e.currentTarget && stage !== 'importing' && !isRollingBack) {

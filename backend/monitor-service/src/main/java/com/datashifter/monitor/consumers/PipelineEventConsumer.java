@@ -70,6 +70,7 @@ public class PipelineEventConsumer {
 
         // Persist error to Postgres
         ErrorLog errorLog = ErrorLog.builder()
+                .errorId(event.getErrorId())
                 .pipelineId(event.getPipelineId())
                 .executionLogId(event.getExecutionLogId())
                 .errorType(event.getErrorType())

@@ -2,8 +2,9 @@ import { BORDER_RADIUS, COLORS, FONT, SPACING } from '../../../constants/design'
 import { SETTINGS } from '../../../constants/literals';
 import { Toggle } from '../../common';
 import { SectionTitle, SettingRow } from './PipelineSettingsCommon';
+import PipelineSettingsDlqCard from './PipelineSettingsDlqCard';
 
-export const PipelineSettingsErrorCard = ({ settings, update }) => (
+export const PipelineSettingsErrorCard = ({ settings, update , pipelineId }) => (
   <>
     <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs mb-6">
       <SectionTitle title={SETTINGS.errorHandling.title} subtitle={SETTINGS.errorHandling.subtitle} />
@@ -26,6 +27,7 @@ export const PipelineSettingsErrorCard = ({ settings, update }) => (
               style={{ width: '80px', padding: `${SPACING.xxs} ${SPACING.xs}`, border: `1px solid ${COLORS.border.light}`, borderRadius: BORDER_RADIUS.sm, fontSize: FONT.size.sm, textAlign: 'right', fontFamily: 'monospace' }}
             />
           </SettingRow>
+          <PipelineSettingsDlqCard pipelineId={pipelineId} settings={settings} update={update} />
         </div>
       )}
     </div>

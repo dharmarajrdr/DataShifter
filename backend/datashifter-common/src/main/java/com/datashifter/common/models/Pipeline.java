@@ -123,6 +123,14 @@ public class Pipeline extends BaseEntity {
     @Column(name = "cdc_file_pattern", length = 255)
     private String cdcFilePattern;
 
+    @Column(name = "filter_transaction_boundary")
+    @Builder.Default
+    private Boolean filterTransactionBoundary = false;
+
+    @Column(name = "preserve_transaction_boundary")
+    @Builder.Default
+    private Boolean preserveTransactionBoundary = false;
+
     @Column(name = "cdc_starting_scn", length = 50)
     private String cdcStartingScn;
 

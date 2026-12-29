@@ -20,10 +20,10 @@ export const parseErrorDetails = (rawMessage, errorType) => {
   let remediation = null;
   if (msg.includes(' — ')) {
     remediation = msg.split(' — ')[1].trim();
+  } else if (errorType === 'PK_DUPLICATE' || msg.includes('io.grpc.StatusRuntimeException: ALREADY_EXISTS')) {
+    remediation = 'Switch write mode to UPSERT or truncate the target table before re-running.';
   } else if (msg.includes('ENGINE_OFFLINE')) {
     remediation = 'Start the execution-engine container (e.g. docker compose up -d execution-engine).';
-  } else if (errorType === 'PK_DUPLICATE') {
-    remediation = 'Switch write mode to UPSERT or truncate the target table before re-running.';
   } else if (errorType === 'NULL_CONSTRAINT') {
     remediation = 'Provide a default value or map a non-null source column in column mapping.';
   } else if (errorType === 'ADAPTER_ERROR' || msg.toLowerCase().includes('adapter')) {

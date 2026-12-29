@@ -208,6 +208,10 @@ public class PipelineServiceImpl implements PipelineService {
         if (req.getTargetPoolSize() != null) entity.setTargetPoolSize(req.getTargetPoolSize());
         if (req.getPreviewInflightRecords() != null) entity.setPreviewInflightRecords(req.getPreviewInflightRecords());
         if (req.getClearLogsOnStart() != null) entity.setClearLogsOnStart(req.getClearLogsOnStart());
+        if (req.getDlqEnabled() != null) entity.setDlqEnabled(req.getDlqEnabled());
+        if (req.getDlqTtlHours() != null) entity.setDlqTtlHours(req.getDlqTtlHours());
+        if (req.getClearDlqOnStart() != null) entity.setClearDlqOnStart(req.getClearDlqOnStart());
+        if (req.getDlqWebhookChannelId() != null) entity.setDlqWebhookChannelId(req.getDlqWebhookChannelId().isBlank() ? null : req.getDlqWebhookChannelId());
         if (req.getPipelineMode() != null) entity.setPipelineMode(req.getPipelineMode());
         if (req.getCdcDirectoryPath() != null) entity.setCdcDirectoryPath(req.getCdcDirectoryPath());
         if (req.getCdcFilePattern() != null) entity.setCdcFilePattern(req.getCdcFilePattern());
@@ -456,6 +460,9 @@ public class PipelineServiceImpl implements PipelineService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.datashifter.pipeline.services.interfaces.NodeSchedulerService nodeSchedulerService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
+
     @Override
     @Transactional
     public PipelineResponse deploy(String id, String deploymentGroupId) {
@@ -478,10 +485,39 @@ public class PipelineServiceImpl implements PipelineService {
     @Override
     @Transactional
     public PipelineResponse undeploy(String id) {
+        return undeploy(id, false, false);
+    }
+
+    @Override
+    @Transactional
+    public PipelineResponse undeploy(String id, boolean clearCheckpoint, boolean clearDlq) {
         Pipeline entity = pipelineMapper.findEntity(id);
         LifecycleState nextState = LifecycleStateFactory.fromPipelineStatus(entity.getStatus()).undeploy();
-        if (cdcCheckpointService != null) {
-            cdcCheckpointService.clearCheckpoint(id);
+        if (clearCheckpoint) {
+            if (cdcCheckpointService != null) {
+                cdcCheckpointService.clearCheckpoint(id);
+            }
+            if (entityManager != null) {
+                entityManager.createQuery("DELETE FROM ChunkCursor c WHERE c.pipelineId = :pipelineId")
+                        .setParameter("pipelineId", id)
+                        .executeUpdate();
+            }
+            if (stringRedisTemplate != null) {
+                var keys = stringRedisTemplate.keys("checkpoint:fenced:" + id + ":*");
+                if (keys != null && !keys.isEmpty()) {
+                    stringRedisTemplate.delete(keys);
+                }
+            }
+        }
+        if (clearDlq) {
+            if (entityManager != null) {
+                entityManager.createQuery("DELETE FROM DlqEvent d WHERE d.pipelineId = :pipelineId")
+                        .setParameter("pipelineId", id)
+                        .executeUpdate();
+            }
+            if (stringRedisTemplate != null) {
+                stringRedisTemplate.delete("dlq:replay:active:" + id);
+            }
         }
         entity.setStatus(LifecycleStateFactory.toPipelineStatus(nextState));
         entity.setDeploymentGroupId(null);
