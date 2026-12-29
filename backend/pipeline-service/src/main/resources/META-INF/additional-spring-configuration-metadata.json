@@ -1,0 +1,35 @@
+{
+  "properties": [
+    {
+      "name": "datashifter.dlq.sync-threshold",
+      "type": "java.lang.Integer",
+      "defaultValue": 50,
+      "description": "Maximum number of pending DLQ events replayed synchronously; batches at or above this threshold are dispatched asynchronously via Kafka."
+    },
+    {
+      "name": "datashifter.adapters.storage.root",
+      "type": "java.lang.String",
+      "description": "Root filesystem directory where uploaded connector/adapter JARs and bundles are stored."
+    },
+    {
+      "name": "datashifter.udf.storage.root",
+      "type": "java.lang.String",
+      "description": "Root filesystem directory where uploaded user-defined function (UDF) JARs are stored."
+    },
+    {
+      "name": "datashifter.jwt.secret",
+      "type": "java.lang.String",
+      "description": "Secret key used to sign and verify JWT access and refresh tokens."
+    },
+    {
+      "name": "datashifter.jwt.access-token-expiry-ms",
+      "type": "java.lang.Long",
+      "description": "Expiration duration in milliseconds for JWT access tokens."
+    },
+    {
+      "name": "datashifter.jwt.refresh-token-expiry-ms",
+      "type": "java.lang.Long",
+      "description": "Expiration duration in milliseconds for JWT refresh tokens."
+    }
+  ]
+}

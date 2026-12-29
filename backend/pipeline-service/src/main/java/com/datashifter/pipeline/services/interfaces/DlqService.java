@@ -5,6 +5,7 @@ import com.datashifter.common.models.DlqEvent;
 import org.springframework.data.domain.Page;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public interface DlqService {
@@ -13,7 +14,9 @@ public interface DlqService {
 
     Page<DlqEvent> listEvents(String pipelineId, int page, int size, DlqStatus status);
 
-    int reprocessEvents(String pipelineId, List<UUID> eventIds);
+    Map<String, Long> getCounts(String pipelineId);
+
+    Map<String, Object> reprocessEvents(String pipelineId, List<UUID> eventIds);
 
     void clearEvents(String pipelineId);
 

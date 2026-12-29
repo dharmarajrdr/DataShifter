@@ -2,15 +2,21 @@ package com.datashifter.pipeline.services.implementations;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
 
 import com.datashifter.common.enums.DlqStatus;
 import com.datashifter.common.models.DlqEvent;
@@ -26,8 +32,16 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class DlqServiceImpl implements DlqService {
 
+    private static final String DLQ_REPLAY_TOPIC = "datashifter.dlq.replay";
+    private static final String EXECUTION_ENGINE_REPLAY_URL = "http://execution-engine:8084/api/v1/internal/dlq/replay";
+
     private final DlqEventRepository dlqEventRepository;
     private final PipelineRepository pipelineRepository;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private RestTemplate restTemplate = new RestTemplate();
+
+    @Value("${datashifter.dlq.sync-threshold:50}")
+    private int syncThreshold = 50;
 
     @KafkaListener( topics = "datashifter.dlq", groupId = "pipeline-service-dlq",
         properties = {
@@ -86,27 +100,92 @@ public class DlqServiceImpl implements DlqService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Map<String, Long> getCounts(String pipelineId) {
+        List<Object[]> rows = dlqEventRepository.countGroupedByStatus(
+                pipelineId, List.of(DlqStatus.DISCARDED, DlqStatus.EXPIRED));
+        long pending = 0L;
+        long succeeded = 0L;
+        long failed = 0L;
+        long total = 0L;
+        for (Object[] row : rows) {
+            DlqStatus status = (DlqStatus) row[0];
+            long count = ((Number) row[1]).longValue();
+            total += count;
+            if (status == DlqStatus.PENDING) {
+                pending = count;
+            } else if (status == DlqStatus.REPROCESSED) {
+                succeeded = count;
+            } else if (status == DlqStatus.FAILED) {
+                failed = count;
+            }
+        }
+        return Map.of(
+                "ALL", total,
+                "PENDING", pending,
+                "SUCCEEDED", succeeded,
+                "FAILED", failed
+        );
+    }
+
+    @Override
     @Transactional
-    public int reprocessEvents(String pipelineId, List<UUID> eventIds) {
+    public Map<String, Object> reprocessEvents(String pipelineId, List<UUID> eventIds) {
         List<DlqEvent> candidates = (eventIds == null || eventIds.isEmpty())
                 ? dlqEventRepository.findByPipelineIdOrderByCreatedAtDesc(pipelineId)
                 : dlqEventRepository.findAllById(eventIds);
 
         List<DlqEvent> toReprocess = candidates.stream()
-                .filter(e -> pipelineId.equals(e.getPipelineId()) && e.getStatus() == DlqStatus.PENDING)
+                .filter(e -> pipelineId.equals(e.getPipelineId())
+                        && (e.getStatus() == DlqStatus.PENDING || e.getStatus() == DlqStatus.FAILED))
                 .toList();
 
-        for (DlqEvent event : toReprocess) {
-            event.setRetryCount(event.getRetryCount() + 1);
-            event.setStatus(DlqStatus.REPROCESSED);
+        if (toReprocess.isEmpty()) {
+            return Map.of("reprocessedCount", 0, "mode", "SYNC", "totalQueued", 0);
         }
 
-        if (!toReprocess.isEmpty()) {
+        List<UUID> targetIds = toReprocess.stream().map(DlqEvent::getId).toList();
+
+        if (toReprocess.size() < syncThreshold) {
+            Set<UUID> succeededIds = new HashSet<>();
+            String syncError = null;
+            try {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> response = restTemplate.postForObject(
+                        EXECUTION_ENGINE_REPLAY_URL,
+                        Map.of("pipelineId", pipelineId, "eventIds", targetIds),
+                        Map.class);
+                if (response != null && response.get("succeededIds") instanceof Collection<?> ids) {
+                    for (Object id : ids) {
+                        if (id != null) {
+                            succeededIds.add(UUID.fromString(String.valueOf(id)));
+                        }
+                    }
+                }
+            } catch (Exception ex) {
+                syncError = ex.getMessage() != null ? ex.getMessage() : "Sync DLQ replay failed";
+                log.warn("Sync DLQ replay failed for pipeline {}: {}", pipelineId, syncError);
+            }
+
+            int reprocessedCount = 0;
+            for (DlqEvent event : toReprocess) {
+                event.setRetryCount(event.getRetryCount() + 1);
+                if (succeededIds.contains(event.getId())) {
+                    event.setStatus(DlqStatus.REPROCESSED);
+                    reprocessedCount++;
+                } else {
+                    event.setStatus(DlqStatus.FAILED);
+                }
+            }
+
             dlqEventRepository.saveAll(toReprocess);
-            log.info("Reprocessed {} DLQ events for pipeline {}", toReprocess.size(), pipelineId);
+            log.info("Sync reprocessed {}/{} DLQ events for pipeline {}", reprocessedCount, toReprocess.size(), pipelineId);
+            return Map.of("reprocessedCount", reprocessedCount, "mode", "SYNC", "totalQueued", 0);
         }
 
-        return toReprocess.size();
+        kafkaTemplate.send(DLQ_REPLAY_TOPIC, pipelineId, Map.of("pipelineId", pipelineId, "eventIds", targetIds));
+        log.info("Queued {} DLQ events for async replay on pipeline {}", toReprocess.size(), pipelineId);
+        return Map.of("reprocessedCount", 0, "mode", "ASYNC", "totalQueued", toReprocess.size());
     }
 
     @Override

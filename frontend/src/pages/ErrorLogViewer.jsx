@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiGuard, BarLoader, Button, Chip, ConfirmationModal, MetricCard, PageHeader, SkeletonLoader } from '../components/common';
 import ErrorDetailDrawer from '../components/monitor/ErrorDetailDrawer';
 import DlqDrawer from '../components/pipeline/dlq/DlqDrawer';
@@ -12,6 +12,7 @@ import { ERRORS } from '../constants/literals';
 import { useAuth } from '../contexts/AuthContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { errorApi } from '../services/api';
+import { getDlqCounts } from '../services/dlqApi';
 import { downloadFile, exportFormats } from '../utils/errorExportUtils';
 import { ForbiddenPage } from './ErrorPage';
 
@@ -109,8 +110,11 @@ const ErrorLogViewer = () => {
   const [selectedErrorState, setSelectedErrorState] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailNotFound, setDetailNotFound] = useState(false);
+  const [dlqStats, setDlqStats] = useState({ replayed: 0, total: 0 });
   const { pipelineId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const dlqOpen = location.pathname.endsWith('/dlq');
   const [searchParams, setSearchParams] = useSearchParams();
   const errorIdParam = searchParams.get('errorId');
 
@@ -167,6 +171,22 @@ const ErrorLogViewer = () => {
     return () => { cancelled = true; };
   }, [errorIdParam, pipelineId, canViewPipeline, canViewErrors, selectedErrorState?.id]);
 
+  const fetchDlqStats = useCallback(() => {
+    if (!pipelineId || !canViewPipeline || !canViewErrors) return;
+    getDlqCounts(pipelineId)
+      .then((counts) => {
+        setDlqStats({
+          replayed: counts?.SUCCEEDED ?? 0,
+          total: counts?.ALL ?? 0,
+        });
+      })
+      .catch(() => {});
+  }, [pipelineId, canViewPipeline, canViewErrors]);
+
+  useEffect(() => {
+    fetchDlqStats();
+  }, [fetchDlqStats, dlqOpen]);
+
   const fetchErrors = useCallback(() => {
     if (!canViewPipeline || !canViewErrors) {
       setLoading(false);
@@ -214,7 +234,6 @@ const ErrorLogViewer = () => {
   const uniqueTypes = [...new Set(allErrors.map(e => e.type).filter(Boolean))];
 
   const [confirmClear, setConfirmClear] = useState(false);
-  const dlqOpen = location.pathname.endsWith('/dlq');
   const setDlqOpen = (open) => {
     if (open) {
       navigate(`/pipelines/${pipelineId}/errors/dlq`);
@@ -320,9 +339,9 @@ const ErrorLogViewer = () => {
               color={totalErrors === 0 ? COLORS.status.successDark : COLORS.status.warningDark}
             />
             <MetricCard
-              label={ERRORS.pipelineStopped}
-              value={data.pipelineStopped || 0}
-              color={totalErrors === 0 ? COLORS.status.successDark : COLORS.status.errorDark}
+              label="DLQ Events (Replayed / Total)"
+              value={`${dlqStats.replayed} / ${dlqStats.total}`}
+              color={COLORS.brand.primary}
             />
             <MetricCard
               label={totalErrors === 0 ? 'DATA INTEGRITY' : ERRORS.errorRate}

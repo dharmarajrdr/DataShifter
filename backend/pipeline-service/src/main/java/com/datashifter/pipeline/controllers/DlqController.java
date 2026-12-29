@@ -32,14 +32,20 @@ public class DlqController {
         return ApiResponse.success(dlqService.listEvents(pipelineId, page, size, status));
     }
 
+    @GetMapping("/counts")
+    @RequiresPermission(Permissions.PIPELINE_VIEW)
+    public ApiResponse<Map<String, Long>> getCounts(@PathVariable String pipelineId) {
+        return ApiResponse.success(dlqService.getCounts(pipelineId));
+    }
+
     @PostMapping("/reprocess")
     @RequiresPermission(Permissions.PIPELINE_RUN)
-    public ApiResponse<Map<String, Integer>> reprocessEvents(
+    public ApiResponse<Map<String, Object>> reprocessEvents(
             @PathVariable String pipelineId,
             @RequestBody(required = false) ReprocessRequest request) {
         List<UUID> eventIds = request != null ? request.getEventIds() : null;
-        int count = dlqService.reprocessEvents(pipelineId, eventIds);
-        return ApiResponse.success(Map.of("reprocessedCount", count), "Reprocessed " + count + " DLQ events");
+        Map<String, Object> result = dlqService.reprocessEvents(pipelineId, eventIds);
+        return ApiResponse.success(result, "DLQ replay initiated (" + result.get("mode") + ")");
     }
 
     @PostMapping("/clear")

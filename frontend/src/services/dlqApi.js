@@ -17,8 +17,12 @@ export const clearDlqEvents = async (pipelineId) =>
 export const discardDlqEvent = async (pipelineId, eventId) =>
   unwrap(await apiClient.post(`/pipelines/${encodeURIComponent(pipelineId)}/dlq/${encodeURIComponent(eventId)}/discard`));
 
+export const getDlqCounts = async (pipelineId) =>
+  unwrap(await apiClient.get(`/pipelines/${encodeURIComponent(pipelineId)}/dlq/counts`));
+
 export default {
   getDlqEvents,
+  getDlqCounts,
   reprocessDlqEvents,
   clearDlqEvents,
   discardDlqEvent,

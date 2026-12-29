@@ -5,6 +5,8 @@ import com.datashifter.common.models.DlqEvent;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
@@ -22,6 +24,9 @@ public interface DlqEventRepository extends JpaRepository<DlqEvent, UUID> {
 
     Page<DlqEvent> findByPipelineIdAndStatusOrderByCreatedAtDesc(
             String pipelineId, DlqStatus status, Pageable pageable);
+
+    @Query("SELECT e.status, COUNT(e) FROM DlqEvent e WHERE e.pipelineId = :pipelineId AND e.status NOT IN :excluded GROUP BY e.status")
+    List<Object[]> countGroupedByStatus(@Param("pipelineId") String pipelineId, @Param("excluded") Collection<DlqStatus> excluded);
 
     void deleteByPipelineId(String pipelineId);
 
