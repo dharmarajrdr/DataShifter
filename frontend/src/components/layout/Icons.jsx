@@ -1,13 +1,15 @@
 
-export const LogoIcon = () => (
-  <div style={{
-    width: 28, height: 28, borderRadius: 6, background: '#534AB7',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-  }}>
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-      <path d="M2 8h4l2-4 2 8 2-4h2" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  </div>
+export const LogoIcon = ({ size = 28 }) => (
+  <img
+    src="/favicon.png"
+    alt="DataShifter"
+    style={{
+      width: size,
+      height: size,
+      objectFit: 'contain',
+      display: 'block',
+    }}
+  />
 );
 
 export const PipelineIcon = ({ color = '#6B6B6B', size = 16 }) => (

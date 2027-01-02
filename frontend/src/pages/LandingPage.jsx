@@ -1,3 +1,4 @@
+import { LogoIcon } from '../components/layout/Icons';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -120,11 +121,7 @@ export const LandingPage = () => {
       <header className="sticky top-0 z-30 bg-[#FAFAF9]/85 backdrop-blur-md border-b border-slate-200/80">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5 group">
-            <span className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-[0_1px_2px_rgba(79,70,229,0.3)]">
-              <svg className="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 5h10M10 2l3 3-3 3M13 11H3M6 8l-3 3 3 3" />
-              </svg>
-            </span>
+            <LogoIcon size={32} />
             <span className="text-base font-semibold tracking-tight text-slate-900">DataShifter</span>
           </Link>
 
