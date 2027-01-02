@@ -1,7 +1,6 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogoIcon } from '../Icons';
 import { APP } from '../../../constants/literals';
+import { LogoIcon } from '../Icons';
 
 /**
  * Sidebar header with brand logo and title.
@@ -22,7 +21,7 @@ export const SidebarHeader = ({
     >
       <div
         id="sidebar-brand-btn"
-        className={`flex items-center gap-2.5 cursor-pointer select-none overflow-hidden ${
+        className={`flex items-center gap-2 cursor-pointer select-none overflow-hidden ${
           isCollapsed ? 'justify-center' : ''
         }`}
         onClick={() => navigate('/pipelines')}

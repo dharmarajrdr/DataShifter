@@ -1,3 +1,4 @@
+import { Inbox } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiGuard, BarLoader, Button, Chip, ConfirmationModal, MetricCard, PageHeader, SkeletonLoader } from '../components/common';
@@ -320,7 +321,10 @@ const ErrorLogViewer = () => {
                 {totalErrors > 0 && (
                   <Button variant="secondary" size="s" onClick={() => setConfirmClear(true)}>Clear Logs</Button>
                 )}
-                <Button variant="secondary" size="s" onClick={() => setDlqOpen(true)}>DLQ</Button>
+                <Button variant="secondary" size="s" onClick={() => setDlqOpen(true)}>
+                  <Inbox size={13} style={{ marginRight: '6px' }} />
+                  DLQ
+                </Button>
                 <ExportDropdown errors={filteredErrors} pipelineName={data.pipelineName} />
               </div>
             }

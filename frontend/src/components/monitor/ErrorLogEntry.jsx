@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { parseErrorDetails, formatErrorTimestamp } from '../../utils/errorLogParser';
+import { useState } from 'react';
+import { formatErrorTimestamp, parseErrorDetails } from '../../utils/errorLogParser';
 
 export const ErrorLogEntry = ({ error, onOpenDetails }) => {
   const [copied, setCopied] = useState(false);
@@ -34,14 +34,6 @@ export const ErrorLogEntry = ({ error, onOpenDetails }) => {
 
         <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
           <span className="text-xs text-slate-400 font-mono">{formatErrorTimestamp(error.timestamp)}</span>
-          <button
-            type="button"
-            onClick={copyText}
-            className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-xs"
-            title="Copy error message"
-          >
-            {copied ? '✓' : '📋'}
-          </button>
           <button
             type="button"
             onClick={() => onOpenDetails?.(error)}
